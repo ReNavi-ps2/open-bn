@@ -1129,16 +1129,14 @@ update_icon_menu()
                 {
                     fly_into_icon(1000.0);
                     link_type = open_link(index, link_type, target);
-                }
-                if (link_type == LINK_SUBGROUP)
-                {
-                    SendMessage(Camera(0), TAG("RSET"), 0, 0, 0, 0);
-                    return ICON_NEXT_MENU;
-                }
-                else
-                {
+                    if (link_type == LINK_SUBGROUP)
+                    {
+                        SendMessage(Camera(0), TAG("RSET"), 0, 0, 0, 0);
+                        return ICON_NEXT_MENU;
+                    }
                     return ICON_LEAVE;
                 }
+                zoomed = 0; /* an item that leads nowhere (link "disable") keeps the menu, not an empty screen */
             }
             else
             {
@@ -1150,9 +1148,9 @@ update_icon_menu()
         else if (pressed & PAD_CROSS && g_pad_on)
         {
             new back = go_back();
-            leave_icon_menu();
-            if (back > 0)
+            if (back > 0) /* at the top menu, or without a return, cross does nothing */
             {
+                leave_icon_menu();
                 return ICON_NEXT_MENU;
             }
         }
