@@ -638,32 +638,16 @@ check_isp()
     return;
 }
 
-/* Goes to the system update if the network allows it, else records why not in UpdateErrorFlag. */
+/*
+ * Records in UpdateErrorFlag that the system is up to date ("SysupOK002", what the system update writes when there
+ * is nothing to install), without asking the update server: Sony's server is gone, and bn refuses the pages from
+ * the network (-90008, "Please update") while the flag does not start with "SysupOK". The system update is still
+ * in the menu of the settings.
+ */
 check_sysupdate()
 {
-    new mode;
-    new size;
     avalDelete("UpdateErrorFlag");
-    if (0 != fileLstat("file:/etc/ps2net.conf", mode, size))
-    {
-        avalSet("UpdateErrorFlag", "SysupNG014");
-    }
-    else if (0 == fileLstat("pfs:/__contents/bn.conf/default_isp.dat", mode, size))
-    {
-        avalSet("UpdateErrorFlag", "SysupNG002");
-    }
-    else if (1 != GetSystemParam(SYS_NETWORK_UP))
-    {
-        avalSet("UpdateErrorFlag", "SysupNG015");
-    }
-    else
-    {
-        new url[256];
-        get_tag_attr("LINK", "SysUpdate", "href", url, 256);
-        xmlLoadStart(url, _, "mode=Init", XMLLOAD_MAIN);
-        wait_xml_load();
-        Destroy(Self());
-    }
+    avalSet("UpdateErrorFlag", "SysupOK002");
     return;
 }
 
