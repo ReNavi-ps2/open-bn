@@ -1,7 +1,9 @@
 /*
  * /opt0/bn/script/game/infomenu.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The information page of a game: a general_menu of the TEXT elements of a group of the page (title, type, date,
- * size, ...), filled from the row "select" of the game database, with its icon. A menu item can open another menu.
+ * size, ...), filled from the game of the database whose rowid is "select" (the game channel lists the games in
+ * orders and on tabs of its own, so a row number of the list would not find it), with its icon. A menu item can open
+ * another menu.
  */
 
 #include <core>
@@ -513,7 +515,7 @@ create_info_item(parent, label[], edit[])
 }
 
 public focus_glowfly; /* the focus object */
-public select; /* the row of the game in the result of the query */
+public select; /* the row of the game in the result of the query: 0, the query selects it alone */
 public db_status; /* -1 if there is no game */
 public thumb; /* the icon of the game, an info_thumb plane */
 new g_sql[128];
@@ -523,8 +525,9 @@ new g_text2[32];
 new g_sort_order; /* SORT_* */
 
 /*
- * Opens the game database, adding the row that keeps the sort order if it is missing, lists the games and shows the
- * icon of the selected one; returns the number of menu items it adds, none.
+ * Opens the game database, selects the game whose rowid the window variable "select" holds (without one, the first
+ * game in the sort order of the row that keeps it, which the game channel creates) and shows its icon; returns the
+ * number of menu items it adds, none.
  */
 load_game_info(side, result, mode, title[], group[], id[], &selected)
 {
@@ -543,23 +546,15 @@ load_game_info(side, result, mode, title[], group[], id[], &selected)
     {
         return 0;
     }
-    sprintf(g_sql, "select * from sce_game where content_attr = %d", ATTR_SETTINGS);
-    status = datSQLExec(g_sql);
-    if (0 != status)
+    new rowid;
+    get_wnd_var_int2("select", rowid);
+    if (rowid > 0)
     {
-        return 0;
+        sprintf(g_sql, "select * from sce_game where rowid = %d", rowid);
     }
-    status = wait_database();
-    if (status < 0)
+    else
     {
-        return 0;
-    }
-    if (datGetNum() <= 0)
-    {
-        sprintf(g_sql,
-                "insert into sce_game values(%d,%d,%d,'%s','%s','%s','%s','%s','%s','%s','%s','%s',%d,%d,'%s','%s',%d,%d,%d,%d,%d,%d,'%s',%d,'%s','%s','%s',%d,%d,%d,%d)",
-                0, 0, 0, "", "", "", "", "", "", "", "", "", 512, 0, "", "", 0, 0, 0, 0, 0, 0, "", 0, "", "", "", 0,
-                g_sort_order, 0, ATTR_SETTINGS);
+        sprintf(g_sql, "select * from sce_game where content_attr = %d", ATTR_SETTINGS);
         status = datSQLExec(g_sql);
         if (0 != status)
         {
@@ -570,23 +565,23 @@ load_game_info(side, result, mode, title[], group[], id[], &selected)
         {
             return 0;
         }
-    }
-    else
-    {
-        datGetData(0, COL_CONTENT_TYPE, g_sql, 128);
-        g_sort_order = atoi(g_sql);
-        if (g_sort_order < 0 || g_sort_order > 1)
+        if (datGetNum() > 0)
         {
-            g_sort_order = SORT_NEWEST;
+            datGetData(0, COL_CONTENT_TYPE, g_sql, 128);
+            g_sort_order = atoi(g_sql);
+            if (g_sort_order < 0 || g_sort_order > 1)
+            {
+                g_sort_order = SORT_NEWEST;
+            }
         }
-    }
-    if (SORT_NEWEST == g_sort_order)
-    {
-        g_sql = "select * from sce_game where content_attr = 0 order by install_date desc";
-    }
-    else
-    {
-        g_sql = "select * from sce_game where content_attr = 0 order by install_date asc";
+        if (SORT_NEWEST == g_sort_order)
+        {
+            g_sql = "select * from sce_game where content_attr = 0 order by install_date desc";
+        }
+        else
+        {
+            g_sql = "select * from sce_game where content_attr = 0 order by install_date asc";
+        }
     }
     status = datSQLExec(g_sql);
     if (0 != status)
@@ -607,7 +602,7 @@ load_game_info(side, result, mode, title[], group[], id[], &selected)
     thumb = CreatePlane(Disp2D(0));
     AttachScript(thumb, "info_thumb", "info_thumb");
     SetColor(thumb, 1.0, 1.0, 1.0, 0.0);
-    get_wnd_var_int2("select", select);
+    select = 0;
     datGetData(select, COL_IMAGE_COUNT, jackets, 8);
     datGetData(select, COL_RESOURCE_PATH, g_text, 64);
     datGetData(select, COL_TITLE, g_text2, 32);
@@ -650,7 +645,7 @@ fill_info_item(manager, item, side, mode, index, group[], text[])
     {
         return;
     }
-    row = GetPubVar(manager, "select");
+    row = 0; /* the query of load_game_info selects the game alone */
     title = "";
     datGetData(row, COL_TITLE, title, 256);
     get_group_tag_attr2("TEXT", group, index, "id", item_id, 64);
