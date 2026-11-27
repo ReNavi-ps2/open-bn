@@ -1,8 +1,10 @@
 /*
  * /opt0/bn/script/game/game.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The game channel: two radio buttons choose the album of the games installed on the hard disk or the one of the
- * disc in the drive; the album shows their icons and a box with the title of the selected one. Circle starts the
- * game, triangle opens its option menu (add to the navigation menu, delete, information, manual, PS1 settings).
+ * The game channel: radio buttons choose the album (ALBUM_*): the favorite games, the recently started ones, the
+ * games installed on the hard disk, the disc images on USB storage, on a memory card emulator and of PS1 games, or
+ * the disc in the drive; the album shows their icons and a box with the title of the selected one. Circle starts the
+ * game (a disc image through our launcher), triangle opens its option menu (add to or remove from the favorites,
+ * delete, information, manual, PS1 settings).
  */
 
 #include <core>
@@ -10,11 +12,16 @@
 
 #pragma dynamic 1280
 
-/* Indexes of g_option_groups besides the albums. */
-const OPTIONS_MANUAL = 4; /* a game of the hard disk with a manual */
-const OPTIONS_PS1 = 5;    /* the PS1 settings */
+/* Indexes of g_option_groups. */
+const OPTIONS_GAME = 0;            /* a game of the hard disk */
+const OPTIONS_FAVORITE = 2;        /* a favorite game of the hard disk */
+const OPTIONS_FAVORITE_MANUAL = 3; /* the same with a manual */
+const OPTIONS_MANUAL = 4;          /* a game of the hard disk with a manual */
+const OPTIONS_PS1 = 5;             /* the PS1 settings */
 const OPTIONS_DISC_SPEED = 6;
 const OPTIONS_TEXTURE_MAPPING = 7;
+const OPTIONS_IMAGE = 8;           /* a disc image */
+const OPTIONS_FAVORITE_IMAGE = 9;  /* a favorite disc image */
 
 /* PS1DiscSpeed and PS1TextureMapping (aval), the options of the PS1 driver, in the order of their menu items. */
 const DISC_SPEED_STANDARD = 0;
@@ -22,8 +29,13 @@ const DISC_SPEED_FAST = 1;
 const TEXTURE_STANDARD = 0;
 const TEXTURE_SMOOTH = 1;
 
-/* The items of the option menu of a game of the hard disk (optmenu4) and of the PS1 settings (optmenu_ps1drv). */
-const ITEM_ADD_TO_NAVIMENU = 0;
+/*
+ * The items of the option menu of a game (optmenu1, optmenu4 and on the favorites optmenu3, optmenu_sort, which the
+ * page gives these items) and of the PS1 settings (optmenu_ps1drv). Sony's first item added the game to the
+ * navigation menu; ours adds it to the favorites, or removes it there. The menus of a disc image (optmenu_usb,
+ * optmenu_usbfav) have the first item and the information, second: a disc image cannot be deleted from here.
+ */
+const ITEM_FAVORITE = 0;
 const ITEM_DELETE = 1;
 const ITEM_INFORMATION = 2;
 const ITEM_MANUAL = 3;
@@ -172,6 +184,8 @@ new g_shadow_colors[4] = {0x5F000000, 0x5F000000, 0x5F000000, 0x5F000000}; /* th
 #include "string.inc"
 
 #include "dom.inc"
+
+#include "bootnative.inc"
 
 #include "disc.inc"
 
@@ -994,12 +1008,33 @@ show_caption2(line1[] = "", line2[] = "", Float:target_a, Float:duration, Float:
     AnimColor(g_caption_labels2[outgoing][1], 0.7843, 0.7843, 0.7843, 0.0, 0.5 * duration, 0.0, ANIM_FUNC_LINEAR);
 }
 
-/* The option menus: 0 of a game of the HDD album, 4 of one with a manual, 5 to 7 of the PS1 settings. */
-new g_option_groups[8][] = {
+/* The option menus: OPTIONS_*. */
+new g_option_groups[10][] = {
     "optmenu1", "optmenu2", "optmenu3", "optmenu_sort", "optmenu4", "optmenu_ps1drv",
-    "optmenu_discspd", "optmenu_texmap"
+    "optmenu_discspd", "optmenu_texmap", "optmenu_usb", "optmenu_usbfav"
 };
-new g_album_device[2] = {DEVICE_HDD, DEVICE_DISC};
+
+/* The albums (ALBUM_*): the TEXT of the label of their radio button and its default, their device image. */
+new g_album_label_ids[ALBUM_COUNT][] = {
+    "msggame_tab_fav", "msggame_tab_recent", "msggame_tab_hdd", "msggame_tab_usb", "msggame_tab_mmce", "",
+    "msggame_tab_disc"
+};
+new g_album_labels[ALBUM_COUNT][] = {"Favorites", "Recent", "Hard Disk", "USB", "MMCE", "PS1", "Disc"};
+new g_album_device[ALBUM_COUNT] = {
+    DEVICE_HDD, DEVICE_HDD, DEVICE_HDD, DEVICE_USB, DEVICE_MC, DEVICE_DISC, DEVICE_DISC
+};
+/* The option menu of a game of the hard disk on each album, and of one with a manual. */
+new g_album_options[ALBUM_COUNT] = {
+    OPTIONS_FAVORITE, OPTIONS_GAME, OPTIONS_GAME, OPTIONS_GAME, OPTIONS_GAME, OPTIONS_GAME, OPTIONS_GAME
+};
+new g_album_manual_options[ALBUM_COUNT] = {
+    OPTIONS_FAVORITE_MANUAL, OPTIONS_MANUAL, OPTIONS_MANUAL, OPTIONS_MANUAL, OPTIONS_MANUAL, OPTIONS_MANUAL,
+    OPTIONS_MANUAL
+};
+
+/* The recently started games: the album shows RECENT_SHOW of them, the database keeps RECENT_KEEP. */
+const RECENT_SHOW = 5;
+const RECENT_KEEP = 10;
 
 /* Same as set_caption_pos of misc.inc, for show_caption2. */
 set_caption_pos2(Float:x, Float:y)
@@ -1163,6 +1198,9 @@ new g_ps1_disc_speed; /* DISC_SPEED_* */
 new g_ps1_texture_mapping; /* TEXTURE_* */
 new g_album_select; /* the selected game, kept across the pages in the aval file; -1 for none */
 new g_import_count; /* the import of the games has run this many times */
+new g_keep_select = 1; /* the next load of an album selects g_album_select rather than the first game */
+new g_game_row; /* the row of the game to start */
+new g_game_uri[64]; /* the uri of the selected game: its partition, or the path of a disc image */
 
 main()
 {
@@ -1203,13 +1241,13 @@ init_page()
         AttachScript(watcher, "media_watcher_main", _, g_args);
     }
     g_sort_order = SORT_NEWEST;
-    g_album_mode = ALBUM_HDD;
+    g_album_mode = ALBUM_RECENT;
     if (0 == avalGetValue("GameAlbumMode", 0, value, 4))
     {
         g_album_mode = atoi(value);
-        if (ALBUM_HDD != g_album_mode && ALBUM_DISC != g_album_mode)
+        if (g_album_mode < 0 || g_album_mode >= ALBUM_COUNT)
         {
-            g_album_mode = ALBUM_HDD;
+            g_album_mode = ALBUM_RECENT;
         }
         avalDelete("GameAlbumMode");
     }
@@ -1405,16 +1443,13 @@ on_disc_change(type)
 /* Shows album mode, loading it if it is another one; with enter the focus goes into it. */
 change_album(mode, with_se, enter)
 {
-    switch (mode)
+    if (ALBUM_DISC == mode)
     {
-        case ALBUM_HDD:
-        {
-            SetPubVar(g_mode_buttons, "padhelp", PADHELP_CIRCLE | PADHELP_CROSS | PADHELP_TRIANGLE);
-        }
-        case ALBUM_DISC:
-        {
-            SetPubVar(g_mode_buttons, "padhelp", PADHELP_CIRCLE | PADHELP_CROSS);
-        }
+        SetPubVar(g_mode_buttons, "padhelp", PADHELP_CIRCLE | PADHELP_CROSS);
+    }
+    else
+    {
+        SetPubVar(g_mode_buttons, "padhelp", PADHELP_CIRCLE | PADHELP_CROSS | PADHELP_TRIANGLE);
     }
     if (with_se)
     {
@@ -1429,7 +1464,7 @@ change_album(mode, with_se, enter)
     {
         g_album_mode = mode;
         show_device_image(g_album_device[g_album_mode]);
-        if (g_album_select < 0)
+        if (g_album_select < 0 || !g_keep_select)
         {
             g_album_count = load_album(g_album, g_album_mode, 0);
         }
@@ -1437,6 +1472,7 @@ change_album(mode, with_se, enter)
         {
             g_album_count = load_album(g_album, g_album_mode, g_album_select);
         }
+        g_keep_select = 0;
         if (enter)
         {
             g_enter_album = 1;
@@ -1572,7 +1608,7 @@ update_buttons_pad_help()
     new cursor = GetPubVar(g_mode_buttons, "cursor");
     if (g_active == g_mode_buttons)
     {
-        if (ALBUM_HDD == cursor)
+        if (ALBUM_DISC != cursor)
         {
             switch (g_album_mode)
             {
@@ -1594,7 +1630,7 @@ update_buttons_pad_help()
         {
             switch (g_album_mode)
             {
-                case ALBUM_HDD:
+                case ALBUM_FAVORITE, ALBUM_RECENT, ALBUM_HDD, ALBUM_USB, ALBUM_MMCE, ALBUM_PS1:
                 {
                     switch (get_cdvd_type2())
                     {
@@ -1711,7 +1747,7 @@ on_album_push(button)
                 {
                     wait_ms(200);
                     err11012();
-                    boot_selected_game();
+                    start_selected_game();
                     err11013();
                 }
             }
@@ -1727,7 +1763,7 @@ on_album_push(button)
     }
     if (button == TAG("RUP") && 0 == g_album_busy)
     {
-        if (ALBUM_HDD == g_album_mode)
+        if (ALBUM_DISC != g_album_mode)
         {
             SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 0);
             SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
@@ -1747,9 +1783,14 @@ on_album_push(button)
             fade_box_footer(0.0, 400.0, 0.7843, 0.7843, 0.7843);
             slide_camera(1);
             wait_ms(floatround(750.0, 0));
-            new manual_offset;
-            if (ALBUM_HDD == g_album_mode)
+            new options;
+            if (select_game())
             {
+                options = ALBUM_FAVORITE == g_album_mode ? OPTIONS_FAVORITE_IMAGE : OPTIONS_IMAGE;
+            }
+            else
+            {
+                options = g_album_options[g_album_mode];
                 new path[256];
                 new select = GetPubVar(g_album, "select");
                 path = "";
@@ -1762,7 +1803,7 @@ on_album_push(button)
                     new size;
                     if (0 == fileLstat(path, mode, size))
                     {
-                        manual_offset = OPTIONS_MANUAL;
+                        options = g_album_manual_options[g_album_mode];
                     }
                 }
             }
@@ -1770,8 +1811,7 @@ on_album_push(button)
             new result;
             for (; ; )
             {
-                result = pop_std_menu("optmenu", g_option_groups[g_album_mode + manual_offset], MENU_SIDE_RIGHT,
-                        result - MENU_ITEM);
+                result = pop_std_menu("optmenu", g_option_groups[options], MENU_SIDE_RIGHT, result - MENU_ITEM);
                 if (result == MENU_CLOSED)
                 {
                     break;
@@ -1834,7 +1874,7 @@ update_album_info()
         if (g_album_idle)
         {
             new text[256] = {0};
-            if (ALBUM_HDD == g_album_mode)
+            if (ALBUM_DISC != g_album_mode)
             {
                 datGetData(select, COL_TITLE, text, 256);
                 if (strlen(text) <= 0)
@@ -1962,22 +2002,30 @@ run_ps1_option(result)
     return changed;
 }
 
-/* Runs the option of the HDD album chosen in the menu; returns 1 when the game was deleted. */
+/*
+ * Runs the option of the game chosen in the menu; returns 1 when the album changed (the game was deleted, or added
+ * to or removed from the favorites).
+ */
 run_game_option(result)
 {
     result = result - MENU_ITEM;
     switch (g_album_mode)
     {
-        case ALBUM_HDD:
+        case ALBUM_FAVORITE, ALBUM_RECENT, ALBUM_HDD, ALBUM_USB, ALBUM_MMCE, ALBUM_PS1:
         {
             switch (result)
             {
-                case ITEM_ADD_TO_NAVIMENU:
+                case ITEM_FAVORITE:
                 {
-                    return add_to_navimenu();
+                    return toggle_favorite();
                 }
                 case ITEM_DELETE:
                 {
+                    if (select_game())
+                    {
+                        show_information();
+                        return 0;
+                    }
                     return delete_game();
                 }
                 case ITEM_INFORMATION:
@@ -2079,15 +2127,16 @@ show_manual()
     SetSystemParam(SYS_ENABLE_NAVIMENU, 1);
 }
 
-/* Shows the information page (infomenu) of the selected game. */
+/* Shows the information page (infomenu) of the selected game, which it finds by its rowid. */
 show_information()
 {
     SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 0);
     SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
     new args[128];
     new url[128];
-    new select = GetPubVar(g_album, "select");
-    sprintf(args, "select = %d", select);
+    new rowid[16];
+    datGetData(GetPubVar(g_album, "select"), COL_ROWID, rowid, 16);
+    sprintf(args, "select = %s", rowid); /* the rowid: the albums are not the list of Sony's page */
     get_tag_attr("LINK", "infomenu", "href", url, 128);
     xmlLoadStart(url, _, args, XMLLOAD_MODAL);
     wait_xml_load();
@@ -2121,77 +2170,212 @@ delete_game()
     return result;
 }
 
-/* Adds the selected game to the navigation menu with game_dialog, if it can be started from there. */
-add_to_navimenu()
+/* Runs the query sql and waits for it; returns 1 if it ran. */
+exec_sql(sql[])
 {
-    new title[64];
-    new partition[64];
-    new boot[64];
-    new type;
-    new result;
-    SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 0);
-    SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
-    new select = GetPubVar(g_album, "select");
-    datGetData(select, COL_TITLE, title, 64);
-    datGetData(select, COL_URI, partition, 64);
-    if (strlen(title) <= 0)
+    if (0 != datSQLExec(sql))
     {
-        get_tag_attr("TEXT", "msggame_navimenu_adddata_prohibit", "value", g_line1, 32);
-        sprintf(g_msg, "%s", g_line1);
-        show_message(g_msg);
+        return 0;
+    }
+    wait_database();
+    return 1;
+}
+
+/* Runs the query of format fmt for the uri of the selected game (g_game_uri); returns 1 if it ran. */
+exec_game_sql(fmt[])
+{
+    new sql[256];
+    sprintf(sql, fmt, g_game_uri);
+    return exec_sql(sql);
+}
+
+/* Whether str starts with prefix. */
+starts_with(str[], prefix[])
+{
+    for (new i = 0; prefix{i}; i++)
+    {
+        if (str{i} != prefix{i})
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/*
+ * Whether uri is that of a disc image rather than of a partition of the hard disk: the uris that our daemons write
+ * for USB storage (usb0:, usb:), the exFAT partition of the hard disk (ata0:, ata:, atabd), memory card emulators
+ * (mmce), HD Loader partitions (hdl:) and PS1 images (ps1:).
+ */
+is_image_uri(uri[])
+{
+    return starts_with(uri, "usb0") || starts_with(uri, "usb:") || starts_with(uri, "ata0") || starts_with(uri, "ata:")
+            || starts_with(uri, "atab") || starts_with(uri, "mmce") || starts_with(uri, "hdl:")
+            || starts_with(uri, "ps1:");
+}
+
+/*
+ * Lists the album again (other queries have replaced its rows), reads the uri of the selected game into g_game_uri
+ * and returns 1 if it is a disc image.
+ */
+select_game()
+{
+    exec_sql(g_sql);
+    datGetData(GetPubVar(g_album, "select"), COL_URI, g_game_uri, 64);
+    return is_image_uri(g_game_uri);
+}
+
+/*
+ * Adds the selected game to the favorites (an ATTR_FAVORITE row with its uri, which the scan of bn leaves alone and
+ * the deletion of the game removes with it), or on the favorites removes it, and shows the result; returns 1, the
+ * album to be loaded again on the same game.
+ */
+toggle_favorite()
+{
+    new text[32];
+    select_game();
+    SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
+    SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 0);
+    g_keep_select = 1;
+    if (!exec_game_sql("delete from sce_game where content_attr = 1 and uri = '%s'"))
+    {
+        get_tag_attr("TEXT", "msggame_fav_fail", "value", text, 32);
+    }
+    else if (ALBUM_FAVORITE == g_album_mode)
+    {
+        get_tag_attr("TEXT", "msggame_fav_remove_complete", "value", text, 32);
+    }
+    else if (!exec_game_sql("insert into sce_game (uri,content_attr) values('%s',1)"))
+    {
+        get_tag_attr("TEXT", "msggame_fav_fail", "value", text, 32);
     }
     else
     {
-        type = err10026(partition, boot, boot);
-        if (type < 0)
+        get_tag_attr("TEXT", "msggame_fav_add_complete", "value", text, 32);
+    }
+    exec_sql(g_sql);
+    show_message(text);
+    SetSystemParam(SYS_ENABLE_NAVIMENU, 1);
+    SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 1);
+    return 1;
+}
+
+/*
+ * Starts the selected game: records it as the last started (an ATTR_RECENT row, RECENT_KEEP of them kept, in the
+ * order of their rowid), then reboots into it, a disc image through our launcher.
+ */
+start_selected_game()
+{
+    new image = select_game();
+    g_game_row = GetPubVar(g_album, "select");
+    if (exec_game_sql("delete from sce_game where content_attr = 3 and uri = '%s'"))
+    {
+        exec_game_sql("insert into sce_game (uri,content_attr) values('%s',3)");
+        exec_sql("delete from sce_game where content_attr = 3 and rowid not in (select rowid from sce_game where content_attr = 3 order by rowid desc limit 10)");
+    }
+    exec_sql(g_sql);
+    if (ALBUM_RECENT == g_album_mode)
+    {
+        /* the game is the first of the album now */
+        g_game_row = 0;
+        g_album_select = 0;
+    }
+    if (image)
+    {
+        return boot_image_game();
+    }
+    return boot_selected_game();
+}
+
+/* The partition of our launcher, which boots the disc images with Neutrino (PS2) or its PS1 loader. */
+new g_launcher_partition[] = "pfs:/PP.LAUNCHER";
+
+/*
+ * Reboots into the disc image g_game_uri with our launcher: "BootHddApp hdd0:PP.LAUNCHER:<BOOT2> <arguments>",
+ * which the MBR passes on to it. A PS2 image goes to Neutrino from pfs1:/neutrino with the device of the image (-bsd)
+ * and the image (-dvd), forced to 480p (-gsm=fp2) when the navigator outputs 480p; a PS1 image goes with its path
+ * (the uri without "ps1:"), and -480p likewise.
+ */
+boot_image_game()
+{
+    new args[6][BOOT_ARG_MAX / 4 + 1];
+    new boot[64];
+    new count;
+    new progressive = 1 == scnfGetVideo();
+    args[0] = "BootHddApp";
+    if (starts_with(g_game_uri, "ps1:"))
+    {
+        new i;
+        for (i = 0; g_game_uri{i + 4}; i++)
         {
-            get_tag_attr("TEXT", "msggame_execdisc_dataerr1", "value", g_line1, 32);
-            get_tag_attr("TEXT", "msggame_execdisc_dataerr2", "value", g_line3, 32);
-            sprintf(g_msg, "%s\n%s", g_line1, g_line3);
-            show_message(g_msg);
+            args[2]{i} = g_game_uri{i + 4};
         }
-        else if (type >= BOOT2_CDROM && type <= BOOT2_PATINFO)
+        count = 3;
+        if (progressive)
         {
-            sprintf(g_args, "url = %s ; title = %s", partition, title);
-            new dialog = CreateNull(Disp2D(0));
-            SetPos(dialog, 320.0, 224.0, 0.0, 0);
-            AttachScript(dialog, "add_navimenu_main", "game_dialog", g_args);
-            SetPubVar(dialog, "focus", focus_glowfly);
-            while (SCRIPT_FINISHED != ScriptState(dialog))
-            {
-                sleep;
-            }
-            result = GetPubVar(dialog, "result");
-            Destroy(dialog);
+            args[count++] = "-480p";
         }
-        else if (type == BOOT2_NOBOOT)
+    }
+    else
+    {
+        args[2] = "-cwd=pfs1:/neutrino";
+        if (starts_with(g_game_uri, "mmce"))
         {
-            get_tag_attr("TEXT", "msggame_navimenu_add_prohibit", "value", g_line1, 32);
-            sprintf(g_msg, "%s", g_line1);
-            show_message(g_msg);
+            args[3] = "-bsd=mmce";
+        }
+        else if (starts_with(g_game_uri, "hdl:") || starts_with(g_game_uri, "ata0") || starts_with(g_game_uri, "ata:")
+                || starts_with(g_game_uri, "atab"))
+        {
+            args[3] = "-bsd=ata";
         }
         else
         {
-            get_tag_attr("TEXT", "msggame_navimenu_add_fail", "value", g_line1, 32);
-            sprintf(g_msg, "%s", g_line1);
-            show_message(g_msg);
+            args[3] = "-bsd=usb";
+        }
+        sprintf(args[4], "-dvd=%s", g_game_uri);
+        count = 5;
+        if (progressive)
+        {
+            args[count++] = "-gsm=fp2";
         }
     }
-    SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 1);
-    SetSystemParam(SYS_ENABLE_NAVIMENU, 1);
-    return result;
+    /* the BOOT2 of the launcher, as Sony boots a partition; this also unmounts it */
+    err10026(g_launcher_partition, args[1], boot);
+    SetSystemParam(SYS_PADHELP, 0);
+    get_tag_attr("TEXT", "msggame_warn_wait", "value", g_line1, 32);
+    get_tag_attr("TEXT", "msggame_warn_wait2", "value", g_line2, 32);
+    get_tag_attr("TEXT", "msggame_warn_console_power", "value", g_line3, 32);
+    sprintf(g_msg, "%s%s\n\n%s", g_line1, g_line2, g_line3);
+    show_moment(g_msg, 5000);
+    save_album_state();
+    write_current_channel("Game");
+    return boot_native(args, count);
 }
 
+/*
+ * Creates the radio buttons of the albums, labeled with their TEXT of the page (the lang packs of ReNavi add them)
+ * or the English default.
+ */
 create_mode_buttons()
 {
     new buttons;
     buttons = CreateNull(Disp2D(0));
-    new label0[64];
-    new label1[64];
-    get_group_tag_attr2("TEXT", "albummenu", 0, "value", label0, 64);
-    get_group_tag_attr2("TEXT", "albummenu", 1, "value", label1, 64);
-    new count = 2;
-    sprintf(g_args, "btn0 = %s ; btn1 = %s; interval = %d", label0, label1, floatround(0.08 * g_screen_h, 0));
+    new labels[ALBUM_COUNT][32];
+    for (new i = 0; i < ALBUM_COUNT; i++)
+    {
+        if (g_album_label_ids[i][0])
+        {
+            get_tag_attr("TEXT", g_album_label_ids[i], "value", labels[i], 32);
+        }
+        if (0 == labels[i][0])
+        {
+            copy_string(labels[i], g_album_labels[i], 32);
+        }
+    }
+    new count = ALBUM_COUNT;
+    /* a closer interval than Sony's 0.08 of the screen height, for the seven buttons */
+    sprintf(g_args, "btn0 = %s ; btn1 = %s ; btn2 = %s ; btn3 = %s ; btn4 = %s ; btn5 = %s ; btn6 = %s ; interval = 38",
+            labels[0], labels[1], labels[2], labels[3], labels[4], labels[5], labels[6]);
     AttachScript(buttons, _, "radio_button_v", g_args);
     new Float:y = 0.5 - 0.5 * (0.08 * float(count - 1));
     SetPos(buttons, 0.14 * g_screen_w, g_screen_h * y, 0.0, 0);
@@ -2264,7 +2448,7 @@ load_album(&album, mode, select)
         get_tag_attr("TEXT", "msggame_reading_data", "value", text, 64);
         show_caption2(text, _, 1.0, 400.0, 0.0);
         SetSystemParam(SYS_PADHELP, 0);
-        wait_ms(400.0);
+        wait_ms(400);
     }
     SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 0);
     SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
@@ -2308,7 +2492,7 @@ create_album_item(path, index, count)
 {
     new item = CreatePlane(path);
     AttachScript(item, "album_item", "album_item");
-    if (ALBUM_HDD == g_album_mode)
+    if (ALBUM_DISC != g_album_mode)
     {
         SetPubVar(item, "pad_enable", PAD_CIRCLE | PAD_TRIANGLE);
     }
@@ -2320,7 +2504,7 @@ create_album_item(path, index, count)
     SetColor(item, 1.0, 1.0, 1.0, 0.0);
     if (index >= 0 && index < count)
     {
-        if (ALBUM_HDD == g_album_mode)
+        if (ALBUM_DISC != g_album_mode)
         {
             new icon_path[256];
             new title[256];
@@ -2365,7 +2549,7 @@ show_album_error(count)
 {
     new line1[32] = {0};
     new line2[32] = {0};
-    if (ALBUM_HDD == g_album_mode)
+    if (ALBUM_DISC != g_album_mode)
     {
         if (0 == count)
         {
@@ -2401,16 +2585,51 @@ show_album_error(count)
 }
 
 /*
- * Lists the games of album mode: for the HDD album runs the import of the games (cross cancels it the first time)
- * and queries the game database, adding the row of the sort order if it is missing; for the disc album checks for a
- * PlayStation disc. Returns the number of games, -1 if the import was cancelled.
+ * Sets g_sql to the query of the games of album mode, by title (the recently started by the order they were started
+ * in), with their rowid after the columns (COL_ROWID).
+ */
+set_album_query(mode)
+{
+    switch (mode)
+    {
+        case ALBUM_FAVORITE:
+        {
+            g_sql = "select *, rowid from sce_game where content_attr in (0, 2, 4, 5, 6) and uri in (select uri from sce_game where content_attr = 1) order by lower(title)";
+        }
+        case ALBUM_RECENT:
+        {
+            g_sql = "select a.*, a.rowid from sce_game a, sce_game b where b.content_attr = 3 and a.uri = b.uri and a.content_attr in (0, 2, 4, 5, 6) order by b.rowid desc limit 5";
+        }
+        case ALBUM_USB:
+        {
+            g_sql = "select *, rowid from sce_game where content_attr = 2 order by lower(title)";
+        }
+        case ALBUM_MMCE:
+        {
+            g_sql = "select *, rowid from sce_game where content_attr = 4 order by lower(title)";
+        }
+        case ALBUM_PS1:
+        {
+            g_sql = "select *, rowid from sce_game where content_attr = 6 order by lower(title)";
+        }
+        default:
+        {
+            g_sql = "select *, rowid from sce_game where content_attr in (0, 5) order by lower(title)";
+        }
+    }
+}
+
+/*
+ * Lists the games of album mode: for the albums of the database runs the import of the games (cross cancels it the
+ * first time) and queries the game database, adding the row of the sort order if it is missing; for the disc album
+ * checks for a PlayStation disc. Returns the number of games, -1 if the import was cancelled.
  */
 query_album(mode)
 {
     new status;
     switch (mode)
     {
-        case ALBUM_HDD:
+        case ALBUM_FAVORITE, ALBUM_RECENT, ALBUM_HDD, ALBUM_USB, ALBUM_MMCE, ALBUM_PS1:
         {
             if (0 == g_import_count)
             {
@@ -2501,14 +2720,7 @@ query_album(mode)
                     g_sort_order = SORT_NEWEST;
                 }
             }
-            if (SORT_NEWEST == g_sort_order)
-            {
-                g_sql = "select * from sce_game where content_attr = 0 order by install_date desc";
-            }
-            else
-            {
-                g_sql = "select * from sce_game where content_attr = 0 order by install_date asc";
-            }
+            set_album_query(mode);
             status = datSQLExec(g_sql);
             if (0 != status)
             {
@@ -3271,7 +3483,7 @@ boot_selected_game()
     new len;
     new i;
     new type;
-    new select = GetPubVar(g_album, "select");
+    new select = g_game_row;
     datGetData(select, COL_INSTALL_DATE, buffer, 64);
     datGetData(select, COL_URI, partition, 64);
     type = err10026(partition, plain[2], buffer);

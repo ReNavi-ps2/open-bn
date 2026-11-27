@@ -9,8 +9,12 @@
  */
 const BOOT_ARG_MAX = 183;
 
+#if !defined encode_base64
 forward encode_base64(data[], len, out[], out_max);
+#endif
+#if !defined apply_rot13
 forward apply_rot13(text[]);
+#endif
 
 /*
  * Reboots with the count strings of args as the arguments of BootNative (the first one the command, such as
