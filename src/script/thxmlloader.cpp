@@ -947,6 +947,10 @@ int thXmlLoader::threadProc()
 	}
 	if (!read_screen_params(m_document, &m_screenW, &m_screenH, &m_screenD))
 		return 0;
+	/* The key of the page decides which windows its scripts may send messages
+	   to (natives_msg.cpp). The modules are not checked against it: only their
+	   signature is, not the tag they were signed for, so that a channel copied
+	   to the disk keeps working from file: with the network tag of its modules. */
 	m_key = script_key(base);
 
 	/* Walk the <SCRIPT> elements and load their modules. */
@@ -1027,11 +1031,7 @@ int thXmlLoader::threadProc()
 											return 0;
 										}
 									} else if (__sce_dnas2_symbol60010(isize,
-									               (unsigned char *)img,
-									               m_key.length(),
-									               (const unsigned char *)
-									                   m_key.c_str(),
-									               &n)
+									               (unsigned char *)img, 0, 0, &n)
 									    != 0) {
 										m_resultCode = 0xfffea06d;
 										free(img);
