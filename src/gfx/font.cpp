@@ -110,7 +110,10 @@ void Font::Init()
 	PLTM_Init(&config.init);
 
 	PLTM_SetPolygonPoolSize(400);
-	s_fonts[0] = PLTM_OpenS("SGR_SCE.PST", "MBDB_SE1.PST");
+	/* The half-width (Latin-1) glyphs of the menu font come from SGR_SE1, the
+	   Latin of the same Shin Go R as the full-width ones, so that Latin text
+	   has the weight of kana, kanji and Cyrillic. */
+	s_fonts[0] = PLTM_OpenS("SGR_SCE.PST", "SGR_SE1.PST");
 	PLTM_SetPolygonPoolSize(0);
 	s_fonts[1] = PLTM_OpenS(0, "SGR_SE1.PST");
 
