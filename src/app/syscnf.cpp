@@ -396,8 +396,7 @@ static int cnfCollect(int, void **)
 	ver = g_scnf[16] >> 5;
 	if (ver == 0)
 		ver = 1;
-	lang0 = rawLanguage();
-	lang0 = ((unsigned int)lang0 < 2) ? lang0 : ((g_scnf[15] >> 4) & 1);
+	lang0 = rawLanguage() != 0;
 
 	g_scnf[15] = 0x20 | (lang0 << 4) | (g_raw.video << 3) | (g_raw.aspect << 1) | g_raw.spdif;
 	g_scnf[16] = g_raw.language | (ver << 5);
@@ -1925,7 +1924,7 @@ static cell AMX_NATIVE_CALL n_scnfGetCmdline(AMX *amx, cell *params)
  *   byte19 = (old & 0x0e) | dvdProg?0x10 | rmSysMenu<<5&0x20 | rmGA<<6&0x40
  *            | rmMenuCmd<<7&0x80 | tzCity>>8&1
  *   byte20 = tzCity & 0xff
- * lang0 is the language if it is 0 or 1, else the bit already in the buffer. */
+ * lang0 is 0 for Japanese and 1 for any other language. */
 
 /* Tells the script whether the hardware clock is within 2000..2030. */
 static cell AMX_NATIVE_CALL n_scnfCheckDate(AMX *amx, cell *params)
@@ -2014,8 +2013,7 @@ int writeDVDProgBit()
 	ver = g_scnf[16] >> 5;
 	if (ver == 0)
 		ver = 1;
-	lang0 = rawLanguage();
-	lang0 = ((unsigned int)lang0 < 2) ? lang0 : ((g_scnf[15] >> 4) & 1);
+	lang0 = rawLanguage() != 0;
 
 	g_scnf[15] = 0x20 | (lang0 << 4) | (g_raw.video << 3) | (g_raw.aspect << 1) | g_raw.spdif;
 	g_scnf[16] = g_raw.language | (ver << 5);
