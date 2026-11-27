@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/system/about.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The about page: the version over the title image, then the credits scrolling up (up and down change the
- * speed) until their end or cross.
+ * speed) until their end or cross, then the top menu.
  */
 
 #include <core>
@@ -16,6 +16,8 @@
 #include <float>
 
 #include "imgsync.inc"
+
+#include "xmlsync.inc"
 
 /* Returns whether str is a packed string. */
 is_packed(str[])
@@ -184,7 +186,7 @@ main()
     wait_ms(1000);
     if (IMG_DONE != wait_image_decode())
     {
-        Destroy(Self());
+        close_page();
     }
     printf("image size = %d, %d \n", imgWidth(), imgHeight());
     new view_w = get_smaller(imgWidth(), floatround(screen_w, 0));
@@ -258,7 +260,7 @@ main()
     }
     AnimColor(g_black, 0.0, 0.0, 0.0, 0.0, float(1000), 0.0, ANIM_FUNC_LINEAR);
     wait_ms(1000);
-    Destroy(Self());
+    close_page();
 }
 
 /* Shows the w by h rectangle of the decoded image at (src_x, src_y) with its top left corner at (x, y). */
@@ -288,6 +290,25 @@ get_smaller(a, b)
     return b;
 }
 
+/*
+ * Closes the page and goes back to the top menu (the home link), focused on the item of the page. The page is
+ * opened from the top menu, which it replaces: without this its end would leave an empty screen. The top menu
+ * gets back the window and the foreground the page hid.
+ */
+close_page()
+{
+    new url[64];
+    get_tag_attr("LINK", "home", "href", url, 64);
+    if (url[0])
+    {
+        SystemCommand(SYSCMD_HIDE_WINDOW, 0);
+        SetSystemParam(SYS_FG_ALPHA, 255);
+        xmlLoadStart(url, "", "channel_id = UTILITY-ABOUT ;", XMLLOAD_MAIN);
+        wait_xml_load();
+    }
+    Destroy(Self());
+}
+
 /* Waits ms (at 60 frames a second); cross fades the page out and closes it. */
 wait_unless_cross(ms)
 {
@@ -306,7 +327,7 @@ wait_unless_cross(ms)
             wait_ms(1000);
             AnimColor(g_black, 0.0, 0.0, 0.0, 0.0, float(1000), 0.0, ANIM_FUNC_LINEAR);
             wait_ms(1000);
-            Destroy(Self());
+            close_page();
         }
         sleep;
     }
