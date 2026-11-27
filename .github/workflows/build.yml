@@ -1,0 +1,76 @@
+# Builds bn, its modules and the scripts in akuhak/ps2-legacy-woody-slim:openbn (the whole toolchain is in
+# the image, see docker/Dockerfile.woody). The executable it starts from and the PSBBN libraries bn links
+# against come from archive.org at run time and are never committed (README.md, docs/building.md).
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  IMAGE: akuhak/ps2-legacy-woody-slim:openbn
+  ORIG_URL: https://archive.org/download/psbbn-definitive-patch-v4.1/language-pak-jpn-v1.1.0.tar.gz
+  ORIG_SHA1: 0bb9908a1d423edc77d116514003866898e5cf6b
+
+jobs:
+  # The style of src/ and tests/ (clang-format 23.1.5, tools/format.py). It does not change the binary,
+  # so it does not hold up the build.
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "clang-format==$(python3 tools/format.py --version)"
+      - run: python3 tools/format.py --check
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # build/dl: the Definitive Patch libraries and Unity (tools/fetch.py); orig/: the original bn
+      - uses: actions/cache@v4
+        with:
+          path: |
+            build/dl
+            orig
+          key: dl-${{ hashFiles('tools/fetch.py') }}-${{ env.ORIG_SHA1 }}
+
+      - name: Original executable
+        run: |
+          if ! echo "$ORIG_SHA1  orig/bn-jpn.elf" | sha1sum -c --status 2>/dev/null; then
+            mkdir -p orig && cd orig
+            curl -fsSL --retry 3 -o pak.tar.gz "$ORIG_URL"
+            tar xzf pak.tar.gz ./__linux.4/bn/bn
+            mv __linux.4/bn/bn bn-jpn.elf
+            rm -r pak.tar.gz __linux.4
+            echo "$ORIG_SHA1  bn-jpn.elf" | sha1sum -c
+          fi
+
+      - name: Pull the image
+        run: docker pull "$IMAGE"
+
+      # The image's entrypoint puts its crtbegin.o, crtend.o and libgcc.a into build/dl/gcc29, so
+      # tools/fetch.py does not need the PS2 Linux Kit disc for them.
+      - name: Downloads
+        run: |
+          docker run --rm -v "$PWD:/work" "$IMAGE" true
+          sudo chown -R "$(id -u):$(id -g)" build docker
+          python3 tools/fetch.py
+
+      - name: Build
+        run: docker run --rm -v "$PWD:/work" "$IMAGE" python3 tools/build.py
+
+      # bn.elf carries data cut from the original executable (sound banks, microcode, keys): keep
+      # the artifact for testing only, not as a release.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-bn-${{ github.sha }}
+          retention-days: 14
+          path: |
+            build/bn.elf
+            build/modules/*.so
+            build/script.tar.gz
