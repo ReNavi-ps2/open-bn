@@ -47,6 +47,7 @@
 #include "natives/sndextension.h"
 #include "gfx/bt2ipu.h"
 #include "resource.h"
+#include "uistrings.h"
 #include "fw/dmem.h"
 #include "lib/mymalloc.h"
 #include "lib/mymalloc2.h"
@@ -308,6 +309,7 @@ static void appStartup()
 	Script::Init();
 	SceneWindow::Init();
 	LoadResource();
+	LoadUiStrings(UI_STRINGS_PATH);
 	TextIM::Init();
 	TextIM::Shutdown();
 	TextIM::Init();

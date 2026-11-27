@@ -520,8 +520,13 @@ static int readInfoSys(const char *dir, int type)
 
 /* The dirent cache and the number of valid records in it. */
 
-/* Fills the dirent cache with the entries of "hdd0:" (at most 1024); returns
- * their number, -1 if hdd0: cannot be listed. */
+/* Most entries of "hdd0:" read. The cache has room for 1024, but lists of
+   much more than 800 games exhaust the object pools of the scripts and hang
+   the Game Collection. */
+#define DIRENT_MAX 800
+
+/* Fills the dirent cache with the entries of "hdd0:" (at most DIRENT_MAX);
+ * returns their number, -1 if hdd0: cannot be listed. */
 int bnReadDirent(void)
 {
 	int fd;
@@ -535,7 +540,7 @@ int bnReadDirent(void)
 		return -1;
 
 	r = 0;
-	while (g_direntCount < 1024 && g_direntStop == 0) {
+	while (g_direntCount < DIRENT_MAX && g_direntStop == 0) {
 		r = scepfsDread(fd, &g_direntBuf[g_direntCount]);
 		if (r <= 0)
 			break;
@@ -1128,7 +1133,7 @@ static void bnScanDirents(void)
 			g_direntState = 3;
 			buildAppTables();
 			if (g_direntStop == 0 && listed >= 0)
-				updateGameTable(listed < 1024 && g_appSlotCount < g_appSlotMax);
+				updateGameTable(listed < DIRENT_MAX && g_appSlotCount < g_appSlotMax);
 		}
 		pthread_mutex_lock(&g_scanLock);
 		if (!g_scanAgain)

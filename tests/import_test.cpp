@@ -249,7 +249,7 @@ static void test_cancel_keeps_what_was_read(void)
 	TEST_ASSERT_EQUAL_INT(4, dbInt("select count(*) from sce_game"));
 }
 
-/* With more than 1024 entries the listing is cut: a game past the cut is not
+/* With more than 800 entries the listing is cut: a game past the cut is not
    deleted. */
 static void test_cut_listing_deletes_nothing(void)
 {
