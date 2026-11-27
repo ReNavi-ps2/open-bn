@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/music/music.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The music page: radio buttons for the albums (the favorite albums, or the hard disk, the audio CD and the portable
+ * The music page: radio buttons for the albums (the favorite albums, the hard disk, the audio CD and the portable
  * device) beside a curve of the albums of the one chosen. The circle opens an album in the music player page, the
  * triangle opens the option menu (check-in and check-out with the device, delete, information).
  */
@@ -34,8 +34,8 @@ const ITEM_PD_CHECKIN = 0;
 const ITEM_PD_DELETE = 1;
 const ITEM_PD_INFORMATION = 2;
 
-/* The radio button of the portable device, the third when the page starts on the collection. */
-const BUTTON_PD = 2;
+/* The radio buttons are the albums, in the order of MUSIC_ALBUM_*: the button of the portable device. */
+const BUTTON_PD = MUSIC_ALBUM_PD;
 
 #include "player.inc"
 
@@ -1055,7 +1055,11 @@ new g_next_args[256];
 new g_quit;
 new g_disc_type; /* CDVD_* */
 new g_pd_event; /* unused, but part of the layout */
-new g_start_mode; /* the page: MUSIC_ALBUM_FAVORITE for the favorite albums, MUSIC_ALBUM_COLLECTION for the others */
+/*
+ * The channel of the album shown, which Sony's pages were one each: MUSIC_ALBUM_FAVORITE for the favorite albums,
+ * MUSIC_ALBUM_COLLECTION for the others.
+ */
+new g_start_mode;
 new g_album_title[256];
 new g_album_mode; /* MUSIC_ALBUM_* */
 new g_album_select;
@@ -1190,20 +1194,14 @@ init_page()
     create_captions(0);
     set_caption_pos2(0.546875 * g_screen_w, 0.5 * g_screen_h);
     g_mode_buttons = create_mode_buttons();
-    /* The radio button of the CD or of the portable device: -g_album_no. */
+    SetPubVar(g_mode_buttons, "select", g_album_mode);
+    SetPubVar(g_mode_buttons, "cursor", g_album_mode);
     if (g_album_no < 0)
     {
-        SetPubVar(g_mode_buttons, "select", -g_album_no);
-        SetPubVar(g_mode_buttons, "cursor", -g_album_no);
         if (-g_album_no + 1 == MUSIC_ALBUM_PD)
         {
             set_aval_int("MediaWatcherFlag", 0);
         }
-    }
-    else
-    {
-        SetPubVar(g_mode_buttons, "select", 0);
-        SetPubVar(g_mode_buttons, "cursor", 0);
     }
     g_active = g_mode_buttons;
     g_album = 0;
@@ -1291,7 +1289,7 @@ handle_messages()
         {
             if (msg == TAG("CHNG"))
             {
-                change_album(a + g_start_mode, 1, 1);
+                change_album(a, 1, 1);
             }
             if (msg == TAG("FOCS"))
             {
@@ -1483,6 +1481,14 @@ change_album(mode, with_se, enter)
         sleep;
     }
     printf("====== on_menu_change %d,%d,%d  albummode=%d \n", mode, with_se, enter, g_album_mode);
+    if (MUSIC_ALBUM_FAVORITE == mode)
+    {
+        g_start_mode = MUSIC_ALBUM_FAVORITE;
+    }
+    else
+    {
+        g_start_mode = MUSIC_ALBUM_COLLECTION;
+    }
     if (with_se)
     {
         sndSePlay(SE_DECIDE);
@@ -1563,7 +1569,7 @@ on_buttons_push(button)
     {
         printf("---------- SELECT = %d\n", cursor);
         g_active = g_album;
-        change_album(cursor + g_start_mode, 1, 1);
+        change_album(cursor, 1, 1);
     }
     else if (button == TAG("RUP") && cursor == BUTTON_PD)
     {
@@ -2390,7 +2396,7 @@ show_information()
     return 1;
 }
 
-/* Creates the radio buttons of the albums: the hard disk, the CD and the portable device, or the favorite albums. */
+/* Creates the radio buttons of the albums: the favorite albums, the hard disk, the CD and the portable device. */
 create_mode_buttons()
 {
     new buttons;
@@ -2404,18 +2410,9 @@ create_mode_buttons()
     get_group_tag_attr2("TEXT", "album_menu", 1, "value", label1, 64);
     get_group_tag_attr2("TEXT", "album_menu", 2, "value", label2, 64);
     get_group_tag_attr2("TEXT", "album_menu", 3, "value", label3, 64);
-    new count;
-    if (g_start_mode == MUSIC_ALBUM_COLLECTION)
-    {
-        sprintf(args, "btn0 = %s ; btn1 = %s ; btn2 = %s ; interval = %d", label1, label2, label3,
-                floatround(0.08 * g_screen_h, 0));
-        count = 3;
-    }
-    else
-    {
-        sprintf(args, "btn0 = %s ; interval = %d", label0, floatround(0.08 * g_screen_h, 0));
-        count = 1;
-    }
+    new count = 4;
+    sprintf(args, "btn0 = %s ; btn1 = %s ; btn2 = %s ; btn3 = %s ; interval = %d", label0, label1, label2, label3,
+            floatround(0.08 * g_screen_h, 0));
     AttachScript(buttons, _, "radio_button_v", args);
     new Float:top = 0.5 - 0.08 * float(count - 1) / 2.0;
     SetPos(buttons, 0.14 * g_screen_w, g_screen_h * top, 0.0, 0);
@@ -3114,19 +3111,12 @@ open_db(no_wait)
     return status;
 }
 
-/* Leaves for the top menu, on the channel of the page. */
+/* Leaves for the top menu, on the item of the channel. */
 go_to_top()
 {
     g_quit = 1;
     g_next_link = "top";
-    if (MUSIC_ALBUM_FAVORITE == g_start_mode)
-    {
-        g_next_args = "channel_id = BNCH-MUSIC-FAVORITE ;";
-    }
-    else if (g_start_mode == MUSIC_ALBUM_COLLECTION)
-    {
-        g_next_args = "channel_id = BNCH-MUSIC-COLLECTION ;";
-    }
+    g_next_args = "channel_id = BNCH-MUSIC ;"; /* the item of the top menu, which opens the page itself */
 }
 
 /* Shows the warning that the player could not be initialized and waits until it is closed. */
