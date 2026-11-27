@@ -718,8 +718,8 @@ struct SysVerTable {
 	/* 0x40 */ char ps1drvRomVer[64];  /* PS1DRVROMVERSION */
 	/* 0x80 */ char ps1drvHddVer[64];  /* PS1DRVHDDVERSION */
 	/* 0xC0 */ char ps1drvPath[256];  /* PS1DRVPATH */
-	/* 0x1C0 */ char vm[256];  /* VM */
-	/* 0x2C0 */ char rb[256];  /* RB */
+	/* 0x1C0 */ char vm[256];  /* MECHACON */
+	/* 0x2C0 */ char rb[256];  /* BOOTROM */
 	/* 0x3C0 */ char dvdIdChar[64];  /* DVDIDCHAR */
 	/* 0x400 */ char dvdRomVer[64];  /* DVDROMVERSION */
 	/* 0x440 */ char dvdHddVer[64];  /* DVDHDDVERSION */
@@ -736,8 +736,8 @@ const char *sysver_keyword[11] = {
 	"PS1DRVROMVERSION",
 	"PS1DRVHDDVERSION",
 	"PS1DRVPATH",
-	"VM",
-	"RB",
+	"MECHACON",
+	"BOOTROM",
 	"DVDIDCHAR",
 	"DVDROMVERSION",
 	"DVDHDDVERSION",
@@ -1455,10 +1455,46 @@ violation:
 	return 0;
 }
 
+/* Copies the value of `key` in /proc/ps2sysvers into val (empty if missing). */
+static void sverReadKey(const char *key, char *val, int size)
+{
+	char line[256];
+	FILE *fp;
+	char *p;
+
+	val[0] = 0;
+	fp = fopen("/proc/ps2sysvers", "r");
+	if (fp == 0)
+		return;
+	while (fgets(line, sizeof(line), fp) != 0) {
+		p = strtok(line, "= \"\t\n");
+		if (p == 0 || strcmp(p, key) != 0)
+			continue;
+		p = strtok(0, "\"\n");
+		if (p != 0) {
+			strncpy(val, p, size - 1);
+			val[size - 1] = 0;
+		}
+		break;
+	}
+	fclose(fp);
+}
+
+/* sverGetVM(dst, id = 0): the MECHACON version, or with id 1..3 the SERIAL,
+ * EE or IOP entry of /proc/ps2sysvers. */
 static cell AMX_NATIVE_CALL n_sverGetVM(AMX *amx, cell *params)
 {
+	static const char *const extraKeys[3] = { "SERIAL", "EE", "IOP" };
+	char extra[64];
+	const char *str = sysver_table.vm;
 	cell *cptr;
-	int len = strlen(sysver_table.vm);
+	int len;
+
+	if (params[0] >= (int)(2 * sizeof(cell)) && (unsigned int)(params[2] - 1) < 3) {
+		sverReadKey(extraKeys[params[2] - 1], extra, sizeof(extra));
+		str = extra;
+	}
+	len = strlen(str);
 
 	if (!amx_addr_ok(amx, params[1], len + params[1])) {
 		cout << "\nERROR : memory access violation" << " line=(" << amx->curline << ")" << endl;
@@ -1467,7 +1503,7 @@ static cell AMX_NATIVE_CALL n_sverGetVM(AMX *amx, cell *params)
 		return 0;
 	}
 	amx_GetAddr(amx, params[1], &cptr);
-	amx_SetString(cptr, sysver_table.vm, 1);
+	amx_SetString(cptr, (char *)str, 1);
 	return 0;
 }
 
