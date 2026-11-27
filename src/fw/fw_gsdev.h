@@ -10,6 +10,7 @@
 #define FW_GS_VESA_1024x768 1
 #define FW_GS_NTSC_FIELD 2
 #define FW_GS_DTV_720P 3
+#define FW_GS_PAL_FIELD 4
 #define FW_GS_RESET_GIF 0x8000  /* reset only the GIF, not the whole GS */
 
 #ifdef __cplusplus
