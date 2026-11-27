@@ -1681,6 +1681,10 @@ handle_pad()
     {
         return;
     }
+    if (pressed & PAD_SQUARE)
+    {
+        cycle_scopes_mode();
+    }
     if (g_list_only)
     {
         if (pressed & PAD_CROSS)
@@ -1849,6 +1853,7 @@ update_position()
         playerExecCommand(PLAYER_HDD_GET_PERCENT, g_percent, unused, unused2);
         playerExecCommand(PLAYER_GET_WAVE, g_scope_left, g_scope_right);
     }
+    update_scopes_mode();
     if (g_track > 0)
     {
         g_track = g_track - 1;
@@ -4457,6 +4462,96 @@ read_cd_track_info(track)
     datGetData(0, 6, value, 64);
     avalSet("MusicGenre", value);
     show_cover(g_cover);
+}
+
+/*
+ * The modes of the sound scopes, which square cycles through (MusicVisMode, kept until bn restarts): the wave, the
+ * spectrum of each channel, the spectrum of both and the levels. The player computes them in the display mode
+ * g_scope_display_modes gives (PLAYER_SET_DISPLAY_MODE); the page turns the spectrum and the levels into the wave
+ * that the scopes draw.
+ */
+const SCOPES_WAVE = 0;
+const SCOPES_LEVELS = 3;
+new g_scope_display_modes[4] = {2, 4, 8, 1};
+new g_scopes_mode = -1; /* -1 until read from MusicVisMode */
+new g_scopes_applied = -1; /* the mode of the player */
+
+/* Turns the 128 bytes of a spectrum (0 to 127 each) into samples of a wave: 2 * value - 128, at least -128. */
+spectrum_to_wave(buf[])
+{
+    for (new i = 0; i < 128; i++)
+    {
+        new value = buf{i};
+        if (value > 127)
+        {
+            value = value - 256;
+        }
+        value = 2 * value - 128;
+        if (value < -128)
+        {
+            value = -128;
+        }
+        buf{i} = value & 0xFF;
+    }
+}
+
+/* Fills the 128 samples of a wave as a plateau at the height of level (0 to 100). */
+level_to_wave(buf[], level)
+{
+    new count = level * 128 / 100;
+    for (new i = 0; i < 128; i++)
+    {
+        buf{i} = (i < count ? 100 : -100) & 0xFF;
+    }
+}
+
+/* Reads the mode of the sound scopes from MusicVisMode the first time. */
+read_scopes_mode()
+{
+    if (g_scopes_mode < 0)
+    {
+        g_scopes_mode = get_aval_int("MusicVisMode");
+        if (g_scopes_mode < 0 || g_scopes_mode >= sizeof g_scope_display_modes)
+        {
+            g_scopes_mode = SCOPES_WAVE;
+        }
+    }
+}
+
+/* After PLAYER_GET_WAVE: sets the display mode of the player and turns its data into the waves of the scopes. */
+update_scopes_mode()
+{
+    read_scopes_mode();
+    if (g_scopes_mode != g_scopes_applied)
+    {
+        g_scopes_applied = g_scopes_mode;
+        playerExecCommand(PLAYER_SET_DISPLAY_MODE, g_scope_display_modes[g_scopes_mode]);
+    }
+    if (SCOPES_LEVELS == g_scopes_mode)
+    {
+        new left;
+        new right;
+        playerExecCommand(PLAYER_GET_LEVEL, 0, left, right);
+        level_to_wave(g_scope_left, left);
+        level_to_wave(g_scope_right, right);
+    }
+    else if (SCOPES_WAVE != g_scopes_mode)
+    {
+        spectrum_to_wave(g_scope_left);
+        spectrum_to_wave(g_scope_right);
+    }
+}
+
+/* Goes on to the next mode of the sound scopes and keeps it in MusicVisMode. */
+cycle_scopes_mode()
+{
+    read_scopes_mode();
+    g_scopes_mode++;
+    if (g_scopes_mode >= sizeof g_scope_display_modes)
+    {
+        g_scopes_mode = SCOPES_WAVE;
+    }
+    set_aval_int("MusicVisMode", g_scopes_mode);
 }
 
 /* Shows the warning that the player could not be initialized; the page then leaves for the top menu. */
