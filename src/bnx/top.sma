@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/top.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The Top Menu page: starts its camera (top_camera) and its list (top_list) and watches the disc drive; a new disc
- * that the detection mode takes leaves for the page that plays it.
+ * that the detection mode takes leaves for the page that plays it (a game disc for the disc album of the game page).
  */
 
 #include <core>
@@ -12,6 +12,7 @@
 
 #include "topmenu.inc"
 #include "musicdb.inc"
+#include "gamedb.inc"
 
 /* Bits of new_media_detect. */
 const MEDIA_CDVD = 1;
@@ -266,6 +267,19 @@ load_page(url[], const args[] = "")
     wait_xml_load();
 }
 
+/*
+ * Leaves for the game page on its album of the disc in the drive, from which the user starts the game, instead of
+ * starting a game disc as soon as it is inserted, as an audio CD opens the music player on its album.
+ */
+open_disc_album()
+{
+    new album_mode[16];
+    sprintf(album_mode, "%d", ALBUM_DISC);
+    avalSet("GameAlbumMode", album_mode);
+    avalSet("GameAlbumCurNo", "0");
+    load_page("file:/opt0/bn/script/game/game.xml");
+}
+
 /* Returns whether a disc of type can be started from the page. */
 is_bootable_media(type)
 {
@@ -311,9 +325,7 @@ boot_media(mode, type)
         {
             case CDVD_PS1_CD .. CDVD_PS2_DVD:
             {
-                sprintf(args, "BOOT = GAME; MEDIA = %d;", type);
-                get_tag_attr("LINK", "script_discpage", "href", url, 128);
-                load_page(url, args);
+                open_disc_album();
             }
             default:
             {
@@ -369,9 +381,7 @@ boot_media(mode, type)
             {
                 case CDVD_PS1_CD .. CDVD_PS2_DVD:
                 {
-                    sprintf(args, "BOOT = GAME; MEDIA = %d;", type);
-                    get_tag_attr("LINK", "script_discpage", "href", url, 128);
-                    load_page(url, args);
+                    open_disc_album();
                 }
                 case CDVD_CDDA:
                 {
