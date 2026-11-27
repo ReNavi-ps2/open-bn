@@ -1951,7 +1951,7 @@ static cell AMX_NATIVE_CALL n_scnfGetCmdline(AMX *amx, cell *params)
  *   byte20 = tzCity & 0xff
  * lang0 is 0 for Japanese and 1 for any other language. */
 
-/* Tells the script whether the hardware clock is within 2000..2030. */
+/* Tells the script whether the hardware clock is within 2000..2130. */
 static cell AMX_NATIVE_CALL n_scnfCheckDate(AMX *amx, cell *params)
 {
 	struct rtc_time tm;
@@ -1978,7 +1978,7 @@ static cell AMX_NATIVE_CALL n_scnfCheckDate(AMX *amx, cell *params)
 	}
 	c2t(_calc_gm2systemtime(t2c(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec)),
 	    &year, &month, &day, &hour, &min, &sec);
-	ok = (unsigned int)(year - 2000) < 31;
+	ok = (unsigned int)(year - 2000) < 131;
 	amx_GetAddr(amx, params[1], &cptr);
 	*cptr = ok;
 	return 0;
