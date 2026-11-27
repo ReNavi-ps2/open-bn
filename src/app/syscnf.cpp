@@ -306,9 +306,32 @@ static inline int rawLanguage()
 	return g_raw.language;
 }
 
+/* Languages 0..9 are stored in byte 16 of the console settings, as the
+ * browser and the games know them. Languages from CNF_EXTLANG_FIRST up store
+ * English (1) there, so that the browser and the games still run, and
+ * themselves in byte 22, with CNF_EXTLANG_MAGIC in byte 21. */
+#define CNF_LANG_COUNT 14
+#define CNF_EXTLANG_FIRST 10
+#define CNF_EXTLANG_MAGIC 0x42
+
+/* Stores the extended language in bytes 21..22 (or clears them) and returns
+ * the language code for byte 16. */
+static int cnfPackLanguage()
+{
+	if (g_raw.language >= CNF_EXTLANG_FIRST) {
+		g_scnf[21] = CNF_EXTLANG_MAGIC;
+		g_scnf[22] = g_raw.language;
+		return 1;
+	}
+	g_scnf[21] = 0;
+	g_scnf[22] = 0;
+	return g_raw.language;
+}
+
 /* Reads the 45 bytes of /dev/ps2sysconf into g_scnf, gets the
  * Linux copy (PS2SYSCONF_GETLINUXCONF) and unpacks bytes 15..20
- * into g_raw, after setting the factory defaults if maxVersion is 0.
+ * and the extended language of bytes 21..22 into g_raw, after setting the
+ * factory defaults if maxVersion is 0.
  * Returns -1 on error, 0 if the init bit (0x80 of byte 17) is set, else 1. */
 static int cnfReadSysconfDevice(int, void **)
 {
@@ -348,6 +371,8 @@ static int cnfReadSysconfDevice(int, void **)
 		g_raw.language = g_scnf[16] & 0x1f;
 	else
 		g_raw.language = (g_scnf[15] >> 4) & 1;
+	if (g_scnf[21] == CNF_EXTLANG_MAGIC && g_scnf[22] >= CNF_EXTLANG_FIRST && g_scnf[22] < CNF_LANG_COUNT)
+		g_raw.language = g_scnf[22];
 	g_raw.summerTime = (g_scnf[17] >> 3) & 1;
 	g_raw.timeNotation = (g_scnf[17] >> 4) & 1;
 	g_raw.dateNotation = (g_scnf[17] >> 5) & 3;
@@ -361,8 +386,6 @@ static int cnfReadSysconfDevice(int, void **)
 	g_raw.rmSysMenu = (g_scnf[19] >> 5) & 1;
 	g_raw.rmGA = (g_scnf[19] >> 6) & 1;
 	g_raw.rmMenuCmd = g_scnf[19] >> 7;
-	g_raw.language = 0;
-	g_raw.aspect = 0;
 	g_dvdProgFirst = 0;
 	if (g_scnf[17] & 0x80)
 		return 0;
@@ -376,7 +399,7 @@ static int cnfReadSysconfDevice(int, void **)
 	return 1;
 }
 
-/* Packs g_raw into bytes 15..20 of g_scnf (the encoding of
+/* Packs g_raw into bytes 15..22 of g_scnf (the encoding of
  * writeDVDProgBit, except that bit 0x10 of byte 19 comes from g_raw.dvdProgressive),
  * writes the 45 bytes to /dev/ps2sysconf and passes the Linux copy to
  * PS2SYSCONF_SETLINUXCONF (0x800A7301). It first tells the sound driver the
@@ -398,11 +421,10 @@ static int cnfCollect(int, void **)
 	ver = g_scnf[16] >> 5;
 	if (ver == 0)
 		ver = 1;
-	lang0 = rawLanguage();
-	lang0 = ((unsigned int)lang0 < 2) ? lang0 : ((g_scnf[15] >> 4) & 1);
+	lang0 = rawLanguage() != 0;
 
 	g_scnf[15] = 0x20 | (lang0 << 4) | (g_raw.video << 3) | (g_raw.aspect << 1) | g_raw.spdif;
-	g_scnf[16] = g_raw.language | (ver << 5);
+	g_scnf[16] = cnfPackLanguage() | (ver << 5);
 	g_scnf[17] = (init << 7) | (g_raw.dateNotation << 5) | (g_raw.timeNotation << 4) | (g_raw.summerTime << 3)
 	    | ((g_raw.timeZone >> 8) & 7);
 	g_scnf[18] = g_raw.timeZone;
@@ -423,7 +445,7 @@ static int cnfCollect(int, void **)
 	}
 	lc.timeZone = g_raw.timeZone;
 	lc.aspect = g_raw.aspect;
-	lc.language = g_raw.language;
+	lc.language = g_scnf[16] & 0x1f;
 	lc.dateNotation = g_raw.dateNotation;
 	lc.spdif = g_raw.spdif;
 	lc.summerTime = g_raw.summerTime;
@@ -718,8 +740,8 @@ struct SysVerTable {
 	/* 0x40 */ char ps1drvRomVer[64];  /* PS1DRVROMVERSION */
 	/* 0x80 */ char ps1drvHddVer[64];  /* PS1DRVHDDVERSION */
 	/* 0xC0 */ char ps1drvPath[256];  /* PS1DRVPATH */
-	/* 0x1C0 */ char vm[256];  /* VM */
-	/* 0x2C0 */ char rb[256];  /* RB */
+	/* 0x1C0 */ char vm[256];  /* MECHACON */
+	/* 0x2C0 */ char rb[256];  /* BOOTROM */
 	/* 0x3C0 */ char dvdIdChar[64];  /* DVDIDCHAR */
 	/* 0x400 */ char dvdRomVer[64];  /* DVDROMVERSION */
 	/* 0x440 */ char dvdHddVer[64];  /* DVDHDDVERSION */
@@ -736,8 +758,8 @@ const char *sysver_keyword[11] = {
 	"PS1DRVROMVERSION",
 	"PS1DRVHDDVERSION",
 	"PS1DRVPATH",
-	"VM",
-	"RB",
+	"MECHACON",
+	"BOOTROM",
 	"DVDIDCHAR",
 	"DVDROMVERSION",
 	"DVDHDDVERSION",
@@ -1060,6 +1082,12 @@ static cell AMX_NATIVE_CALL n_scnfGetRmSysMenu(AMX *, cell *)
 	return g_raw.rmSysMenu;
 }
 
+/* Screen format of the console: 0 4:3, 1 full, 2 16:9. */
+int syscnf_getAspect()
+{
+	return g_raw.aspect;
+}
+
 int syscnf_getRMSysMenu_C()
 {
 	return g_raw.rmSysMenu;
@@ -1126,6 +1154,9 @@ static cell AMX_NATIVE_CALL n_scnfSetVideo(AMX *, cell *params)
 	if ((unsigned int)v >= 2)
 		return -1;
 	g_raw.video = v;
+	/* Component output is progressive: applied at the next start of the graphics chain. */
+	SysOption.m_video = v;
+	SysOption.m_xgaMode = v;
 	return 0;
 }
 
@@ -1133,7 +1164,7 @@ static cell AMX_NATIVE_CALL n_scnfSetLang(AMX *, cell *params)
 {
 	int v = params[1];
 
-	if ((unsigned int)v >= 8)
+	if ((unsigned int)v >= CNF_LANG_COUNT)
 		return -1;
 	g_raw.language = v;
 	return 0;
@@ -1446,10 +1477,46 @@ violation:
 	return 0;
 }
 
+/* Copies the value of `key` in /proc/ps2sysvers into val (empty if missing). */
+static void sverReadKey(const char *key, char *val, int size)
+{
+	char line[256];
+	FILE *fp;
+	char *p;
+
+	val[0] = 0;
+	fp = fopen("/proc/ps2sysvers", "r");
+	if (fp == 0)
+		return;
+	while (fgets(line, sizeof(line), fp) != 0) {
+		p = strtok(line, "= \"\t\n");
+		if (p == 0 || strcmp(p, key) != 0)
+			continue;
+		p = strtok(0, "\"\n");
+		if (p != 0) {
+			strncpy(val, p, size - 1);
+			val[size - 1] = 0;
+		}
+		break;
+	}
+	fclose(fp);
+}
+
+/* sverGetVM(dst, id = 0): the MECHACON version, or with id 1..3 the SERIAL,
+ * EE or IOP entry of /proc/ps2sysvers. */
 static cell AMX_NATIVE_CALL n_sverGetVM(AMX *amx, cell *params)
 {
+	static const char *const extraKeys[3] = { "SERIAL", "EE", "IOP" };
+	char extra[64];
+	const char *str = sysver_table.vm;
 	cell *cptr;
-	int len = strlen(sysver_table.vm);
+	int len;
+
+	if (params[0] >= (int)(2 * sizeof(cell)) && (unsigned int)(params[2] - 1) < 3) {
+		sverReadKey(extraKeys[params[2] - 1], extra, sizeof(extra));
+		str = extra;
+	}
+	len = strlen(str);
 
 	if (!amx_addr_ok(amx, params[1], len + params[1])) {
 		cout << "\nERROR : memory access violation" << " line=(" << amx->curline << ")" << endl;
@@ -1458,7 +1525,7 @@ static cell AMX_NATIVE_CALL n_sverGetVM(AMX *amx, cell *params)
 		return 0;
 	}
 	amx_GetAddr(amx, params[1], &cptr);
-	amx_SetString(cptr, sysver_table.vm, 1);
+	amx_SetString(cptr, (char *)str, 1);
 	return 0;
 }
 
@@ -1873,18 +1940,18 @@ static cell AMX_NATIVE_CALL n_scnfGetCmdline(AMX *amx, cell *params)
 	return 0;
 }
 
-/* Rebuilds bytes 15..20 of the /dev/ps2sysconf buffer from g_raw (with the
+/* Rebuilds bytes 15..22 of the /dev/ps2sysconf buffer from g_raw (with the
  * DVD progressive flag in bit 0x10 of byte 19) and writes it to the device:
  *   byte15 = spdif | aspect<<1 | video<<3 | lang0<<4 | 0x20 (currentVersion)
- *   byte16 = language | maxVersion<<5 (maxVersion at least 1)
+ *   byte16 = language (see cnfPackLanguage) | maxVersion<<5 (maxVersion at least 1)
  *   byte17 = tz>>8&7 | summer<<3 | timeNotation<<4 | dateNotation<<5 | init<<7
  *   byte18 = tz & 0xff
  *   byte19 = (old & 0x0e) | dvdProg?0x10 | rmSysMenu<<5&0x20 | rmGA<<6&0x40
  *            | rmMenuCmd<<7&0x80 | tzCity>>8&1
  *   byte20 = tzCity & 0xff
- * lang0 is the language if it is 0 or 1, else the bit already in the buffer. */
+ * lang0 is 0 for Japanese and 1 for any other language. */
 
-/* Tells the script whether the hardware clock is within 2000..2030. */
+/* Tells the script whether the hardware clock is within 2000..2130. */
 static cell AMX_NATIVE_CALL n_scnfCheckDate(AMX *amx, cell *params)
 {
 	struct rtc_time tm;
@@ -1911,7 +1978,7 @@ static cell AMX_NATIVE_CALL n_scnfCheckDate(AMX *amx, cell *params)
 	}
 	c2t(_calc_gm2systemtime(t2c(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec)),
 	    &year, &month, &day, &hour, &min, &sec);
-	ok = (unsigned int)(year - 2000) < 31;
+	ok = (unsigned int)(year - 2000) < 131;
 	amx_GetAddr(amx, params[1], &cptr);
 	*cptr = ok;
 	return 0;
@@ -1971,11 +2038,10 @@ int writeDVDProgBit()
 	ver = g_scnf[16] >> 5;
 	if (ver == 0)
 		ver = 1;
-	lang0 = rawLanguage();
-	lang0 = ((unsigned int)lang0 < 2) ? lang0 : ((g_scnf[15] >> 4) & 1);
+	lang0 = rawLanguage() != 0;
 
 	g_scnf[15] = 0x20 | (lang0 << 4) | (g_raw.video << 3) | (g_raw.aspect << 1) | g_raw.spdif;
-	g_scnf[16] = g_raw.language | (ver << 5);
+	g_scnf[16] = cnfPackLanguage() | (ver << 5);
 	g_scnf[17] = (init << 7) | (g_raw.dateNotation << 5) | (g_raw.timeNotation << 4) | (g_raw.summerTime << 3)
 	    | ((g_raw.timeZone >> 8) & 7);
 	g_scnf[18] = g_raw.timeZone;

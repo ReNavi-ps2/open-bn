@@ -286,6 +286,12 @@ static int fwVc_releaseDevice(void)
 static int fwVc_gsOpen(int fd_event)
 {
 	ps2_gs_gparam *gp = ps2_gs_get_gparam();
+	int i;
+
+	/* The boot splash (bn_asap) may still be fading out: wait up to 5 s for it
+	   to exit, which removes its pid file. */
+	for (i = 0; i < 200 && access("/var/run/bn_asap.pid", F_OK) == 0; i++)
+		usleep(25000);
 
 	gp->fd_gs = open(PS2_DEV_GS, O_RDWR);
 	if (gp->fd_gs < 0) {
@@ -496,7 +502,7 @@ int fwGsStartDisplay(int disp, int draw, int flag)
 }
 
 /* Translates (mode, inter, scrmode, ffmode) for fwVc_gsReset: scrmode 26..75
- * is VESA, >= 76 is DTV 720P, anything else NTSC; always 60 Hz. */
+ * is VESA, >= 76 is DTV 720P, 3 is PAL, anything else NTSC; always 60 Hz. */
 static int fwGs_resetVideoMode(int mode, int inter, int scrmode, int ffmode)
 {
 	int omode = PS2_GS_NTSC;
@@ -530,6 +536,8 @@ static int fwGs_resetVideoMode(int mode, int inter, int scrmode, int ffmode)
 	} else if (scrmode >= 76) {
 		omode = PS2_GS_DTV;
 		res = PS2_GS_720P;
+	} else if (scrmode == 3) {
+		omode = PS2_GS_PAL;
 	}
 
 	fwVc_gsReset(mode, interlace, omode, ff, res, PS2_GS_60Hz);
@@ -575,6 +583,11 @@ int fwGsInitAll(int mode)
 		gs_env.ffMode = FW_FF_FIELD;
 		gs_env.interlace = 1;
 		gs_env.videoMode = 2;
+		break;
+	case FW_GS_PAL_FIELD:
+		gs_env.ffMode = FW_FF_FIELD;
+		gs_env.interlace = 1;
+		gs_env.videoMode = 3;
 		break;
 	case FW_GS_DTV_720P:
 		gs_env.ffMode = FW_FF_FRAME;

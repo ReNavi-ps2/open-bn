@@ -16,6 +16,9 @@
 #include "fw_pk.h"
 #include "dmem.h"
 
+/* Vertical start of the interlaced PAL display: centers 448 lines in the 576 of PAL. */
+#define PAL_DISPLAY_DY 104
+
 /* ---- Framework environments and buffer table ---- */
 typedef unsigned long long fwGsReg64;
 
@@ -598,7 +601,7 @@ void fwGsSetTexEnv(fwGsTexPacket *env, int tbp, short psm, short w, short h, sho
  * DISPLAY (offset 24) with custom 1-based magnification factors magh/magv.
  * Per video mode (gs_env.videoMode); any other mode writes nothing:
  *   mode 2 : DX +636, DY +50 interlaced (DH doubled in FRAME mode) / +25
- *   mode 3 : DX +656, DY +72 interlaced / +36
+ *   mode 3 : DX +656, DY +PAL_DISPLAY_DY interlaced / +36
  *   mode 59: DX +580, DY = (dy * (mv + 1) + 34) & 0xfff
  *   mode 82: DX +302, DY = (dy * (mv + 1) + 24) & 0xfff
  */
@@ -632,8 +635,8 @@ void fwGsSetCustomDispEnv(int handle, int fbp, short psm, int w, int h, int dx, 
 		if (gs_env.interlace == 1)
 			g_fwGsBufEnv[handle].crtBlendEnv->display = ((long long)mh << 23) | ((long long)mv << 27)
 			    | ((long long)((gs_env.ffMode ? vt * 2 : vt) - 1) << 44)
-			    | (((long long)(dx * (mh + 1)) + 656) & 0xfff) | ((long long)((dy + 72) & 0xfff) << 12)
-			    | ((long long)(dwt - 1) << 32);
+			    | (((long long)(dx * (mh + 1)) + 656) & 0xfff)
+			    | ((long long)((dy + PAL_DISPLAY_DY) & 0xfff) << 12) | ((long long)(dwt - 1) << 32);
 		else
 			g_fwGsBufEnv[handle].crtBlendEnv->display = ((long long)mh << 23) | ((long long)mv << 27)
 			    | ((long long)(vt - 1) << 44) | (((long long)(dx * ((dwt + 2559) / dwt)) + 656) & 0xfff)
@@ -797,7 +800,8 @@ int fwGsSetCrtBlendDisplay(int handle, int dx, int dy, int w, int h, int dw, int
 			p->display = ((long long)((w + 2559) / dw - 1) << 23) | ((long long)(h / dh - 1) << 27)
 			    | ((long long)((gs_env.ffMode ? h * 2 : h) - 1) << 44)
 			    | (((long long)(dx * ((w + 2559) / w)) + 656) & 0xfff)
-			    | ((long long)((dy + 72) & 0xfff) << 12) | ((long long)((w + 2559) / w * w - 1) << 32);
+			    | ((long long)((dy + PAL_DISPLAY_DY) & 0xfff) << 12)
+			    | ((long long)((w + 2559) / w * w - 1) << 32);
 		else
 			p->display = ((long long)((w + 2559) / dw - 1) << 23) | ((long long)(h / dh - 1) << 27)
 			    | ((long long)(h - 1) << 44) | (((long long)(dx * ((w + 2559) / w)) + 656) & 0xfff)
@@ -1351,7 +1355,8 @@ void sceGsSetDefDispEnv(void *out, short psm, short w, short h, short dx, short 
 			p[3] = ((long long)((w + 2559) / w - 1) << 23)
 			    | ((long long)((gs_env.ffMode ? h * 2 : h) - 1) << 44)
 			    | (((long long)(dx * ((w + 2559) / w)) + 656) & 0xfff)
-			    | ((long long)((dy + 72) & 0xfff) << 12) | ((long long)((w + 2559) / w * w - 1) << 32);
+			    | ((long long)((dy + PAL_DISPLAY_DY) & 0xfff) << 12)
+			    | ((long long)((w + 2559) / w * w - 1) << 32);
 		else
 			p[3] = ((long long)((w + 2559) / w - 1) << 23) | ((long long)(h - 1) << 44)
 			    | (((long long)(dx * ((w + 2559) / w)) + 656) & 0xfff)
