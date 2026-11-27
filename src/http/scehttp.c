@@ -410,7 +410,8 @@ static void http_del_std_headers(struct sceHTTPClient *conn, unsigned int mask)
 }
 
 /* Builds the request line and all the headers in one string. Through a
-   proxy (proxy_uri), except for HTTPS, the absolute URI is sent. */
+   proxy (proxy_uri) the absolute URI is sent, also for HTTPS: the proxy makes
+   the TLS connection. */
 static char *http_build_request(struct sceHTTPClient *conn)
 {
 	char *p;
@@ -428,7 +429,7 @@ static char *http_build_request(struct sceHTTPClient *conn)
 		HTTP_SET_ERROR(conn, SCE_HTTP_ERR_NOMEM);
 		return 0;
 	}
-	if (sceHTTPLibStrcasecmp(conn->uri->scheme, "HTTPS") == 0 || conn->proxy_uri == 0) {
+	if (conn->proxy_uri == 0) {
 		t = sceHTTPLibStrsave(conn->uri->path);
 		if (t == 0) {
 			HTTP_SET_ERROR(conn, SCE_HTTP_ERR_NOMEM);
