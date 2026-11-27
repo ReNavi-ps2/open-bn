@@ -9,6 +9,7 @@
 #include "gfx/gm_graph.h"
 #include "scene.h"
 #include "scene/optid.h"
+#include "app/syscnf.h"
 
 static mat4 s_unitMatrix(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
     1.0f);
@@ -202,13 +203,20 @@ float Camera::GetPixelAdjustScale(float value)
 
 void Camera::ViewSetup(gm_graph &g)
 {
+	float aspect;
+
 	view = mat4(-world_mat.m0, world_mat.m1, -world_mat.m2, world_mat.m3);
 	view_inv = cam_inverse(view);
 
 	g.MatrixMode(GM_MATRIX_PROJECTION);
 	g.LoadIdentity();
 	tan_half_fov_y = vscreen_h * 0.5f / vscreen_z;
-	g.LoadMatrix(cam_perspective_tan(tan_half_fov_y, vscreen_w / vscreen_h, clip_near, clip_far));
+	aspect = vscreen_w / vscreen_h;
+	/* On a 16:9 TV the 640x448 frame is anamorphic: the scene is seen 4/3 wider
+	   and the 2D layer, placed on the 640-wide screen, ends up in the middle. */
+	if (syscnf_getAspect() == 2)
+		aspect *= 4.0f / 3.0f;
+	g.LoadMatrix(cam_perspective_tan(tan_half_fov_y, aspect, clip_near, clip_far));
 	g.SetEnableBits(g.fFlagsE | 0x10);
 
 	tex_lod_offset = (int)(-logf(vscreen_w * 128.0f / (tan_half_fov_y * 128.0f * 2.0f)) / logf(2.0f) * 16.0f);

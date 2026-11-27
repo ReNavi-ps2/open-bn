@@ -1060,6 +1060,12 @@ static cell AMX_NATIVE_CALL n_scnfGetRmSysMenu(AMX *, cell *)
 	return g_raw.rmSysMenu;
 }
 
+/* Screen format of the console: 0 4:3, 1 full, 2 16:9. */
+int syscnf_getAspect()
+{
+	return g_raw.aspect;
+}
+
 int syscnf_getRMSysMenu_C()
 {
 	return g_raw.rmSysMenu;
