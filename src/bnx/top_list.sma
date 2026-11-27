@@ -2548,12 +2548,13 @@ public list_main()
         new category[32];
         if (avalGetValue("ChannelCategory", 0, category, 32) < 0)
         {
-            avalSet("ChannelCategory", "GROUP-TOPLOGO");
+            /* the main menu, not the group of the logo, which going back from the main menu still shows */
+            avalSet("ChannelCategory", "GROUP-TOPMENU");
             avalSet("ChannelTransit", "FIRST");
-            avalSet("ChannelIntoID", "BNCH-PSBB");
+            avalSet("ChannelIntoID", "ITEM-CHANNEL");
             avalSet("ChannelOrder", "CENTER");
             avalSet("ChannelType", "icon");
-            sprintf(category, "GROUP-TOPLOGO");
+            sprintf(category, "GROUP-TOPMENU");
         }
         new status = open_menu_group(category);
         if (status < 0)
