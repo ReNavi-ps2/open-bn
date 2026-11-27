@@ -811,35 +811,9 @@ int thXmlLoader::threadProc()
 	hf.LimitCache(512, 0x1000000);
 	for (;;) {
 		if (isNetworkUri(m_uri.c_str())) {
-			{
-				std::list<string> vars;
-
-				if (Variables::GetVariable(string("UpdateErrorFlag"), vars) <= 0) {
-					m_resultCode = 0xfffea068;
-					break;
-				}
-				/* the variable is "SysupOK" or "SysupNGn" */
-				if (strncmp((*vars.begin()).c_str(), "SysupOK", 7) != 0) {
-					switch (strtol(vars.front().c_str() + 7, 0, 10)) {
-					case 1:
-					case 8:
-					case 9:
-					case 10:
-					case 12:
-						m_resultCode = 0xfffea069;
-						break;
-					case 2:
-					case 14:
-					case 15:
-						m_resultCode = 0xfffea066;
-						break;
-					default:
-						m_resultCode = 0xfffea068;
-						break;
-					}
-					break;
-				}
-			}
+			/* A network page does not depend on the result of the update check
+			   (UpdateErrorFlag, set by utility/sysupdate): channels open
+			   without an update server and with a newer version on it. */
 			/* HTTP request */
 			{
 				Buffer buf(m_buffer);
