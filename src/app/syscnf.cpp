@@ -306,9 +306,32 @@ static inline int rawLanguage()
 	return g_raw.language;
 }
 
+/* Languages 0..9 are stored in byte 16 of the console settings, as the
+ * browser and the games know them. Languages from CNF_EXTLANG_FIRST up store
+ * English (1) there, so that the browser and the games still run, and
+ * themselves in byte 22, with CNF_EXTLANG_MAGIC in byte 21. */
+#define CNF_LANG_COUNT 14
+#define CNF_EXTLANG_FIRST 10
+#define CNF_EXTLANG_MAGIC 0x42
+
+/* Stores the extended language in bytes 21..22 (or clears them) and returns
+ * the language code for byte 16. */
+static int cnfPackLanguage()
+{
+	if (g_raw.language >= CNF_EXTLANG_FIRST) {
+		g_scnf[21] = CNF_EXTLANG_MAGIC;
+		g_scnf[22] = g_raw.language;
+		return 1;
+	}
+	g_scnf[21] = 0;
+	g_scnf[22] = 0;
+	return g_raw.language;
+}
+
 /* Reads the 45 bytes of /dev/ps2sysconf into g_scnf, gets the
  * Linux copy (PS2SYSCONF_GETLINUXCONF) and unpacks bytes 15..20
- * into g_raw, after setting the factory defaults if maxVersion is 0.
+ * and the extended language of bytes 21..22 into g_raw, after setting the
+ * factory defaults if maxVersion is 0.
  * Returns -1 on error, 0 if the init bit (0x80 of byte 17) is set, else 1. */
 static int cnfReadSysconfDevice(int, void **)
 {
@@ -348,6 +371,8 @@ static int cnfReadSysconfDevice(int, void **)
 		g_raw.language = g_scnf[16] & 0x1f;
 	else
 		g_raw.language = (g_scnf[15] >> 4) & 1;
+	if (g_scnf[21] == CNF_EXTLANG_MAGIC && g_scnf[22] >= CNF_EXTLANG_FIRST && g_scnf[22] < CNF_LANG_COUNT)
+		g_raw.language = g_scnf[22];
 	g_raw.summerTime = (g_scnf[17] >> 3) & 1;
 	g_raw.timeNotation = (g_scnf[17] >> 4) & 1;
 	g_raw.dateNotation = (g_scnf[17] >> 5) & 3;
@@ -374,7 +399,7 @@ static int cnfReadSysconfDevice(int, void **)
 	return 1;
 }
 
-/* Packs g_raw into bytes 15..20 of g_scnf (the encoding of
+/* Packs g_raw into bytes 15..22 of g_scnf (the encoding of
  * writeDVDProgBit, except that bit 0x10 of byte 19 comes from g_raw.dvdProgressive),
  * writes the 45 bytes to /dev/ps2sysconf and passes the Linux copy to
  * PS2SYSCONF_SETLINUXCONF (0x800A7301). It first tells the sound driver the
@@ -399,7 +424,7 @@ static int cnfCollect(int, void **)
 	lang0 = rawLanguage() != 0;
 
 	g_scnf[15] = 0x20 | (lang0 << 4) | (g_raw.video << 3) | (g_raw.aspect << 1) | g_raw.spdif;
-	g_scnf[16] = g_raw.language | (ver << 5);
+	g_scnf[16] = cnfPackLanguage() | (ver << 5);
 	g_scnf[17] = (init << 7) | (g_raw.dateNotation << 5) | (g_raw.timeNotation << 4) | (g_raw.summerTime << 3)
 	    | ((g_raw.timeZone >> 8) & 7);
 	g_scnf[18] = g_raw.timeZone;
@@ -420,7 +445,7 @@ static int cnfCollect(int, void **)
 	}
 	lc.timeZone = g_raw.timeZone;
 	lc.aspect = g_raw.aspect;
-	lc.language = g_raw.language;
+	lc.language = g_scnf[16] & 0x1f;
 	lc.dateNotation = g_raw.dateNotation;
 	lc.spdif = g_raw.spdif;
 	lc.summerTime = g_raw.summerTime;
@@ -1139,7 +1164,7 @@ static cell AMX_NATIVE_CALL n_scnfSetLang(AMX *, cell *params)
 {
 	int v = params[1];
 
-	if ((unsigned int)v >= 8)
+	if ((unsigned int)v >= CNF_LANG_COUNT)
 		return -1;
 	g_raw.language = v;
 	return 0;
@@ -1915,10 +1940,10 @@ static cell AMX_NATIVE_CALL n_scnfGetCmdline(AMX *amx, cell *params)
 	return 0;
 }
 
-/* Rebuilds bytes 15..20 of the /dev/ps2sysconf buffer from g_raw (with the
+/* Rebuilds bytes 15..22 of the /dev/ps2sysconf buffer from g_raw (with the
  * DVD progressive flag in bit 0x10 of byte 19) and writes it to the device:
  *   byte15 = spdif | aspect<<1 | video<<3 | lang0<<4 | 0x20 (currentVersion)
- *   byte16 = language | maxVersion<<5 (maxVersion at least 1)
+ *   byte16 = language (see cnfPackLanguage) | maxVersion<<5 (maxVersion at least 1)
  *   byte17 = tz>>8&7 | summer<<3 | timeNotation<<4 | dateNotation<<5 | init<<7
  *   byte18 = tz & 0xff
  *   byte19 = (old & 0x0e) | dvdProg?0x10 | rmSysMenu<<5&0x20 | rmGA<<6&0x40
@@ -2016,7 +2041,7 @@ int writeDVDProgBit()
 	lang0 = rawLanguage() != 0;
 
 	g_scnf[15] = 0x20 | (lang0 << 4) | (g_raw.video << 3) | (g_raw.aspect << 1) | g_raw.spdif;
-	g_scnf[16] = g_raw.language | (ver << 5);
+	g_scnf[16] = cnfPackLanguage() | (ver << 5);
 	g_scnf[17] = (init << 7) | (g_raw.dateNotation << 5) | (g_raw.timeNotation << 4) | (g_raw.summerTime << 3)
 	    | ((g_raw.timeZone >> 8) & 7);
 	g_scnf[18] = g_raw.timeZone;
