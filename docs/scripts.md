@@ -117,6 +117,9 @@ share include files, in `src/bnx/include/`:
   code, or only after their own functions, is a copy of the script.
 - `mailsync.inc`, `mailline.inc`, `playerctl.inc`, `topisp.inc`, `edsreq.inc`, `edsid.inc`,
   `edsid2.inc`, `photodate.inc`, `photousb.inc`: helpers that call the natives of a library.
+- `bootnative.inc` is not from the modules: `boot_native`, the reboot with arguments of our own
+  through the MBR (the sequence of `err10019` to `err10023` the scripts of Sony write out each
+  time), for the scripts that start programs Sony's do not.
 
 A global that two include files use, or that a script uses before the file that has it, is
 declared under `#if !defined` wherever it is needed first. The scripts include `<core>`, `<bn>`

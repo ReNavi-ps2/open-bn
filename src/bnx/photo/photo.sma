@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/photo/photo.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The photo page: radio buttons for the albums of the hard disk and of a USB device (or the favorite albums alone) and
+ * The photo page: radio buttons for the favorite albums, the albums of the hard disk and of a USB device, and
  * a curve of album icons; an album opens into a grid of its photos, the one under the cursor shown large. The triangle
  * opens the option menus, the circle on a photo the slide show page.
  */
@@ -1516,42 +1516,20 @@ set_caption_pos(Float:x, Float:y)
     g_caption_y = y;
 }
 
-/* Returns the ALBUM_* of radio button button: the library and the USB device, or the favorite albums alone. */
-get_button_mode(button, start_mode)
+/* The albums of the radio buttons, in their order: the favorite albums first, as in the other channels. */
+new g_button_modes[3] = {ALBUM_FAVORITE, ALBUM_LIBRARY, ALBUM_USB};
+
+/* Returns the radio button of album mode. */
+get_mode_button(mode)
 {
-    if (0 == start_mode)
+    for (new i = 0; i < sizeof g_button_modes; i++)
     {
-        switch (button)
+        if (g_button_modes[i] == mode)
         {
-            case 0:
-            {
-                return ALBUM_LIBRARY;
-            }
-            case 1:
-            {
-                return ALBUM_USB;
-            }
-            default:
-            {
-                return ALBUM_LIBRARY;
-            }
+            return i;
         }
     }
-    else if (start_mode == ALBUM_FAVORITE)
-    {
-        switch (button)
-        {
-            case 0:
-            {
-                return ALBUM_FAVORITE;
-            }
-            default:
-            {
-                return ALBUM_FAVORITE;
-            }
-        }
-    }
-    return ALBUM_LIBRARY;
+    return 1;
 }
 
 /*
@@ -3967,7 +3945,6 @@ new Float:g_screen_w;
 new Float:g_screen_h;
 new g_usb_checker; /* runs usb_media_check of usb_process */
 new g_album_mode = ALBUM_FAVORITE; /* ALBUM_*: the albums shown */
-new g_start_mode; /* the albums the page was opened on: ALBUM_FAVORITE keeps the page on the favorite albums */
 new g_usb_changed; /* the navigator menu opened on the USB albums: reload them */
 new g_next_link[128]; /* the page to leave for: a "LINK" id or "top" */
 new g_next_args[128];
@@ -4637,22 +4614,20 @@ init_albums()
     if (!strcmp("favorite", arg))
     {
         g_album_mode = ALBUM_FAVORITE;
-        g_start_mode = ALBUM_FAVORITE;
         avalSet("ALBUM_MODE", "FAVORITE");
         avalSet("ALBUM_OFFS", "FAVORITE");
     }
     else
     {
         g_album_mode = ALBUM_LIBRARY;
-        g_start_mode = ALBUM_LIBRARY;
         avalSet("ALBUM_MODE", "LIBRARY");
         avalSet("ALBUM_OFFS", "LIBRARY");
     }
     g_mode_buttons = create_mode_buttons();
     show_device_image(g_album_device[g_album_mode]);
     g_enter_album = 0;
-    SetPubVar(g_mode_buttons, "select", 0);
-    SetPubVar(g_mode_buttons, "cursor", 0);
+    SetPubVar(g_mode_buttons, "select", get_mode_button(g_album_mode));
+    SetPubVar(g_mode_buttons, "cursor", get_mode_button(g_album_mode));
     SendMessage(g_mode_buttons, TAG("FADE"), 1.0, 400.0, 0, 0);
     new from_photos;
     new from[32];
@@ -4844,7 +4819,7 @@ on_buttons_message(msg, a, b)
     }
     else if (msg == TAG("CHNG"))
     {
-        change_album(get_button_mode(a, g_start_mode), 1, 1, 0);
+        change_album(g_button_modes[a], 1, 1, 0);
     }
     else if (msg == TAG("PUSH"))
     {
@@ -4882,6 +4857,15 @@ change_album(mode, with_se, enter, se_if_found)
     {
         g_album_db_state = DB_CLOSED;
         g_album_mode = mode;
+        /* the kind of album that make_album adds */
+        if (ALBUM_FAVORITE == mode)
+        {
+            avalSet("ALBUM_OFFS", "FAVORITE");
+        }
+        else if (ALBUM_LIBRARY == mode)
+        {
+            avalSet("ALBUM_OFFS", "LIBRARY");
+        }
     }
     if (g_album_db_state >= DB_KEEP)
     {
@@ -4931,26 +4915,19 @@ change_album(mode, with_se, enter, se_if_found)
     SetPubVar(g_mode_buttons, "disable_selected", 0);
 }
 
-/* Leaves for the top page, on the channel of the albums the page was opened on. */
+/* Leaves for the top page, on the item of the channel, which opens the page itself. */
 go_back()
 {
     sndSePlay(SE_CANCEL);
     g_next_link = "top";
-    if (g_start_mode == ALBUM_FAVORITE)
-    {
-        g_next_args = "menu_id = CHANNEL-PHOTO ; channel_id = BNCH-PHOTO-FAVORITE ;";
-    }
-    else if (ALBUM_LIBRARY == g_start_mode)
-    {
-        g_next_args = "menu_id = CHANNEL-PHOTO ; channel_id = BNCH-PHOTO-COLLECTION ;";
-    }
+    g_next_args = "channel_id = BNCH-PHOTO ;";
     g_page_mode = PAGE_QUIT;
 }
 
-/* Opens the option menu of the device of the radio buttons, on the library only. */
+/* Opens the option menu of the device of the radio buttons, but on the favorite albums. */
 open_device_menu(index)
 {
-    if (ALBUM_LIBRARY != g_start_mode)
+    if (ALBUM_FAVORITE == g_album_mode)
     {
         SendMessage(g_active, TAG("PUSH"), 0, 0, 0, 0);
         return;
@@ -5238,29 +5215,22 @@ enter_album(mode, index, item, album)
     }
 }
 
+/* Creates the radio buttons of the albums (g_button_modes). */
 create_mode_buttons()
 {
     new args[256];
     new Float:y;
     new buttons = CreateNull(Disp2D(0));
-    if (ALBUM_FAVORITE != g_start_mode)
-    {
-        new library[64];
-        new camera[64];
-        new count = 2;
-        get_tag_attr("TEXT", "msgphoto_menu_library", "value", library, 64);
-        get_tag_attr("TEXT", "msgphoto_menu_camera", "value", camera, 64);
-        y = 0.5 - 0.08 * float(count - 1) / 2.0;
-        sprintf(args, "btn0 = %s ; btn1 = %s ; interval = %d", library, camera, floatround(0.08 * g_screen_h, 0));
-    }
-    else
-    {
-        new favorite[64];
-        new count = 1;
-        get_tag_attr("TEXT", "msgphoto_menu_favorite", "value", favorite, 64);
-        y = 0.5 - 0.08 * float(count - 1) / 2.0;
-        sprintf(args, "btn0 = %s ; interval = %d", favorite, floatround(0.08 * g_screen_h, 0));
-    }
+    new favorite[64];
+    new library[64];
+    new camera[64];
+    new count = sizeof g_button_modes;
+    get_tag_attr("TEXT", "msgphoto_menu_favorite", "value", favorite, 64);
+    get_tag_attr("TEXT", "msgphoto_menu_library", "value", library, 64);
+    get_tag_attr("TEXT", "msgphoto_menu_camera", "value", camera, 64);
+    y = 0.5 - 0.08 * float(count - 1) / 2.0;
+    sprintf(args, "btn0 = %s ; btn1 = %s ; btn2 = %s ; interval = %d", favorite, library, camera,
+            floatround(0.08 * g_screen_h, 0));
     AttachScript(buttons, _, "radio_button_v", args);
     SetPos(buttons, 0.14 * g_screen_w, g_screen_h * y, 0.0, 0);
     SetColor(buttons, 0.215, 0.708, 0.999, 0.0);
@@ -5270,11 +5240,9 @@ create_mode_buttons()
     SetPubVar(buttons, "padhelp", PADHELP_CIRCLE | PADHELP_CROSS | PADHELP_TRIANGLE);
     SetPubVar(buttons, "disable_selected", 0);
     SetPubVar(buttons, "se_decide", -1);
-    if (g_start_mode == ALBUM_FAVORITE)
-    {
-        SendMessage(buttons, TAG("MASK"), 0, 3, 0, 0);
-    }
-    SendMessage(buttons, TAG("MASK"), 1, 3, 0, 0);
+    /* the triangle (the option menu of the device) on the library alone */
+    SendMessage(buttons, TAG("MASK"), get_mode_button(ALBUM_FAVORITE), 3, 0, 0);
+    SendMessage(buttons, TAG("MASK"), get_mode_button(ALBUM_USB), 3, 0, 0);
     sleep;
     SendMessage(buttons, TAG("FADE"), 0, 0, 0, 0);
     return buttons;

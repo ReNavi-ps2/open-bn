@@ -1195,6 +1195,14 @@ new g_page_mode; /* the album mode to give back to the music page */
 new g_db_open;
 new g_seconds; /* the time played, in seconds */
 new g_track_offset; /* added to the track numbers of the CD */
+/*
+ * The cover of the album (a path the jacket panel decodes, empty for the default icon) and the one the panel shows.
+ * The musicinfo daemon of ReNavi finds them: in the album row for the albums of the hard disk, in its tables
+ * psbbn_cd and psbbn_cdtrack for the CD in the drive, which it looks up from the TOC this page writes into
+ * psbbn_cdreq.
+ */
+new g_cover[256];
+new g_shown_cover[256];
 new g_favorites_cached; /* the favorite dialog has run once */
 new g_time_resets; /* the times the time of the CD with shuffle was reset to 0 */
 
@@ -1466,9 +1474,7 @@ init_page()
     {
         SendMessage(g_active, TAG("FOCS"), TAG("FRST"), 0, 0, 0);
     }
-    new default_url[256];
-    get_tag_attr("IMG", "default_icon", "src", default_url, 256);
-    SendMessageStr(g_jacket, TAG("DCDE"), default_url);
+    show_cover(g_cover); /* the album was listed before the panel was made */
     set_aval_int("MediaWatcherFlag", 0);
     if (autostart >= 0)
     {
@@ -1675,6 +1681,10 @@ handle_pad()
     {
         return;
     }
+    if (pressed & PAD_SQUARE)
+    {
+        cycle_scopes_mode();
+    }
     if (g_list_only)
     {
         if (pressed & PAD_CROSS)
@@ -1843,6 +1853,7 @@ update_position()
         playerExecCommand(PLAYER_HDD_GET_PERCENT, g_percent, unused, unused2);
         playerExecCommand(PLAYER_GET_WAVE, g_scope_left, g_scope_right);
     }
+    update_scopes_mode();
     if (g_track > 0)
     {
         g_track = g_track - 1;
@@ -3612,6 +3623,7 @@ update_track_info()
         get_tag_attr("TEXT", "msgmusic_tinfo_track_default", "value", value, 128);
         sprintf(g_song_name, "%s%d", value, track + 1 + g_track_offset);
         get_tag_attr("TEXT", "msgmusic_ainfo_artist_default", "value", g_artist, 256);
+        read_cd_track_info(track + 1 + g_track_offset);
         avalSet("SongName", g_song_name);
         avalSet("ArtistName", g_artist);
         datGetData(track, TRACK_COL_SIZE, value, 128);
@@ -3783,12 +3795,17 @@ query_album(mode)
     new sql[512];
     new path[256];
     new status;
+    g_cover[0] = 0;
+    avalSet("MusicCover", "");
+    avalSet("MusicYear", "");
+    avalSet("MusicGenre", "");
     switch (mode)
     {
         case MUSIC_ALBUM_COLLECTION:
         {
             open_db(0);
             avalGetValue("ContentPath", 0, path, 256);
+            read_album_info(path);
             sprintf(sql,
                     "SELECT songname,artistname,trackno,length,datasize/1024,format,url FROM scei_jukebox WHERE format > -1 AND url LIKE '%s%s' ORDER BY trackno ASC",
                     path, "%");
@@ -3846,6 +3863,10 @@ query_album(mode)
                     count = last;
                 }
             }
+            if (count > 0)
+            {
+                request_cd_info();
+            }
         }
         case MUSIC_ALBUM_PD:
         {
@@ -3860,6 +3881,7 @@ query_album(mode)
             status = wait_database();
         }
     }
+    show_cover(g_cover);
     return count;
 }
 
@@ -4307,6 +4329,229 @@ open_db(no_wait)
         g_db_open = 1;
     }
     return status;
+}
+
+/* Runs the query sql and waits for it; returns 1 if it ran, 0 if not (the tables of musicinfo may be missing). */
+exec_sql(sql[])
+{
+    if (0 != datSQLExec(sql))
+    {
+        return 0;
+    }
+    return wait_database() >= 0;
+}
+
+/* Shows path on the jacket panel, or the default icon when it is empty, if the panel shows something else. */
+show_cover(path[])
+{
+    if (0 == g_jacket)
+    {
+        return;
+    }
+    new url[256];
+    if (path[0])
+    {
+        copy_string(url, path, 256);
+    }
+    else
+    {
+        get_tag_attr("IMG", "default_icon", "src", url, 256);
+    }
+    if (0 == strcmp(url, g_shown_cover))
+    {
+        return;
+    }
+    copy_string(g_shown_cover, url, 256);
+    SendMessageStr(g_jacket, TAG("DCDE"), url);
+}
+
+/* Reads the cover, the year and the genre of the album of the hard disk in folder path into g_cover and the avals. */
+read_album_info(path[])
+{
+    new sql[512];
+    new value[64];
+    sprintf(sql, "select usagerule, lastplaydate, genre from scei_jukebox where format = -1 and url = '%s'", path);
+    if (!exec_sql(sql) || datGetNum() <= 0)
+    {
+        return;
+    }
+    datGetData(0, 1, g_cover, 256);
+    avalSet("MusicCover", g_cover);
+    datGetData(0, 2, value, 64);
+    avalSet("MusicYear", value);
+    datGetData(0, 3, value, 64);
+    avalSet("MusicGenre", value);
+}
+
+/*
+ * Gives the TOC of the CD to the musicinfo daemon: the rows (n, length of track n in frames) of psbbn_cdreq, (0, the
+ * LBA of the lead-out), (-1, the number of audio tracks) and (-2, g_track_offset), then the request in psbbn_cdcur.
+ */
+request_cd_info()
+{
+    new sql[128];
+    open_db(0);
+    if (!exec_sql("delete from psbbn_cdreq"))
+    {
+        return;
+    }
+    new entries;
+    new tracks;
+    playerExecCommand(PLAYER_CD_GET_TOC, entries, tracks);
+    for (new i = 0; i <= entries; i++)
+    {
+        new minutes;
+        new seconds;
+        new frames;
+        playerExecCommand(PLAYER_CD_GET_TOC_TIME, i, minutes, seconds, frames);
+        sprintf(sql, "insert into psbbn_cdreq values(%d, %d)", i < entries ? i + 1 : 0,
+                (minutes * 60 + seconds) * 75 + frames);
+        if (!exec_sql(sql))
+        {
+            return;
+        }
+    }
+    sprintf(sql, "insert into psbbn_cdreq values(%d, %d)", -1, tracks);
+    if (!exec_sql(sql))
+    {
+        return;
+    }
+    sprintf(sql, "insert into psbbn_cdreq values(%d, %d)", -2, g_track_offset);
+    if (!exec_sql(sql))
+    {
+        return;
+    }
+    exec_sql("update psbbn_cdcur set discid = '', req = 1");
+}
+
+/*
+ * Reads what the musicinfo daemon found of track (numbered from 1) of the CD: its title and artist into g_song_name
+ * and g_artist, the album, the cover, the year and the genre into the avals, the cover on the jacket panel.
+ */
+read_cd_track_info(track)
+{
+    new sql[256];
+    new value[256];
+    open_db(0);
+    sprintf(sql,
+            "select t.title, t.artist, d.album, d.cover, d.year, d.genre from psbbn_cdtrack t, psbbn_cd d, psbbn_cdcur c where d.discid = c.discid and t.discid = c.discid and d.state = 1 and t.trackno = %d",
+            track);
+    if (!exec_sql(sql) || datGetNum() <= 0)
+    {
+        return;
+    }
+    datGetData(0, 1, value, 256);
+    if (value[0])
+    {
+        copy_string(g_song_name, value, 256);
+    }
+    datGetData(0, 2, value, 256);
+    if (value[0])
+    {
+        copy_string(g_artist, value, 256);
+    }
+    datGetData(0, 3, value, 256);
+    if (value[0])
+    {
+        avalSet("MusicAlbumName", value);
+    }
+    datGetData(0, 4, g_cover, 256);
+    avalSet("MusicCover", g_cover);
+    datGetData(0, 5, value, 64);
+    avalSet("MusicYear", value);
+    datGetData(0, 6, value, 64);
+    avalSet("MusicGenre", value);
+    show_cover(g_cover);
+}
+
+/*
+ * The modes of the sound scopes, which square cycles through (MusicVisMode, kept until bn restarts): the wave, the
+ * spectrum of each channel, the spectrum of both and the levels. The player computes them in the display mode
+ * g_scope_display_modes gives (PLAYER_SET_DISPLAY_MODE); the page turns the spectrum and the levels into the wave
+ * that the scopes draw.
+ */
+const SCOPES_WAVE = 0;
+const SCOPES_LEVELS = 3;
+new g_scope_display_modes[4] = {2, 4, 8, 1};
+new g_scopes_mode = -1; /* -1 until read from MusicVisMode */
+new g_scopes_applied = -1; /* the mode of the player */
+
+/* Turns the 128 bytes of a spectrum (0 to 127 each) into samples of a wave: 2 * value - 128, at least -128. */
+spectrum_to_wave(buf[])
+{
+    for (new i = 0; i < 128; i++)
+    {
+        new value = buf{i};
+        if (value > 127)
+        {
+            value = value - 256;
+        }
+        value = 2 * value - 128;
+        if (value < -128)
+        {
+            value = -128;
+        }
+        buf{i} = value & 0xFF;
+    }
+}
+
+/* Fills the 128 samples of a wave as a plateau at the height of level (0 to 100). */
+level_to_wave(buf[], level)
+{
+    new count = level * 128 / 100;
+    for (new i = 0; i < 128; i++)
+    {
+        buf{i} = (i < count ? 100 : -100) & 0xFF;
+    }
+}
+
+/* Reads the mode of the sound scopes from MusicVisMode the first time. */
+read_scopes_mode()
+{
+    if (g_scopes_mode < 0)
+    {
+        g_scopes_mode = get_aval_int("MusicVisMode");
+        if (g_scopes_mode < 0 || g_scopes_mode >= sizeof g_scope_display_modes)
+        {
+            g_scopes_mode = SCOPES_WAVE;
+        }
+    }
+}
+
+/* After PLAYER_GET_WAVE: sets the display mode of the player and turns its data into the waves of the scopes. */
+update_scopes_mode()
+{
+    read_scopes_mode();
+    if (g_scopes_mode != g_scopes_applied)
+    {
+        g_scopes_applied = g_scopes_mode;
+        playerExecCommand(PLAYER_SET_DISPLAY_MODE, g_scope_display_modes[g_scopes_mode]);
+    }
+    if (SCOPES_LEVELS == g_scopes_mode)
+    {
+        new left;
+        new right;
+        playerExecCommand(PLAYER_GET_LEVEL, 0, left, right);
+        level_to_wave(g_scope_left, left);
+        level_to_wave(g_scope_right, right);
+    }
+    else if (SCOPES_WAVE != g_scopes_mode)
+    {
+        spectrum_to_wave(g_scope_left);
+        spectrum_to_wave(g_scope_right);
+    }
+}
+
+/* Goes on to the next mode of the sound scopes and keeps it in MusicVisMode. */
+cycle_scopes_mode()
+{
+    read_scopes_mode();
+    g_scopes_mode++;
+    if (g_scopes_mode >= sizeof g_scope_display_modes)
+    {
+        g_scopes_mode = SCOPES_WAVE;
+    }
+    set_aval_int("MusicVisMode", g_scopes_mode);
 }
 
 /* Shows the warning that the player could not be initialized; the page then leaves for the top menu. */

@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/movie/movie.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The movie page: radio buttons for the albums of the hard disk and the DVD video in the drive (or the favorite
- * albums alone), and a curve of album icons with the name of the selected one in a focus box. The circle opens the
+ * The movie page: radio buttons for the favorite albums, the albums of the hard disk and the DVD video in the drive,
+ * and a curve of album icons with the name of the selected one in a focus box. The circle opens the
  * album in the movie player page or boots the DVD, the triangle opens the option menus.
  */
 
@@ -1485,7 +1485,9 @@ new g_args[128];
 new g_quit;
 new g_disc_type; /* CDVD_* */
 new g_album_mode; /* ALBUM_* */
-new g_start_mode; /* the album the page was opened on: ALBUM_FAVORITE keeps the page on the favorite albums */
+/* The albums of the radio buttons, in their order: the favorite albums first, as in the other channels. */
+new g_button_modes[3] = {ALBUM_FAVORITE, ALBUM_COLLECTION, ALBUM_DISC};
+const BUTTON_COLLECTION = 1;
 new g_album_title[256];
 new g_album_count;
 new g_album_idle; /* the album has stopped moving */
@@ -1540,15 +1542,12 @@ init_page()
     g_disc_type = CDVD_NO_DISC;
     g_album_idle = 0;
     g_album_mode = ALBUM_COLLECTION;
-    g_start_mode = ALBUM_COLLECTION;
     if (0 == avalGetValue("MovieAlbumMode", 0, value, 4))
     {
         g_album_mode = atoi(value);
-        g_start_mode = atoi(value);
-        if (ALBUM_COLLECTION != g_album_mode && ALBUM_DISC != g_album_mode)
+        if (ALBUM_COLLECTION != g_album_mode && ALBUM_DISC != g_album_mode && ALBUM_FAVORITE != g_album_mode)
         {
             g_album_mode = ALBUM_COLLECTION;
-            g_start_mode = ALBUM_COLLECTION;
         }
         avalDelete("MovieAlbumMode");
     }
@@ -1558,12 +1557,10 @@ init_page()
         if (0 == strcmp("favorite", value))
         {
             g_album_mode = ALBUM_FAVORITE;
-            g_start_mode = ALBUM_FAVORITE;
         }
         else if (0 == strcmp("collection", value))
         {
             g_album_mode = ALBUM_COLLECTION;
-            g_start_mode = ALBUM_COLLECTION;
         }
     }
     g_album_select = -1;
@@ -1665,8 +1662,8 @@ init_page()
     create_captions(0);
     set_caption_pos2(0.546875 * g_screen_w, 0.5 * g_screen_h);
     g_mode_buttons = create_mode_buttons();
-    SetPubVar(g_mode_buttons, "select", g_album_mode);
-    SetPubVar(g_mode_buttons, "cursor", g_album_mode);
+    SetPubVar(g_mode_buttons, "select", get_mode_button(g_album_mode));
+    SetPubVar(g_mode_buttons, "cursor", get_mode_button(g_album_mode));
     new enter;
     if (g_album_select < 0)
     {
@@ -1704,7 +1701,7 @@ handle_messages()
         {
             if (msg == TAG("CHNG"))
             {
-                change_album(a, 1, 1);
+                change_album(g_button_modes[a], 1, 1);
             }
             if (msg == TAG("FOCS"))
             {
@@ -1765,21 +1762,7 @@ go_back()
         SendMessage(g_active, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
         g_quit = 1;
         g_next_link = "top";
-        switch (g_album_mode)
-        {
-            case ALBUM_COLLECTION:
-            {
-                g_next_args = "channel_id = BNCH-MOVIE-COLLECTION ;";
-            }
-            case ALBUM_FAVORITE:
-            {
-                g_next_args = "channel_id = BNCH-MOVIE-FAVORITE ;";
-            }
-            default:
-            {
-                g_next_args = "channel_id = BNCH-MOVIE-COLLECTION ;";
-            }
-        }
+        g_next_args = "channel_id = BNCH-MOVIE ;"; /* the item of the top menu, which opens the channel itself */
         sndSePlay(SE_CANCEL);
         return;
     }
@@ -1822,10 +1805,6 @@ on_disc_change(type)
 /* Shows album mode, loading it if it is another one; with enter the focus goes into it. */
 change_album(mode, with_se, enter)
 {
-    if (g_start_mode == ALBUM_FAVORITE && ALBUM_COLLECTION == mode)
-    {
-        mode = ALBUM_FAVORITE;
-    }
     switch (mode)
     {
         case ALBUM_COLLECTION:
@@ -1906,11 +1885,11 @@ on_buttons_focus(direction)
     SendMessage(g_active, TAG("FOCS"), TAG("RTRN"), 0, 0, 0);
 }
 
-/* Triangle on the first radio button, but for the favorite albums, opens the option menu of the radio buttons. */
+/* Triangle on the button of the hard disk, but for the favorite albums, opens the option menu of the radio buttons. */
 on_buttons_push(button)
 {
     new cursor = GetPubVar(g_mode_buttons, "cursor");
-    if (ALBUM_FAVORITE != g_album_mode && 0 == cursor && button == TAG("RUP"))
+    if (ALBUM_FAVORITE != g_album_mode && BUTTON_COLLECTION == cursor && button == TAG("RUP"))
     {
         SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 0);
         SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
@@ -1981,7 +1960,7 @@ on_buttons_push(button)
     SendMessage(g_active, TAG("PUSH"), 0, 0, 0, 0);
 }
 
-/* Sets the pad help of the radio buttons: triangle also on the first button, but for the favorite albums. */
+/* Sets the pad help of the radio buttons: triangle also on the button of the hard disk, but for the favorite albums. */
 update_buttons_pad_help()
 {
     if (g_enter_album == 1)
@@ -1991,7 +1970,7 @@ update_buttons_pad_help()
     new cursor = GetPubVar(g_mode_buttons, "cursor");
     if (g_active == g_mode_buttons)
     {
-        if (0 == cursor)
+        if (BUTTON_COLLECTION == cursor)
         {
             switch (g_album_mode)
             {
@@ -2545,26 +2524,33 @@ show_information()
     return renamed;
 }
 
-/* Creates the radio buttons of the albums: the hard disk and the DVD, or the favorite albums alone. */
+/* The radio button of album mode. */
+get_mode_button(mode)
+{
+    for (new i = 0; i < sizeof g_button_modes; i++)
+    {
+        if (g_button_modes[i] == mode)
+        {
+            return i;
+        }
+    }
+    return BUTTON_COLLECTION;
+}
+
+/* Creates the radio buttons of the albums (g_button_modes), labeled with the TEXT of "albummenu" of each mode. */
 create_mode_buttons()
 {
     new buttons;
     buttons = CreateNull(Disp2D(0));
     new label0[64];
     new label1[64];
-    new count = 2;
-    if (g_album_mode == ALBUM_FAVORITE)
-    {
-        get_group_tag_attr2("TEXT", "albummenu", 2, "value", label0, 64);
-        count = 1;
-        sprintf(g_args, "btn0 = %s ; interval = %d", label0, floatround(0.08 * g_screen_h, 0));
-    }
-    else
-    {
-        get_group_tag_attr2("TEXT", "albummenu", 0, "value", label0, 64);
-        get_group_tag_attr2("TEXT", "albummenu", 1, "value", label1, 64);
-        sprintf(g_args, "btn0 = %s ; btn1 = %s ; interval = %d", label0, label1, floatround(0.08 * g_screen_h, 0));
-    }
+    new label2[64];
+    new count = sizeof g_button_modes;
+    get_group_tag_attr2("TEXT", "albummenu", g_button_modes[0], "value", label0, 64);
+    get_group_tag_attr2("TEXT", "albummenu", g_button_modes[1], "value", label1, 64);
+    get_group_tag_attr2("TEXT", "albummenu", g_button_modes[2], "value", label2, 64);
+    sprintf(g_args, "btn0 = %s ; btn1 = %s ; btn2 = %s ; interval = %d", label0, label1, label2,
+            floatround(0.08 * g_screen_h, 0));
     AttachScript(buttons, _, "radio_button_v", g_args);
     new Float:y = 0.5 - 0.5 * (0.08 * float(count - 1));
     SetPos(buttons, 0.14 * g_screen_w, g_screen_h * y, 0.0, 0);

@@ -50,7 +50,7 @@ public delete_main()
     new deleting_msg[32];
     new progress;
     new mode_arg[64];
-    new album_mode;
+    new album_mode = ALBUM_HDD; /* the game page does not pass it */
     if (GetArg("album_mode", mode_arg, 64))
     {
         album_mode = atoi(mode_arg);
@@ -232,7 +232,7 @@ public add_navimenu_main()
     new title[64];
     new uri[64];
     new text[64];
-    new album_mode;
+    new album_mode = ALBUM_HDD; /* the game page does not pass it */
     text = "";
     if (GetArg("album_mode", text, 64))
     {

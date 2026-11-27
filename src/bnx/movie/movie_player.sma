@@ -1,8 +1,9 @@
 /*
  * /opt0/bn/script/movie/movie_player.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The page of an album of movies: a grid of thumbnails with the title and the thumbnail of the selected movie in a
- * focus box. The circle plays it (RealMedia in the built-in player page, PSS with the movie library), the triangle
- * opens the option menu (add to a favorite album, move, delete, information), the cross goes back to the albums.
+ * focus box. The circle plays it (the movies of the RealPlayer with Simple Media System, PSS with the movie library),
+ * the triangle opens the option menu (add to a favorite album, move, delete, information), the cross goes back to the
+ * albums.
  */
 
 #include <core>
@@ -136,6 +137,8 @@ get_screen_size(&Float:screen_w, &Float:screen_h)
 }
 
 #include "dom.inc"
+
+#include "bootnative.inc"
 
 #include "disc.inc"
 
@@ -967,26 +970,33 @@ load_page(link_id[], args[])
     wait_xml_load();
 }
 
-/* Plays url in the built-in player page, which then loads next_url (the current page when it is empty). */
-play_url(url[], next_url[])
+/*
+ * The program that plays the movies of CONTENT_REAL in place of the RealPlayer: Simple Media System, on the partition
+ * of our launcher. It takes the uri of the movie as it is (pfs:/__contents/...) and returns to the navigator, which
+ * comes back to this page from the avals of the RealPlayer.
+ */
+new g_sms_elf[] = "hdd0:PP.LAUNCHER:pfs:/sms/SMS.elf";
+
+/* Reboots into Simple Media System to play the movie uri, in the video mode of the navigator. */
+play_sms(uri[])
 {
-    new args[512];
-    new cref[256];
-    new nextref[256];
-    copy_string(cref, url, 256);
-    xmlMakeFullPath(cref, 256);
-    if (next_url[0])
+    new args[4][BOOT_ARG_MAX / 4 + 1];
+    args[0] = "BootElf";
+    copy_string(args[1], g_sms_elf, BOOT_ARG_MAX / 4 + 1);
+    sprintf(args[2], "-file=%s", uri);
+    if (1 == scnfGetVideo())
     {
-        copy_string(nextref, next_url, 256);
+        args[3] = "-video=480p";
+    }
+    else if (FrameRate() < 55)
+    {
+        args[3] = "-video=pal";
     }
     else
     {
-        xmlGetURI(nextref, 256);
+        args[3] = "-video=ntsc";
     }
-    xmlMakeFullPath(nextref, 256);
-    sprintf(args, "cref=%s;nextref=%s", cref, nextref);
-    xmlLoadStart("$$BUILDIN_PLAY$$", "", args, XMLLOAD_MAIN);
-    wait_xml_load();
+    boot_native(args, 4);
 }
 
 /* Plays the first movie of the play list. */
@@ -1028,7 +1038,6 @@ new g_album_no;
 new g_db_open;
 new g_dialog_args[512];
 new g_movie_uri[256];
-new g_movie_url[1028];
 new g_attr[4]; /* the content_attr of the selected movie */
 new g_thumb_uri[32];
 new g_thumb_data[64];
@@ -1325,14 +1334,13 @@ on_album_push(button)
                 case CONTENT_REAL:
                 {
                     datGetData(g_select, COL_URI, g_movie_uri, 256);
-                    err20001(g_movie_uri, g_movie_url);
                     set_aval_int("RealPlayer", 1);
                     set_aval_int("album_mode", g_album_mode);
                     avalSet("uri", g_album_uri);
                     avalSet("album_name", g_album_name);
                     set_aval_int("currentAlbumNo", g_album_no);
                     set_aval_int("selectNo", g_select);
-                    play_url(g_movie_url, "");
+                    play_sms(g_movie_uri);
                 }
                 case CONTENT_PSS:
                 {

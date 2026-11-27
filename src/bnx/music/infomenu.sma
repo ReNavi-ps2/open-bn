@@ -862,7 +862,8 @@ new g_bitrate_names[3][5] = {"msgmusic_tinfo_132k", "msgmusic_tinfo_105k", "msgm
 /*
  * Sends "INFO" to item with the value its id names, from the aval file: the names, the length (without the hours
  * when they are 00), the size (also of the compressed copy of a track), the format, the quality and the number of
- * check-outs; "-" for what the album does not have.
+ * check-outs, the year and the genre that the musicinfo daemon found (MusicYear, MusicGenre); "-" for what the album
+ * does not have.
  */
 fill_info_item(manager, item, side, mode, index, group[], text[])
 {
@@ -902,11 +903,11 @@ fill_info_item(manager, item, side, mode, index, group[], text[])
     }
     else if (!strcmp("info_year", item_id))
     {
-        sprintf(g_text, "-");
+        get_aval_text("MusicYear", g_text);
     }
     else if (!strcmp("info_genre", item_id))
     {
-        sprintf(g_text, "-");
+        get_aval_text("MusicGenre", g_text);
     }
     else if (!strcmp("info_checkout", item_id))
     {
@@ -1083,9 +1084,20 @@ fill_info_item(manager, item, side, mode, index, group[], text[])
     SendMessageStr(item, TAG("INFO"), g_text);
 }
 
+/* Copies the aval name into text (256 cells), "-" when it is missing or empty. */
+get_aval_text(name[], text[])
+{
+    text[0] = 0;
+    avalGetValue(name, 0, text, 256);
+    if (0 == text[0])
+    {
+        sprintf(text, "-");
+    }
+}
+
 new g_icon_url[64];
 
-/* Shows the default icon of a track or an album; adds no menu items. */
+/* Shows the cover of the album (MusicCover), or the default icon of a track or an album; adds no menu items. */
 load_music_info(side, result, mode, title[], group[], id[], &selected)
 {
     thumb = CreatePlane(Disp2D(0));
@@ -1099,6 +1111,13 @@ load_music_info(side, result, mode, title[], group[], id[], &selected)
     else
     {
         get_tag_attr("IMG", "default_icon_album", "src", g_icon_url, 64);
+    }
+    new cover[256];
+    avalGetValue("MusicCover", 0, cover, 256);
+    if (cover[0])
+    {
+        SendMessageStr(thumb, TAG("DCDE"), cover);
+        return;
     }
     SendMessageStr(thumb, TAG("DCDE"), g_icon_url);
 }
