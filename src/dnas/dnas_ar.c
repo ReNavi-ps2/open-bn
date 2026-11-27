@@ -36,7 +36,8 @@ int _sce_dnas_ar_nokey_init(int fd, unsigned char *hdr, void *hdrArg, unsigned c
 }
 
 /* Reads a 24-byte member header into `fmt` and the name that follows (at most
- * 1024 bytes) into `name`; -10000 at the end of the archive. */
+ * 1024 bytes) into `name`; -10000 at the end of the archive, which for an archive
+ * in clear may be zero padding up to its download size (a header of type 0). */
 int _sce_dnas_ar_nokey_read_format(char *name, struct dnas_archive_format *fmt)
 {
 	int n;
@@ -46,6 +47,8 @@ int _sce_dnas_ar_nokey_read_format(char *name, struct dnas_archive_format *fmt)
 		return -10000;
 	if (n != 24)
 		return -2;
+	if (fmt->type == 0)
+		return -10000;
 	if (fmt->namelen >= 1025)
 		return -2;
 	n = ar_nokey_read_raw(name, fmt->namelen, 0);

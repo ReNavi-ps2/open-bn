@@ -1,7 +1,7 @@
 /*
  * DNAS2 profile loader and record reader: loads the protected profile into
  * the static state (profile, reader), opens the session and delivers decrypted record
- * data to the caller.
+ * data to the caller; an archive in clear is delivered as it is.
  */
 
 #include <string.h>
@@ -35,6 +35,7 @@ struct dnas2_reader {
 	/* 0x28 */ unsigned int pos;  /* where they start in buf */
 	/* 0x2C */ unsigned char buf[32768];  /* read buffer */
 	/* 0x802C */ void *ctx[2];  /* the two cipher contexts */
+	/* 0x8034 */ int clear;  /* archive in clear: no records, nothing to decrypt */
 };
 
 struct dnas2_tbl {
@@ -63,6 +64,7 @@ static int dnas2_skip(unsigned int n, int mode);
 static int dnas2_read(unsigned char *buf, unsigned int n, int mode);
 static int dnas2_decrypt_blocks(void *buf, unsigned int n, int mode);
 static int dnas2_set_record_cipher(unsigned char *p);
+static int dnas2_archive_in_clear(int fd);
 static int dnas2_unwrap_profile(unsigned char *hdr, void *hdrArg, unsigned char *prof, unsigned int profSize,
     unsigned int *outLen);
 
@@ -110,7 +112,9 @@ struct dnas2_body_hdr {
 
 /*
  * Loads the DNAS2 profile: clears profile, copies the three strings, picks read/lseek
- * or scepfsRead/scepfsLseek, reads 32 KB, checks the magic 0x20005, then decodes
+ * or scepfsRead/scepfsLseek. An archive in clear needs no profile: the reader is set
+ * to read it as one record without end, and 0 is returned. Otherwise reads 32 KB,
+ * checks the magic 0x20005, then decodes
  * the stream in 128-byte blocks for tags 50-54 and 56, each checked against a
  * 16-byte marker and copied into profile. Finally clears reader, sets it up, and seeks
  * the descriptor to 0x807C.
@@ -142,17 +146,29 @@ int __sce_dnas2_symbol65037(unsigned char *inbuf, unsigned int inbufLen, unsigne
 	dnas2_strcpy(tbl->vendor, vendor);
 	dnas2_strcpy(tbl->title, title);
 	dnas2_strcpy(tbl->subtitle, subtitle);
-	if (inbuf) {
-		r = dnas2_unwrap_profile(hdr, hdrArg, inbuf, inbufLen, &profLen);
-		if (r)
-			goto fail;
-	}
 	if (usepfs == 0) {
 		tbl->read_fn = read;
 		tbl->seek_fn = lseek;
 	} else {
 		tbl->read_fn = scepfsRead;
 		tbl->seek_fn = scepfsLseek;
+	}
+	if (dnas2_archive_in_clear(fd)) {
+		unsigned char *d = (unsigned char *)rdr;
+		unsigned int i;
+
+		for (i = 0; i < sizeof(*rdr); i++)
+			d[i] = 0;
+		rdr->fd = fd;
+		rdr->total = ~0u;
+		rdr->left = ~0u;
+		rdr->clear = 1;
+		return 0;
+	}
+	if (inbuf) {
+		r = dnas2_unwrap_profile(hdr, hdrArg, inbuf, inbufLen, &profLen);
+		if (r)
+			goto fail;
 	}
 	if (inbuf == 0) {
 		r = tbl->read_fn(fd, page, 0x8000);
@@ -479,7 +495,7 @@ static int dnas2_skip(unsigned int n, int mode)
 			continue;
 		}
 		pad = 8 - (rem & 7);
-		if (pad == 8)
+		if (pad == 8 || rdr->clear)
 			pad = 0;
 		want = pad + rem;
 		bq = rdr->buf;
@@ -556,7 +572,7 @@ static int dnas2_read(unsigned char *buf, unsigned int n, int mode)
 			continue;
 		}
 		pad = 8 - (rem & 7);
-		if (pad == 8)
+		if (pad == 8 || rdr->clear)
 			pad = 0;
 		want = pad + rem;
 		bq = rdr->buf;
@@ -592,6 +608,8 @@ static int dnas2_decrypt_blocks(void *buf, unsigned int n, int mode)
 	int r = 0;
 	struct dnas2_reader *rdr = &reader;
 
+	if (rdr->clear)
+		return 0;
 	if (mode == 0) {
 		r = __sce_dnas2_symbol12124(rdr->ctx[1], buf, n >> 3);
 	} else if (mode == 1) {
@@ -602,6 +620,23 @@ static int dnas2_decrypt_blocks(void *buf, unsigned int n, int mode)
 		r = __sce_dnas2_symbol12124(rdr->ctx[1], buf, n >> 3);
 	}
 	return r;
+}
+
+/*
+ * Whether the archive at the current position of fd is in clear, as the
+ * packages PKG-Generator builds: its members follow one another, unsigned, up
+ * to zero padding. A protected archive starts with the version word 0x20005,
+ * an archive in clear with the type of its first member. The position is
+ * left where it was.
+ */
+static int dnas2_archive_in_clear(int fd)
+{
+	unsigned int word;
+
+	if (profile.read_fn(fd, &word, 4) != 4)
+		return 0;
+	profile.seek_fn(fd, -4, SEEK_CUR);
+	return word != 0x20005;
 }
 
 /* Sets up the second cipher context from the key at keyIv and the IV at keyIv + 24. */
