@@ -1,0 +1,124 @@
+# syntax=docker/dockerfile:1
+#
+# Docker image for building open-bn based on akuhak/ps2-legacy-woody-slim.
+#
+# akuhak/ps2-legacy-woody-slim (Debian 3.0 Woody) already contains:
+#   - Sony GCC 2.95.2 (mipsEEel-linux-gcc, mipsEEel-linux-g++)
+#   - Sony Binutils 2.9EE (mipsEEel-linux-as, mipsEEel-linux-ld, mipsEEel-linux-strip, etc.)
+#   - PS2 Linux Kit glibc 2.2.2 headers, kernel headers, crt*.o, libgcc.a
+#   - Build tools: make, patch, cpio, rpm2cpio, tar, gzip, native gcc (i386)
+#
+# This Dockerfile adds:
+#   1. Standalone Python 3 + pyelftools (musl x86_64, zero glibc dependency)
+#   2. Small 2.1.0 compiler (sc) compiled with Woody's native gcc (no modern host workarounds)
+#   4. Pre-configured /opt/toolchain structure matching open-bn expectations
+#   5. An entrypoint that automatically sets up symlinks in /work
+#
+# Proprietary files (PSBBN libs) are NOT in the image: put them in docker/proprietary/dp41/
+# (see docker/proprietary/fetch.sh); they are copied into build/dl/ at start.
+# Note: orig/bn-jpn.elf is NOT included in this image. Mount your repo with -v $(pwd):/work.
+
+# -----------------------------------------------------------------------------
+# Stage 0: Sony binutils 2.9EE built natively in Woody (the host-built ones need a modern glibc)
+# -----------------------------------------------------------------------------
+FROM akuhak/ps2-legacy-woody-slim:latest AS binutils
+WORKDIR /tmp/b
+COPY sonybinutils/binutils-2.9EE.tar.gz sonybinutils/binutils-ps2linux-1.0.0.patch patches/ld-compact-rel-relvaddr.patch ./
+RUN tar xzf binutils-2.9EE.tar.gz && cd binutils-2.9EE && \
+    patch -p1 < ../binutils-ps2linux-1.0.0.patch > /dev/null && \
+    find . -name configure -o -name config.in -o -name 'cstamp-h*' | xargs touch && \
+    mkdir ../o && cd ../o && \
+    ../binutils-2.9EE/configure --target=mipsEEel-linux --prefix=/opt/cross --disable-nls --disable-shared > /dev/null && \
+    make all-gas > /dev/null && mkdir /out && cp gas/as-new /out/mipsEEel-linux-as && \
+    cd ../binutils-2.9EE && patch -p1 < ../ld-compact-rel-relvaddr.patch && cd ../o && \
+    make all-ld all-binutils > /dev/null && cp ld/ld-new /out/mipsEEel-linux-ld && \
+    for t in objdump readelf objcopy nm-new:nm ar size strings strip-new:strip; do \
+        cp binutils/${t%%:*} /out/mipsEEel-linux-${t##*:}; done && \
+    strip /out/* || true
+
+# -----------------------------------------------------------------------------
+# Stage 1: Download standalone portable python3
+# -----------------------------------------------------------------------------
+FROM alpine:3.20 AS fetcher
+RUN apk add --no-cache curl ca-certificates tar
+
+# Standalone musl-based Python 3 (runs independently of host/container glibc)
+RUN curl -fsSL https://github.com/astral-sh/python-build-standalone/releases/download/20241016/cpython-3.11.10+20241016-x86_64-unknown-linux-musl-install_only_stripped.tar.gz -o /tmp/python.tar.gz && \
+    mkdir -p /opt/python3 && \
+    tar -xzf /tmp/python.tar.gz -C /opt/python3 --strip-components=1 && \
+    /opt/python3/bin/pip3 install --no-cache-dir pyelftools && \
+    rm /tmp/python.tar.gz && \
+    cd /opt/python3/lib/python3.11 && \
+    rm -rf test idlelib tkinter turtledemo ensurepip lib2to3 site-packages/pip site-packages/setuptools config-3.11-* && \
+    find /opt/python3 -name __pycache__ -prune -exec rm -rf {} + && \
+    rm -rf /opt/python3/share /opt/python3/bin/pip* /opt/python3/bin/idle* /opt/python3/bin/pydoc*
+
+
+# -----------------------------------------------------------------------------
+# Stage 2: Final Woody image
+# -----------------------------------------------------------------------------
+FROM akuhak/ps2-legacy-woody-slim:latest
+
+# Copy standalone Python 3
+COPY --from=fetcher /opt/python3 /opt/python3
+RUN ln -sf /opt/python3/bin/python3 /usr/local/bin/python3 && \
+    ln -sf /opt/python3/bin/pip3 /usr/local/bin/pip3
+
+# Compile Small 2.1.0 compiler directly with Woody's native gcc (no modern fixes needed)
+WORKDIR /tmp/small
+COPY small/small-2.1.0 small-2.1.0
+COPY small/small-2.1.0-operatoradjust.patch .
+RUN cd small-2.1.0 && \
+    patch -p1 < ../small-2.1.0-operatoradjust.patch && \
+    gcc -O1 -w -fcommon -DLINUX -Dstricmp=strcasecmp -D_MAX_PATH=4096 \
+        -Icompiler -Ilinux -o /usr/local/bin/sc \
+        compiler/sc1.c compiler/sc2.c compiler/sc3.c compiler/sc4.c compiler/sc5.c compiler/sc6.c \
+        compiler/sc7.c compiler/scvars.c compiler/sclist.c compiler/scexpand.c linux/getch.c -lm && \
+    cd / && rm -rf /tmp/small
+
+# Pre-extract gcc 2.95.2 C++ headers into /opt/toolchain/include
+COPY sonygcc/gcc-2.95.2.tar.gz /tmp/
+COPY sonygcc/*.patch /tmp/
+RUN mkdir -p /tmp/gcc-src /opt/toolchain/include/fixinc && \
+    tar -xzf /tmp/gcc-2.95.2.tar.gz -C /tmp/gcc-src && \
+    cd /tmp/gcc-src/gcc-2.95.2 && \
+    patch -p1 -f < /tmp/gcc-2.95.2-frankengcc-patches.patch && \
+    patch -p1 -f < /tmp/gcc-2.95.2-single-float-const.patch && \
+    patch -p1 -f < /tmp/gcc-ps2linux-1.0.0.patch && \
+    cp -r libstdc++ /opt/toolchain/include/ && \
+    cp -r libio /opt/toolchain/include/ && \
+    cp -r gcc/ginclude /opt/toolchain/include/ && \
+    cp -r gcc/cp/inc /opt/toolchain/include/cpinc && \
+    printf '#ifndef _GCC_LIMITS_H_\n#define _GCC_LIMITS_H_\n' > /opt/toolchain/include/fixinc/limits.h && \
+    cat gcc/glimits.h >> /opt/toolchain/include/fixinc/limits.h && \
+    printf '\n#if defined __GNUC__ && !defined _GCC_NEXT_LIMITS_DONE\n#define _GCC_NEXT_LIMITS_DONE\n#undef MB_LEN_MAX\n#include_next <limits.h>\n#endif\n#endif\n' >> /opt/toolchain/include/fixinc/limits.h && \
+    find /opt/toolchain/include \( -name testsuite -o -name tests -o -name dbz -o -name '*.texi' -o -name '*.in' -o -name 'Makefile*' \) -prune -exec rm -rf {} \; ; \
+    cd / && rm -rf /tmp/gcc-src /tmp/gcc-2.95.2.tar.gz /tmp/*.patch
+
+COPY --from=binutils /out /opt/toolchain/sonybinutils
+COPY toolchain/sony /opt/toolchain/sony
+
+# Setup /opt/toolchain symlink structure
+RUN mkdir -p /opt/toolchain/small && \
+    ln -sf /usr/local/bin/sc /opt/toolchain/small/sc
+
+# Create entrypoint script to automatically map paths into /work if needed
+RUN printf '#!/bin/sh\n\
+set -e\n\
+if [ -d "/work" ]; then\n\
+    mkdir -p /work/docker/toolchain /work/docker/kit /work/build/dl\n\
+    [ ! -e /work/docker/toolchain/sony ] && ln -sf /opt/toolchain/sony /work/docker/toolchain/sony\n\
+    [ ! -e /work/docker/toolchain/sonybinutils ] && ln -sf /opt/toolchain/sonybinutils /work/docker/toolchain/sonybinutils\n\
+    [ ! -e /work/docker/toolchain/include ] && ln -sf /opt/toolchain/include /work/docker/toolchain/include\n\
+    [ ! -e /work/docker/toolchain/small ] && ln -sf /opt/toolchain/small /work/docker/toolchain/small\n\
+    [ ! -e /work/docker/kit/rootfs ] && ln -sf /usr/mipsEEel-linux/mipsEEel-linux /work/docker/kit/rootfs\n\
+    G=/work/build/dl/gcc29/x/usr/lib/gcc-lib/mipsEEel-linux/2.95.2; S=/usr/mipsEEel-linux/lib/gcc-lib/mipsEEel-linux/2.95.2\n\
+    [ -d $G ] || { mkdir -p $G; cp $S/crtbegin.o $S/crtend.o $S/libgcc.a $G/; }\n\
+    [ -d /work/docker/proprietary/dp41 ] && [ ! -d /work/build/dl/dp41 ] && cp -r /work/docker/proprietary/dp41 /work/build/dl/\n\
+fi\n\
+exec "$@"\n' > /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
+
+ENV NO_CHECK_TOOLCHAIN=1 BN_TOOL=/opt/toolchain/sony BN_BINUTILS=/opt/toolchain/sonybinutils
+WORKDIR /work
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["python3", "tools/build.py"]

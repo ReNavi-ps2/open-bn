@@ -59,15 +59,15 @@ SCRIPT_WORK = 'build/bnx'                               # the compiler runs in b
 SCRIPT_OUT = 'build/script'                             # build/script/<path>.amx
 SCRIPT_TAR = 'build/script.tar.gz'
 
-TOOL = f'{ROOT}/docker/toolchain/sony'                  # Sony gcc 2.95.2 (make sony-gcc)
-INC = f'{ROOT}/docker/toolchain/include'                # its headers (make headers)
-BIN = f'{ROOT}/docker/toolchain/sonybinutils'           # Sony binutils 2.9EE (make sony-binutils)
+TOOL = os.environ.get('BN_TOOL') or f'{ROOT}/docker/toolchain/sony'                  # Sony gcc 2.95.2 (make sony-gcc)
+INC = os.environ.get('BN_INC') or f'{ROOT}/docker/toolchain/include'                # its headers (make headers)
+BIN = os.environ.get('BN_BINUTILS') or f'{ROOT}/docker/toolchain/sonybinutils'           # Sony binutils 2.9EE (make sony-binutils)
 AS, LD, STRIP = (f'{BIN}/mipsEEel-linux-{t}' for t in ('as', 'ld', 'strip'))
 # the pins of docker/Dockerfile.sonybinutils: an ld built without
 # docker/patches/ld-compact-rel-relvaddr.patch links, but writes different bytes at every link
 TOOL_SHA1 = {AS: 'e07c3a4602f51e75a321f83963ce302d624c0b43', LD: 'ccaa3d26986fab487abaf619cfde7c33c7fa6bda'}
-KIT = f'{ROOT}/docker/kit/rootfs'                       # the PS2 Linux Kit (make kit)
-SC = f'{ROOT}/docker/toolchain/small/sc'                # Small 2.1.0 (make small)
+KIT = os.environ.get('BN_KIT') or f'{ROOT}/docker/kit/rootfs'                       # the PS2 Linux Kit (make kit)
+SC = os.environ.get('BN_SC') or f'{ROOT}/docker/toolchain/small/sc'                # Small 2.1.0 (make small)
 # the options of every script (docs/scripts.md); -i and the paths are added per script
 SC_FLAGS = "-d0 -t0 '-\\' -C+ -P+ '-;+'"
 
@@ -190,6 +190,8 @@ def assets():
 
 
 def check_toolchain():
+    if os.environ.get('NO_CHECK_TOOLCHAIN') == '1':
+        return
     for path, want in TOOL_SHA1.items():
         if not os.path.exists(path):
             fail(f'{path} missing: run make sony-binutils')
