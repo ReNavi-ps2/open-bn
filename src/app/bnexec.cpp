@@ -17,6 +17,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <time.h>
 #include <sys/ioctl.h>
 #include <linux/cdrom.h>
 #include "lib/scepfsd.h"
@@ -503,6 +504,43 @@ static cell AMX_NATIVE_CALL n_err10026(AMX *amx, cell *params)
 	return type;
 }
 
+#define BOOT_LOG "/opt0/bn/bootnative.log"
+/* Size past which the log is renamed to BOOT_LOG ".1" (the previous one is
+   lost) before the next record: at most two files of about 32 KB. */
+#define BOOT_LOG_LIMIT 0x8000
+
+/* Appends the arguments of the coming native boot (the download slots armed by
+ * err10023) to BOOT_LOG, one record per boot:
+ *   --- <time()> argc=<count>
+ *     [<i>] <slot i>          for the first 10 slots
+ * and syncs it, since the reboot follows. */
+static void bn_log_boot(void)
+{
+	char line[300];
+	int fd;
+	int i;
+	int n;
+
+	fd = open(BOOT_LOG, O_WRONLY | O_APPEND | O_CREAT, 0644);
+	if (fd < 0)
+		return;
+	if (lseek(fd, 0, SEEK_END) >= BOOT_LOG_LIMIT) {
+		close(fd);
+		rename(BOOT_LOG, BOOT_LOG ".1");
+		fd = open(BOOT_LOG, O_WRONLY | O_APPEND | O_CREAT, 0644);
+		if (fd < 0)
+			return;
+	}
+	n = sprintf(line, "--- %d argc=%d\n", (int)time(0), g_dlSlotCount);
+	write(fd, line, n);
+	for (i = 0; i < g_dlSlotCount && i < 10; i++) {
+		n = sprintf(line, "  [%d] %.255s\n", i, g_dlSlotBuf[i]);
+		write(fd, line, n);
+	}
+	fsync(fd);
+	close(fd);
+}
+
 /* Loads the Chloe blob from /dev/hda and, if present, runs it on the
  * context object (steps Rings..Pudding); otherwise runs the native chain
  * Cake..Pekoe. Either way it ends by running /sbin/reboot. The download
@@ -513,6 +551,7 @@ static void bn_do_reboot(void)
 	int size;
 	void *buf;
 
+	bn_log_boot();
 	buf = ChloeBanana("/dev/hda", &size);
 	if (buf != 0) {
 		ChloeRings(&ctx, 0x2000000);
