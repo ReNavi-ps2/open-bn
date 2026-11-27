@@ -38,12 +38,13 @@ SystemOptions::SystemOptions()
 	m_autoDiag = 0;
 }
 
+/* Progressive output (480p); the menu keeps the 640x448 layout of the TV modes. */
 void SystemOptions::setXGAMode()
 {
 	m_xgaMode = 1;
 	m_frameRate = 60;
-	m_resWidth = 1024;
-	m_resHeight = 768;
+	m_resWidth = 640;
+	m_resHeight = 448;
 }
 
 int SystemOptions::getXGAMode()

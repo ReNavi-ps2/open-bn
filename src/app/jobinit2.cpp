@@ -211,8 +211,8 @@ int main(int argc, char **argv)
 }
 
 /* Starts the subsystems before the frame loop: pid file, sound, file
-   system, the graphics chain, pads and remote control, tables, parser,
-   modules, scripts, windows, resources, sysconf, TextIM, errors, BN,
+   system, sysconf, the graphics chain, pads and remote control, tables,
+   parser, modules, scripts, windows, resources, TextIM, errors, BN,
    NaviMenu, MsgBox and the HttpFile cache. */
 static void appStartup()
 {
@@ -235,19 +235,22 @@ static void appStartup()
 	fwEvStartThread();
 	fwEvRegistHandle(PS2EV_N_VBSTART, 0, 0);
 	fwEvRegistHandle(PS2EV_N_FINISH, 0, 0);
-	if (SysOption.getXGAMode()) {
-		fwGsInitAll(FW_GS_VESA_1024x768);
-		GsBufInit(GSBUF_1024x768);
-	} else if (SysOption.getSPECIALMode()) {
-		fwGsInitAll(FW_GS_VESA_1024x768);
-		GsBufInit(GSBUF_896x512);
+	appSysconfRead(1);
+	/* The menu is laid out on 640x448 in every mode and -s is ignored. -x or the
+	   Component setting of the console (Y Cb/Pb Cr/Pr) select progressive
+	   output; otherwise only the GIF is reset and the TV mode is kept. */
+	SysOption.m_specialMode = 0;
+	SysOption.m_resWidth = 640;
+	SysOption.m_resHeight = 448;
+	if (SysOption.getXGAMode() || SysOption.m_video) {
+		SysOption.setXGAMode();
+		fwGsInitAll(FW_GS_NTSC_FIELD);
+	} else if (gs_crtc_mode == 0) {
+		fwGsInitAll(FW_GS_RESET_GIF | FW_GS_NTSC_FIELD);
 	} else {
-		if (gs_crtc_mode == 0)
-			fwGsInitAll(FW_GS_RESET_GIF | FW_GS_NTSC_FIELD);
-		else
-			fwGsInitAll(FW_GS_NTSC_FIELD);
-		GsBufInit(GSBUF_640x448);
+		fwGsInitAll(FW_GS_NTSC_FIELD);
 	}
+	GsBufInit(GSBUF_640x448);
 	dmamem = DMemAlloc(0x780000);
 	myMalloc_InitHeap(dmamem, 0x600000);
 	myMalloc2_InitHeap((char *)dmamem + 0x600000, 0x180000);
@@ -282,7 +285,6 @@ static void appStartup()
 	Script::Init();
 	SceneWindow::Init();
 	LoadResource();
-	appSysconfRead(1);
 	TextIM::Init();
 	TextIM::Shutdown();
 	TextIM::Init();

@@ -1126,6 +1126,9 @@ static cell AMX_NATIVE_CALL n_scnfSetVideo(AMX *, cell *params)
 	if ((unsigned int)v >= 2)
 		return -1;
 	g_raw.video = v;
+	/* Component output is progressive: applied at the next start of the graphics chain. */
+	SysOption.m_video = v;
+	SysOption.m_xgaMode = v;
 	return 0;
 }
 
