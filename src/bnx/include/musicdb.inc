@@ -30,6 +30,14 @@ const ALBUM_COL_TRACKS = 3; /* trackno: the number of tracks */
 const ALBUM_COL_ARTIST = 4;
 const ALBUM_COL_LENGTH = 5;
 const ALBUM_COL_SIZE = 6;   /* in kilobytes */
+/*
+ * The fields our music page adds to the query of the albums of the hard disk (genre,lastplaydate,usagerule). The
+ * musicinfo daemon of ReNavi writes into these columns of the album row, unused by Sony: the genre, the year and the
+ * path of the cover. The pages pass them on to each other in the avals MusicGenre, MusicYear and MusicCover.
+ */
+const ALBUM_COL_GENRE = 7;
+const ALBUM_COL_YEAR = 8;
+const ALBUM_COL_COVER = 9;
 
 /*
  * The fields of datGetData for a track (select songname,artistname,trackno,length,datasize/1024,format,url, and for

@@ -1652,6 +1652,17 @@ send_album_item(menu, path, index, count)
     if (IsValidObject(path))
     {
         new item = create_album_item(path, index, count);
+        new row = index - g_cd_items - g_pd_items;
+        if (g_album_mode == MUSIC_ALBUM_COLLECTION && row >= 0)
+        {
+            /* the cover of the album, which album_item decodes in place of the default icon */
+            new cover[256];
+            datGetData(row, ALBUM_COL_COVER, cover, 256);
+            if (cover[0])
+            {
+                SendMessageStr(item, TAG("DCDE"), cover);
+            }
+        }
         SendMessage(menu, TAG("ITEM"), item, path, 0, 0);
     }
     else
@@ -1830,6 +1841,9 @@ update_album_info()
         {
             g_album_title = "    ";
             set_box_header(0, g_album_title);
+            avalSet("MusicCover", "");
+            avalSet("MusicYear", "");
+            avalSet("MusicGenre", "");
             if (g_start_mode == MUSIC_ALBUM_COLLECTION)
             {
                 if (g_album_mode == MUSIC_ALBUM_CD)
@@ -1899,6 +1913,12 @@ update_album_info()
                     avalSet("Length", value);
                     datGetData(g_album_select - g_cd_items - g_pd_items, ALBUM_COL_SIZE, value, 256);
                     avalSet("DataSize", value);
+                    datGetData(g_album_select - g_cd_items - g_pd_items, ALBUM_COL_GENRE, value, 256);
+                    avalSet("MusicGenre", value);
+                    datGetData(g_album_select - g_cd_items - g_pd_items, ALBUM_COL_YEAR, value, 256);
+                    avalSet("MusicYear", value);
+                    datGetData(g_album_select - g_cd_items - g_pd_items, ALBUM_COL_COVER, value, 256);
+                    avalSet("MusicCover", value);
                 }
             }
             else if (MUSIC_ALBUM_FAVORITE == g_start_mode)
@@ -2576,7 +2596,7 @@ query_album(mode)
             }
             status = open_db(0);
             status = datSQLExec(
-                    "select albumname,url,trackno,artistname,length,datasize/1024 from scei_jukebox where format = -1 ORDER BY album_no DESC");
+                    "select albumname,url,trackno,artistname,length,datasize/1024,genre,lastplaydate,usagerule from scei_jukebox where format = -1 ORDER BY album_no DESC");
             if (0 != status)
             {
                 return -1;
