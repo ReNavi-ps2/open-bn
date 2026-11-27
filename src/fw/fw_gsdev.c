@@ -286,6 +286,12 @@ static int fwVc_releaseDevice(void)
 static int fwVc_gsOpen(int fd_event)
 {
 	ps2_gs_gparam *gp = ps2_gs_get_gparam();
+	int i;
+
+	/* The boot splash (bn_asap) may still be fading out: wait up to 5 s for it
+	   to exit, which removes its pid file. */
+	for (i = 0; i < 200 && access("/var/run/bn_asap.pid", F_OK) == 0; i++)
+		usleep(25000);
 
 	gp->fd_gs = open(PS2_DEV_GS, O_RDWR);
 	if (gp->fd_gs < 0) {
