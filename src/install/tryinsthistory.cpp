@@ -264,8 +264,8 @@ err:
 	return -1;
 }
 
-/* Free space in 128 MB units (0x40000 sectors), summed over the empty
-   partitions of each size from 0x4000000 sectors down to 0x40000. */
+/* Free space in TRY_UNIT_SECTORS units, summed over the empty partitions of
+   each size from 0x4000000 sectors (32 GB) down to TRY_UNIT_SECTORS. */
 int try_GetEmptyPartitionCount(char *devPath)
 {
 	int count = 0;
@@ -278,11 +278,11 @@ int try_GetEmptyPartitionCount(char *devPath)
 		if (0x1FFFFF < size) {
 			shift = size >> 21;
 			sprintf(buf, "%4dGB", shift);
-			scaled = shift << 3;
+			scaled = shift * (1024 / TRY_UNIT_MB);
 		} else {
 			shift = size >> 11;
 			sprintf(buf, "%4dMB", shift);
-			scaled = size >> 18;
+			scaled = size / TRY_UNIT_SECTORS;
 		}
 
 		r = CountNumberOfEmptyPartition(devPath, size);
@@ -292,7 +292,7 @@ int try_GetEmptyPartitionCount(char *devPath)
 		size = size >> 1;
 		count = count + r * scaled;
 
-		if (!(0x3FFFF < size))
+		if (size < TRY_UNIT_SECTORS)
 			return count;
 	}
 }
@@ -317,8 +317,8 @@ err:
 	return -1;
 }
 
-/* Number of aligned 0x40000-sector partitions that still fit between the used
-   sectors and the device size (devctl 18434). */
+/* Number of TRY_UNIT_SECTORS partitions that still fit between the used
+   sectors, when they end on a unit, and the device size (devctl 18434). */
 int try_GetUnusedPartitionCount(char *devPath)
 {
 	int count = 0;
@@ -327,9 +327,9 @@ int try_GetUnusedPartitionCount(char *devPath)
 	if (used < 0)
 		goto err;
 	do {
-		if (used & 0x3FFFF)
+		if (used & (TRY_UNIT_SECTORS - 1))
 			break;
-		used += 0x40000;
+		used += TRY_UNIT_SECTORS;
 		if (used >= size)
 			break;
 		count++;

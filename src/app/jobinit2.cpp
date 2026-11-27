@@ -405,15 +405,13 @@ static void appBootUi()
 	setup->release();
 }
 
-/* network_up tells whether /opt0/bn/sysconf/netup.dat exists. */
+/* The network is taken as up (system parameter 301, the mail check), rather
+   than only when the start scripts have created /opt0/bn/sysconf/netup.dat
+   after the network setup: a missing network shows when a page or a mail
+   check fails. */
 static void checkNetUp()
 {
-	struct stat st;
-
-	if (lstat("/opt0/bn/sysconf/netup.dat", &st) == 0)
-		SystemParam::network_up = 1;
-	else
-		SystemParam::network_up = 0;
+	SystemParam::network_up = 1;
 }
 
 /* Shutdown sequence: exits every subsystem, then deletes the BN object,

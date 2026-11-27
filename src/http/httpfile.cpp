@@ -323,8 +323,11 @@ HttpFile::HttpFile() : auth_list(0)
 		sceHTTPSetOption(handle, SCE_HTTP_OPT_USER_AGENT, (int)(long)"SCEI PlayStation BB Navigator 1.0");
 		sceHTTPSetOption(handle, SCE_HTTP_OPT_HTTP11, 0);
 		sceHTTPSetOption(handle, SCE_HTTP_OPT_SSL_FLAGS, 5);
-		if (!proxy_uri.empty()) {
-			sceHTTPParsedURI *p = sceHTTPParseURI(proxy_uri.c_str(), 96);
+		/* The proxy is the environment variable BN_PROXY (the local bnproxy, which
+		   makes the TLS connections the SSL of bn can no longer make). */
+		const char *proxy = getenv("BN_PROXY");
+		if (proxy != 0) {
+			sceHTTPParsedURI *p = sceHTTPParseURI(proxy, 96);
 			if (p) {
 				sceHTTPSetOption(handle, SCE_HTTP_OPT_PROXY, (int)(long)p);
 				sceHTTPFreeURI(p);

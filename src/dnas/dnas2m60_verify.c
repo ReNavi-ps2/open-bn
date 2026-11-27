@@ -25,8 +25,9 @@ static const struct DnasPubKey dnas2_digest_pubkey = { {
 #include "../../assets/dnas/dnas2m60_verify_digest_pubkey.inc"   /* asset extracted at build time */
 } };
 
-/* Verifies and decrypts the signed content in buf (total bytes) against sig: moves
- * the data to the start of buf and stores its length in *outLen. 0, or -1 with buf wiped. */
+/* Verifies and decrypts the signed content in buf (total bytes) and checks its tag
+ * against sig (siglen bytes; no check when sig is 0): moves the data to the start
+ * of buf and stores its length in *outLen. 0, or -1 with buf wiped. */
 int __sce_dnas2_symbol60010(unsigned int total, unsigned char *buf, unsigned int siglen, const unsigned char *sig,
     unsigned int *outLen)
 {
@@ -105,7 +106,7 @@ int __sce_dnas2_symbol60010(unsigned int total, unsigned char *buf, unsigned int
 	for (c = 0; c < 4; c++)
 		d[c] = p[c];
 
-	if (siglen != hdrSigLen)
+	if (sig != 0 && siglen != hdrSigLen)
 		goto err;
 
 	for (j = 0; j < 128; j++)
@@ -143,7 +144,7 @@ int __sce_dnas2_symbol60010(unsigned int total, unsigned char *buf, unsigned int
 		p = p + (skipLen + dataLen + hdrSigLen);
 		if (memcmp(p, "054d2b3c35c292c2", 16) != 0)
 			goto err;
-		if (memcmp(p - hdrSigLen, sig, siglen) != 0)
+		if (sig != 0 && memcmp(p - hdrSigLen, sig, siglen) != 0)
 			goto err;
 		memmove(buf, buf + 256 + skipLen, dataLen);
 	} else if (mode == 1) {
@@ -157,9 +158,9 @@ int __sce_dnas2_symbol60010(unsigned int total, unsigned char *buf, unsigned int
 		p = p + (skipLen + hdrSigLen);
 		if (memcmp(p, "e98dac20a9828bc8", 16) != 0)
 			goto err;
-		if (memcmp(p - hdrSigLen, sig, siglen) != 0)
+		if (sig != 0 && memcmp(p - hdrSigLen, sig, siglen) != 0)
 			goto err;
-		memmove(buf, buf + 256 + skipLen + siglen + 16, dataLen);
+		memmove(buf, buf + 256 + skipLen + hdrSigLen + 16, dataLen);
 	}
 
 	rest = total - dataLen;

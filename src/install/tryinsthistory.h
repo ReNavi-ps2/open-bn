@@ -24,6 +24,11 @@ struct TRYInstPkg {
 int try_parseTitleSubID(char *titleId, TRYInstPkg *pkg1, TRYInstPkg *pkg2);
 int try_writeInstHistory(TRYAbstFS *fs, char *path, TRYInstPkg *pkg);
 int try_checkInstHistory(TRYAbstFS *fs, char *path, TRYInstPkg *pkg);
+/* Unit of the partition counts: the smallest partition an installation can
+   create, 8 MB (size code 10, "8M"), in 512-byte sectors and in MB. */
+#define TRY_UNIT_SECTORS 0x4000
+#define TRY_UNIT_MB      8
+
 int try_GetEmptyPartitionCount(char *devPath);
 int try_GetUnusedPartitionCount(char *devPath);
 

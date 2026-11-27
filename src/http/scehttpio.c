@@ -400,9 +400,9 @@ error:
 		conn->sock = s;
 		http_unblock_sigusr1();
 		if (connect(s, (struct sockaddr *)&sin, sizeof(sin)) == 0) {
-			if (sceHTTPLibStrcasecmp(conn->uri->scheme, "HTTPS") == 0) {
-				if (conn->proxy_uri != 0 && http_proxy_connect(conn) < 0)
-					goto out;
+			/* Through a proxy HTTPS goes in clear, "GET https://...": the
+			   proxy makes the TLS connection, with no CONNECT. */
+			if (sceHTTPLibStrcasecmp(conn->uri->scheme, "HTTPS") == 0 && conn->proxy_uri == 0) {
 				pthread_setspecific(jb_key, 0);
 				if (sceHTTPSOpen(conn) < 0) {
 					HTTP_SET_ERROR(conn, SCE_HTTP_ERR_SSL);

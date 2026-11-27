@@ -8,6 +8,7 @@
 #include <stdarg.h>
 #include <stdlib.h>
 #include <limits.h>
+#include <stddef.h>
 #include <vector>
 #include "http/httpfile.h"
 #include "xml/xml_filedescriptor.h"
@@ -373,14 +374,19 @@ static bool usesLocalKey(const string &uri)
  * A module named "<path>.amx" is a plain AMX program, loaded as it is: the
  * scripts of bn, built from their sources. Any other module is encrypted and
  * signed ("<path>.bnx", the extension the loader adds when the page gives
- * none) and goes through the DNAS decryption. Since every page that does not
- * come from the network gets the private natives, a plain module is accepted
- * only from LOCAL_SCRIPT_DIR, once "//", "/../" and symbolic links are
- * resolved ("file://opt0/..." links are common), and only for a page that
- * would decrypt its modules with the local key: a page from a disc or from the
- * network can no more run them than before. The file must also be a whole
- * program: the AMX signature, file version 6 and a size in the header equal
- * to the size of the file.
+ * none) and goes through the DNAS decryption, unless its content is already a
+ * plain AMX program: the scripts deployed under the names of the encrypted
+ * ones they replace, and the channel modules patched after decryption.
+ * Since every page that does not come from the network gets the private
+ * natives, a plain module is accepted from such a page only from
+ * LOCAL_SCRIPT_DIR, once "//", "/../" and symbolic links are resolved
+ * ("file://opt0/..." links are common), and only for a page that would decrypt
+ * its modules with the local key: a page from a disc can no more run them than
+ * before. A page from the network runs its modules with the public natives
+ * only: it may load a plain module found by its content (a module named
+ * ".amx" stays local). The file must also be a whole program: the AMX
+ * signature, file version 5 or 6 and a size in the header equal to the size
+ * of the file.
  */
 static bool isAmxName(const string &src)
 {
@@ -399,26 +405,51 @@ static int plainAmxPath(const string &pageUri, const string &path, char *real)
 	return strncmp(real, LOCAL_SCRIPT_DIR, sizeof(LOCAL_SCRIPT_DIR) - 1) == 0;
 }
 
-/* A whole program: the AMX signature, file version 6, the size of the file in
-   the header, and blocks that lie in order within the memory of the program,
-   which Script::LoadModule and LoadProgram allocate (stp bytes) and fill with
-   the file. */
+/* Bytes of the header of file versions 5 and 6 (no name table). */
+#define AMX_HEADER_V6_SIZE offsetof(AMX_HEADER, nametable)
+
+/* A whole program: the AMX signature, file version 5 or 6 (the versions of
+   PSML 1.0 and 1.1 pages, matched to the page by Script::IsValidAmx), the size
+   of the file in the header, and blocks that lie in order within the memory of
+   the program, which Script::LoadModule and LoadProgram allocate (stp bytes)
+   and fill with the file. */
 static bool wholeAmx(const void *img, int size)
 {
 	AMX_HEADER hdr;
 
-	if (size < (int)sizeof(hdr))
+	if (size < (int)AMX_HEADER_V6_SIZE)
 		return false;
-	memcpy(&hdr, img, sizeof(hdr));
-	return hdr.magic == AMX_MAGIC && hdr.file_version == 6 && hdr.size == size && (int)sizeof(hdr) <= hdr.cod
-	    && hdr.cod <= hdr.dat && hdr.dat <= hdr.hea && hdr.hea <= hdr.stp && hdr.size <= hdr.stp;
+	memcpy(&hdr, img, AMX_HEADER_V6_SIZE);
+	return hdr.magic == AMX_MAGIC && (hdr.file_version == 5 || hdr.file_version == 6) && hdr.size == size
+	    && (int)AMX_HEADER_V6_SIZE <= hdr.cod && hdr.cod <= hdr.dat && hdr.dat <= hdr.hea && hdr.hea <= hdr.stp
+	    && hdr.size <= hdr.stp;
+}
+
+/* Whether a plain module path may be loaded for the page pageUri; named tells
+   a module named ".amx" from one found plain by its content. */
+static bool plainModuleAllowed(const string &pageUri, const string &path, bool named)
+{
+	char real[PATH_MAX + 1];
+
+	if (!named && isNetworkUri(pageUri.c_str()))
+		return true;
+	return plainAmxPath(pageUri, path, real) == 1;
+}
+
+/* Whether the module image img starts with the AMX signature. */
+static bool isAmxImage(const void *img, int size)
+{
+	AMX_HEADER hdr;
+
+	if (size < (int)offsetof(AMX_HEADER, file_version))
+		return false;
+	memcpy(&hdr, img, offsetof(AMX_HEADER, file_version));
+	return hdr.magic == AMX_MAGIC;
 }
 
 bool acceptPlainAmx(const string &pageUri, const string &path, const void *img, int size)
 {
-	char real[PATH_MAX + 1];
-
-	return plainAmxPath(pageUri, path, real) == 1 && wholeAmx(img, size);
+	return plainModuleAllowed(pageUri, path, isAmxName(path)) && wholeAmx(img, size);
 }
 
 static void reset_xmlload_ramdisk();
@@ -608,34 +639,22 @@ static void psml_decrypt(char *s, int *lenOut)
 	b64_decode(s, lenOut);
 }
 
-/* bnEnumSysconf callback: assigns lit to s if s is still empty. */
-static int fill_if_empty(const char *, const char *lit, void *arg)
-{
-	string &s = *(string *)arg;
-
-	if (s.length() == 0)
-		s = lit;
-	return 0;
-}
-
-
-/* Returns the decoded script key of uri: from the SCRIPT_KEYS section of the
-   sysconf (by host) for network URIs, a fixed key for the CD-ROM and another
-   one for the rest. */
+/* Returns the decoded script key of uri: empty for network URIs, a fixed key
+   for the CD-ROM and another one for the rest. Every host gets the empty key,
+   listed in the SCRIPT_KEYS section of the sysconf or not: the tag of the
+   modules is not checked, so the list would only split the channels into
+   groups that cannot send messages to each other, and any host, address or
+   port works without editing it. */
 static string script_key(const string &uri)
 {
 	string key;
 	char *buf;
 	int n;
 
-	if (isNetworkUri(uri.c_str())) {
-		string host = HttpFile::UriToHost(uri);
-		bnEnumSysconf("SCRIPT_KEYS", host.c_str(), fill_if_empty, &key);
-	} else if (isCdromPath(uri.c_str())) {
+	if (isCdromPath(uri.c_str()))
 		key = "ovLkZlt2oaLkAQVdqaOiXmA0ot~~";
-	} else {
-		key = "HGAcGaMdFKp5qN~~"; /* usesLocalKey */
-	}
+	else if (!isNetworkUri(uri.c_str()))
+		key = "HGAcGaMdFKp5qN~~";
 
 	buf = (char *)malloc(key.length() + 1);
 	strcpy(buf, key.c_str());
@@ -780,35 +799,9 @@ int thXmlLoader::threadProc()
 	hf.LimitCache(512, 0x1000000);
 	for (;;) {
 		if (isNetworkUri(m_uri.c_str())) {
-			{
-				std::list<string> vars;
-
-				if (Variables::GetVariable(string("UpdateErrorFlag"), vars) <= 0) {
-					m_resultCode = 0xfffea068;
-					break;
-				}
-				/* the variable is "SysupOK" or "SysupNGn" */
-				if (strncmp((*vars.begin()).c_str(), "SysupOK", 7) != 0) {
-					switch (strtol(vars.front().c_str() + 7, 0, 10)) {
-					case 1:
-					case 8:
-					case 9:
-					case 10:
-					case 12:
-						m_resultCode = 0xfffea069;
-						break;
-					case 2:
-					case 14:
-					case 15:
-						m_resultCode = 0xfffea066;
-						break;
-					default:
-						m_resultCode = 0xfffea068;
-						break;
-					}
-					break;
-				}
-			}
+			/* A network page does not depend on the result of the update check
+			   (UpdateErrorFlag, set by utility/sysupdate): channels open
+			   without an update server and with a newer version on it. */
 			/* HTTP request */
 			{
 				Buffer buf(m_buffer);
@@ -916,6 +909,10 @@ int thXmlLoader::threadProc()
 	}
 	if (!read_screen_params(m_document, &m_screenW, &m_screenH, &m_screenD))
 		return 0;
+	/* The key of the page decides which windows its scripts may send messages
+	   to (natives_msg.cpp). The modules are not checked against it: only their
+	   signature is, not the tag they were signed for, so that a channel copied
+	   to the disk keeps working from file: with the network tag of its modules. */
 	m_key = script_key(base);
 
 	/* Walk the <SCRIPT> elements and load their modules. */
@@ -965,10 +962,11 @@ int thXmlLoader::threadProc()
 								if (m_imageMap.find(id) == m_imageMap.end()) {
 									int isize;
 									unsigned int n;
-									bool plain = isAmxName(src);
+									bool named = isAmxName(src);
+									bool plain;
 									char real[PATH_MAX + 1];
 
-									if (plain) {
+									if (named) {
 										int r = plainAmxPath(base, url, real);
 
 										if (r <= 0) {
@@ -978,24 +976,24 @@ int thXmlLoader::threadProc()
 										}
 									}
 									void *img = load_file(
-									    plain ? real : url.c_str(), &isize, 0);
+									    named ? real : url.c_str(), &isize, 0);
 
 									if (img == 0) {
 										m_resultCode = 404;
 										return 0;
 									}
+									plain = named || isAmxImage(img, isize);
 									if (plain) {
-										if (!wholeAmx(img, isize)) {
+										if (!wholeAmx(img, isize)
+										    || (!named
+										        && !plainModuleAllowed(base,
+										            url, false))) {
 											m_resultCode = 0xfffea067;
 											free(img);
 											return 0;
 										}
 									} else if (__sce_dnas2_symbol60010(isize,
-									               (unsigned char *)img,
-									               m_key.length(),
-									               (const unsigned char *)
-									                   m_key.c_str(),
-									               &n)
+									               (unsigned char *)img, 0, 0, &n)
 									    != 0) {
 										m_resultCode = 0xfffea06d;
 										free(img);
