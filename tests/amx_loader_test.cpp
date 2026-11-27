@@ -1,8 +1,9 @@
 /*
  * The modules of the pages (thXmlLoader, src/script/thxmlloader.cpp): a module
- * a page names as ".amx" is a plain AMX program, loaded as it is only from
- * /opt0/bn/script/ and only for a local page; any other module is decrypted as
- * before.
+ * a page names as ".amx", or any module whose content is a plain AMX program,
+ * is loaded as it is only from /opt0/bn/script/ for a local page (a page from
+ * the network may also load a plain module named otherwise); any other module
+ * is decrypted as before.
  *
  * The tests need the encrypted module parts/focus.bnx of the Definitive Patch:
  * the loader decrypts it, and the program it gives is the plain module of the
@@ -27,6 +28,7 @@
 #define LINK SCRIPT_DIR ".amx_loader_test_link.amx"
 #define PAGE "amx_loader_test.xml"
 #define OUTSIDE "amx_loader_test_outside.amx"
+#define OUTSIDE_BNX "amx_loader_test_outside.bnx"
 
 /* Results of thXmlLoader: the page and its modules loaded, a module refused
    as a plain program, a module that does not decrypt, a missing module. */
@@ -115,6 +117,7 @@ static void removeFiles()
 	unlink(LINK);
 	unlink(PAGE);
 	unlink(OUTSIDE);
+	unlink(OUTSIDE_BNX);
 }
 
 void setUp(void)
@@ -127,6 +130,7 @@ void tearDown(void)
 	unlink(PLAIN_BNX);
 	unlink(PAGE);
 	unlink(OUTSIDE);
+	unlink(OUTSIDE_BNX);
 }
 
 /* Runs first: the decrypted program is the plain module of the tests after it. */
@@ -172,12 +176,23 @@ static void test_link_out_of_the_scripts_is_refused(void)
 }
 
 /* The extension decides: a plain program named .bnx is decrypted, and fails. */
-static void test_plain_program_named_bnx_is_decrypted(void)
+static void test_plain_program_named_bnx_is_loaded(void)
 {
+	string image;
+
 	needProgram();
 	writeFile(PLAIN_BNX, s_program);
-	TEST_ASSERT_EQUAL_INT(NOT_DECRYPTED, loadPage("file:/opt0/bn/script/.amx_loader_test"));
-	TEST_ASSERT_EQUAL_INT(NOT_DECRYPTED, loadPage("file:" PLAIN_BNX));
+	TEST_ASSERT_EQUAL_INT(LOADED, loadPage("file:/opt0/bn/script/.amx_loader_test", &image));
+	TEST_ASSERT_TRUE(image == s_program);
+	TEST_ASSERT_EQUAL_INT(LOADED, loadPage("file:" PLAIN_BNX));
+}
+
+static void test_plain_program_named_bnx_outside_the_scripts_is_refused(void)
+{
+	needProgram();
+	writeFile(OUTSIDE_BNX, s_program);
+	TEST_ASSERT_EQUAL_INT(REFUSED, loadPage(OUTSIDE_BNX));
+	TEST_ASSERT_EQUAL_INT(REFUSED, loadPage("amx_loader_test_outside"));
 }
 
 static void test_encrypted_module_named_amx_is_refused(void)
@@ -207,6 +222,10 @@ static void test_page_origin(void)
 	TEST_ASSERT_FALSE(accepted("/mnt/cdrom/page.xml", s_program));
 	TEST_ASSERT_FALSE(accepted("http://example.com/page.xml", s_program));
 	TEST_ASSERT_FALSE(accepted("https://example.com/page.xml", s_program));
+	TEST_ASSERT_TRUE(
+	    acceptPlainAmx("http://example.com/page.xml", "/bntmp/cache/0001", s_program.data(), s_program.size()));
+	TEST_ASSERT_FALSE(
+	    acceptPlainAmx("file:/mnt/cdrom/page.xml", "/mnt/cdrom/main.bnx", s_program.data(), s_program.size()));
 }
 
 /* Sets the 32-bit field at offset of an AMX header. */
@@ -228,7 +247,7 @@ static void test_header(void)
 	img[4] = 0xe1;
 	TEST_ASSERT_FALSE(accepted("/bntmp/test/page.xml", img));
 	img = s_program;
-	img[6] = 5;
+	img[6] = 7;
 	TEST_ASSERT_FALSE(accepted("/bntmp/test/page.xml", img));
 	img = s_program + '\0';
 	TEST_ASSERT_FALSE(accepted("/bntmp/test/page.xml", img));
@@ -259,7 +278,8 @@ extern "C" int __wrap_main(int, char **)
 	RUN_TEST(test_plain_module_path_is_resolved);
 	RUN_TEST(test_plain_module_outside_the_scripts_is_refused);
 	RUN_TEST(test_link_out_of_the_scripts_is_refused);
-	RUN_TEST(test_plain_program_named_bnx_is_decrypted);
+	RUN_TEST(test_plain_program_named_bnx_is_loaded);
+	RUN_TEST(test_plain_program_named_bnx_outside_the_scripts_is_refused);
 	RUN_TEST(test_encrypted_module_named_amx_is_refused);
 	RUN_TEST(test_missing_plain_module);
 	RUN_TEST(test_page_origin);

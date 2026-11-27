@@ -51,8 +51,9 @@ programs from the PC on a random TCP port: a firewall on the PC must let it thro
   and by the runner whatever happened). A module named `.amx` is loaded as it is, also through
   `file://opt0/...` and `/../`; it is refused outside `/opt0/bn/script/` (also through a symbolic
   link), when it is not a whole AMX program (signature, version, size, the blocks within its
-  memory) and for a page from a CD-ROM or the network; a plain program named `.bnx` is decrypted,
-  and fails.
+  memory) and for a page from a CD-ROM or the network. A plain program named `.bnx` (or named
+  without an extension) is loaded as it is under the same rules, except that a page from the network
+  may load it too.
 
 pfsd serves several clients at once, each with its own mount points, so the tests run next to `bn`.
 But pfsd refuses to open a partition raw while another client has it mounted, and `bn` keeps
