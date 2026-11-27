@@ -361,8 +361,6 @@ static int cnfReadSysconfDevice(int, void **)
 	g_raw.rmSysMenu = (g_scnf[19] >> 5) & 1;
 	g_raw.rmGA = (g_scnf[19] >> 6) & 1;
 	g_raw.rmMenuCmd = g_scnf[19] >> 7;
-	g_raw.language = 0;
-	g_raw.aspect = 0;
 	g_dvdProgFirst = 0;
 	if (g_scnf[17] & 0x80)
 		return 0;
