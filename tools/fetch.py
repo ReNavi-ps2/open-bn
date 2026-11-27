@@ -36,7 +36,10 @@ GCC_RPM_SHA1 = '327f42f209dbb1967e8b14591dca6d467143c9e4'
 GCC_FILES = {  # files extracted from the RPM -> sha1
     'usr/lib/gcc-lib/mipsEEel-linux/2.95.2/crtbegin.o': 'a20c88e0d19e777f20aee0ae94a3a40d7e996cb6',
     'usr/lib/gcc-lib/mipsEEel-linux/2.95.2/crtend.o': 'b2e8c0dfd30f8bfcd592e38541e0369528ca7a17',
-    'usr/lib/gcc-lib/mipsEEel-linux/2.95.2/libgcc.a': 'd39ec0cb438e5cca7244c3799afedf0ec884086d',
+    # the RPM's libgcc.a, or the same archive as akuhak/ps2-legacy-woody-slim:openbn ships it (its
+    # entrypoint puts it here): the members bn links are the same and so is build/bn.elf
+    'usr/lib/gcc-lib/mipsEEel-linux/2.95.2/libgcc.a': ('d39ec0cb438e5cca7244c3799afedf0ec884086d',
+                                                     '54173e9f28c6ddbb97cbe7d72758f4b2f93b3e3d'),
 }
 
 DP_URL = ('https://archive.org/download/psbbn-definitive-patch-v4.1/'
@@ -69,7 +72,9 @@ def sha1(p):
 
 
 def ok(p, want):
-    return os.path.exists(p) and (want is None or sha1(p) == want)
+    if isinstance(want, str):
+        want = (want,)
+    return os.path.exists(p) and (want is None or sha1(p) in want)
 
 
 def download(url, dest, want):
