@@ -728,10 +728,22 @@ native svdatStringCutByte(max_bytes, const src[], dest[], maxlength);
 /* Strips the leading and trailing spaces of src. */
 native svdatStrTrmSpc(const src[], dest[], maxlength);
 native svdatSync(&percent, &status, job);
+/* The parts of the console of sverGetVM. */
+const SVER_MECHACON = 0;
+const SVER_SERIAL = 1; /* the serial number */
+const SVER_EE = 2;
+const SVER_IOP = 3;
 native sverGetDVDVer(version[]);
 native sverGetMACAddr(address[]);
 native sverGetModelName(name[]);
 native sverGetPS1DrvVer(version[]);
+/* The version of the boot ROM, as "0160EC (20020319-181154)". */
+native sverGetRB(version[]);
+/*
+ * The version of the mechacon, or with id that of another part of the console (SVER_*), as "3.06_2 (CXP103049-203GG)".
+ * The bn of Sony takes no id and always gives the mechacon.
+ */
+native sverGetVM(version[], id = SVER_MECHACON);
 /* Version index: 0 the installed one, 1 and 2 the two read by sysInitBNVersion. */
 native sysGetBNVersion(index, version[]);
 native sysInitBNVersion(const file[]);
