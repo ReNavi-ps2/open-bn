@@ -13,7 +13,8 @@ TRYAbstFS *TRYCreateFS(int type)
 	return 0;
 }
 
-/* Text label of a partition size by index 1..9; NULL out of range. */
+/* Text label of a partition size by code: 1..9 for 128M..32G, 10..13 for
+   8M..64M; NULL out of range. */
 char *try_getStrPatSize(int size)
 {
 	switch (size) {
@@ -35,6 +36,14 @@ char *try_getStrPatSize(int size)
 		return "16G";
 	case 9:
 		return "32G";
+	case 10:
+		return "8M";
+	case 11:
+		return "16M";
+	case 12:
+		return "32M";
+	case 13:
+		return "64M";
 	}
 	return 0;
 }

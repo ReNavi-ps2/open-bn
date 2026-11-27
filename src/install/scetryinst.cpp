@@ -108,7 +108,8 @@ int sceTRYInstPreCheck()
    calls (0x5001 = block size, 0x5002 = free blocks) and compares them with the
    requested size plus a fixed 128 MB margin. Then tries to mount the content
    partition on pfs11: if it does not exist (mount == -2) counts the free
-   partitions, otherwise measures its space. 128 = sectors per partition.
+   partitions (in TRY_UNIT_MB units, dataSize in MB), otherwise measures its
+   space.
    Error codes -27701 to -27711. */
 int sceTRYInstSizeCheck(const char *totalSize, const char *name, const char *dataSize, const char *otherSize)
 {
@@ -164,7 +165,7 @@ int sceTRYInstSizeCheck(const char *totalSize, const char *name, const char *dat
 		goto out;
 	}
 	if (r == 1) {
-		int needParts = atoi(dataSize) / 128;
+		int needParts = atoi(dataSize) / TRY_UNIT_MB;
 		int have;
 		int want;
 
@@ -184,8 +185,9 @@ int sceTRYInstSizeCheck(const char *totalSize, const char *name, const char *dat
 			r = -27708;
 			goto out;
 		}
+		/* in 128 KB blocks */
 		want = (unsigned int)atoi(otherSize) >> 17;
-		have = ((unsigned int)atoi(dataSize) >> 7) << 10;
+		have = ((unsigned int)atoi(dataSize) / TRY_UNIT_MB) * (TRY_UNIT_MB * 8);
 		if (have < want) {
 			r = -27709;
 			goto out;
