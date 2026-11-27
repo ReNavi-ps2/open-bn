@@ -31,9 +31,11 @@ extern "C" {
    slots by their address: the layout of the array is part of its interface. */
 extern char bnMusicStrings[MUSIC_STRING_COUNT][MUSIC_STRING_SIZE];
 
-/* Reads the "key=value" lines of the file at path (UTF-8) into the slots of
-   the keys it knows, each value cut to 63 bytes on a UTF-8 character
-   boundary; a slot whose key is missing keeps the text it had. */
+/* Reads the "key=value" lines of the file at path into the slots of the keys
+   it knows, each value cut to 63 bytes on a character boundary: UTF-8 for
+   the plain keys, Shift-JIS for music_track_sjis and music_unknown_sjis. An
+   _SJIS slot without its _sjis key takes the text of the plain key; a slot
+   whose keys are missing keeps the text it had. */
 void LoadUiStrings(const char *path);
 
 #ifdef __cplusplus

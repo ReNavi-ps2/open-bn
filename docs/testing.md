@@ -46,7 +46,9 @@ programs from the PC on a random TCP port: a firewall on the PC must let it thro
   or an element is missing, and long labels cut to the 31 bytes the system script `fg` has room for.
 - **`uistrings_test`**: the texts of the music player (`bnMusicStrings`, `src/app/uistrings.c`) read
   from a `strings.txt` written in `/bntmp/test`: the built-in texts kept when the file or a key is
-  missing, long texts cut to 63 bytes on a character boundary, and the tail of an over-long line.
+  missing, long texts cut to 63 bytes on a character boundary, and the tail of an over-long line;
+  the Shift-JIS `music_*_sjis` keys of the Japanese pack fill their slots as they are (cut between
+  two-byte characters), and without them those slots take the plain UTF-8 text.
 - **`amx_loader_test`**: the modules of the pages (`thXmlLoader`, `src/script/thxmlloader.cpp`),
   loaded as `bn` loads a page, from pages written in `/bntmp/test`. The encrypted `parts/focus.bnx`
   of the Definitive Patch is decrypted, and its program is the plain module of the other tests,

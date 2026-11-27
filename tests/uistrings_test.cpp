@@ -95,6 +95,56 @@ static void test_long_line_tail_ignored(void)
 	TEST_ASSERT_EQUAL(MUSIC_STRING_SIZE - 1, strlen(bnMusicStrings[MUSIC_FAVORITE]));
 }
 
+/* The _sjis keys of the Japanese pack fill the _SJIS slots with their
+   Shift-JIS bytes, whatever the order of the lines; the plain keys keep
+   their UTF-8 text. */
+static void test_sjis_keys(void)
+{
+	writeTxt("music_track_sjis=\x83g\x83\x89\x83"
+	         "b\x83N\n"
+	         "music_track=トラック\n"
+	         "music_unknown=不明\n"
+	         "music_unknown_sjis=\x95s\x96\xbe\n");
+	LoadUiStrings(TXT);
+	TEST_ASSERT_EQUAL_STRING("トラック", bnMusicStrings[MUSIC_TRACK]);
+	TEST_ASSERT_EQUAL_STRING("不明", bnMusicStrings[MUSIC_UNKNOWN]);
+	TEST_ASSERT_EQUAL_STRING("\x83g\x83\x89\x83"
+	                         "b\x83N",
+	    bnMusicStrings[MUSIC_TRACK_SJIS]);
+	TEST_ASSERT_EQUAL_STRING("\x95s\x96\xbe", bnMusicStrings[MUSIC_UNKNOWN_SJIS]);
+}
+
+/* A file without the _sjis keys gives the _SJIS slots the plain text again. */
+static void test_plain_key_fills_sjis_slot(void)
+{
+	writeTxt("music_track=Track\nmusic_unknown=Unknown\n");
+	LoadUiStrings(TXT);
+	TEST_ASSERT_EQUAL_STRING("Track", bnMusicStrings[MUSIC_TRACK_SJIS]);
+	TEST_ASSERT_EQUAL_STRING("Unknown", bnMusicStrings[MUSIC_UNKNOWN_SJIS]);
+}
+
+/* A Shift-JIS value is cut to 63 bytes without splitting a two-byte
+   character. */
+static void test_sjis_cut(void)
+{
+	char body[200], *p;
+	int i;
+
+	strcpy(body, "music_track_sjis=");
+	p = body + strlen(body);
+	for (i = 0; i < 32; i++, p += 2)
+		memcpy(p, "\x82\xa0", 2);
+	strcpy(p, "\nmusic_unknown_sjis=a");
+	p += strlen(p);
+	for (i = 0; i < 32; i++, p += 2)
+		memcpy(p, "\x82\xa0", 2);
+	strcpy(p, "\n");
+	writeTxt(body);
+	LoadUiStrings(TXT);
+	TEST_ASSERT_EQUAL(62, strlen(bnMusicStrings[MUSIC_TRACK_SJIS]));
+	TEST_ASSERT_EQUAL(63, strlen(bnMusicStrings[MUSIC_UNKNOWN_SJIS]));
+}
+
 extern "C" int __wrap_main(int, char **)
 {
 	startTests();
@@ -104,5 +154,8 @@ extern "C" int __wrap_main(int, char **)
 	RUN_TEST(test_missing_key_keeps_text);
 	RUN_TEST(test_long_text_cut);
 	RUN_TEST(test_long_line_tail_ignored);
+	RUN_TEST(test_sjis_keys);
+	RUN_TEST(test_plain_key_fills_sjis_slot);
+	RUN_TEST(test_sjis_cut);
 	return UNITY_END();
 }
