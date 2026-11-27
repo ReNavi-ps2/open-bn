@@ -164,7 +164,9 @@ int DNAS2Sysupdater::parse_param(char *str, char **argv)
 }
 
 // execRPMCheckSigOnBNTmp: run "rpm --checksig" on /bntmp/name in a child
-// process and accept the package if its output reports ": md5 gpg OK".
+// process and accept the package if rpm exits with 0: the MD5 digest is
+// right, whether or not the package has a GPG signature ("md5 OK" or
+// "md5 gpg OK"), so that updates not signed by SCE are installed too.
 int DNAS2Sysupdater::execRPMCheckSigOnBNTmp(unsigned int len, char *name)
 {
 	char buf[272];
@@ -223,10 +225,7 @@ bad:
 		ret = -1007;
 		goto cleanup;
 	}
-	ret = -1006;
-	/* NOTE: bug: strchr returns NULL if the output has no colon. */
-	if (strncmp(strchr(out, ':'), ": md5 gpg OK", 12) == 0)
-		return 0;
+	return 0;
 cleanup:
 	if (fds[0] >= 0)
 		close(fds[0]);
