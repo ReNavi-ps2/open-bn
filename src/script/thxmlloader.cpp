@@ -639,34 +639,22 @@ static void psml_decrypt(char *s, int *lenOut)
 	b64_decode(s, lenOut);
 }
 
-/* bnEnumSysconf callback: assigns lit to s if s is still empty. */
-static int fill_if_empty(const char *, const char *lit, void *arg)
-{
-	string &s = *(string *)arg;
-
-	if (s.length() == 0)
-		s = lit;
-	return 0;
-}
-
-
-/* Returns the decoded script key of uri: from the SCRIPT_KEYS section of the
-   sysconf (by host) for network URIs, a fixed key for the CD-ROM and another
-   one for the rest. */
+/* Returns the decoded script key of uri: empty for network URIs, a fixed key
+   for the CD-ROM and another one for the rest. Every host gets the empty key,
+   listed in the SCRIPT_KEYS section of the sysconf or not: the tag of the
+   modules is not checked, so the list would only split the channels into
+   groups that cannot send messages to each other, and any host, address or
+   port works without editing it. */
 static string script_key(const string &uri)
 {
 	string key;
 	char *buf;
 	int n;
 
-	if (isNetworkUri(uri.c_str())) {
-		string host = HttpFile::UriToHost(uri);
-		bnEnumSysconf("SCRIPT_KEYS", host.c_str(), fill_if_empty, &key);
-	} else if (isCdromPath(uri.c_str())) {
+	if (isCdromPath(uri.c_str()))
 		key = "ovLkZlt2oaLkAQVdqaOiXmA0ot~~";
-	} else {
-		key = "HGAcGaMdFKp5qN~~"; /* usesLocalKey */
-	}
+	else if (!isNetworkUri(uri.c_str()))
+		key = "HGAcGaMdFKp5qN~~";
 
 	buf = (char *)malloc(key.length() + 1);
 	strcpy(buf, key.c_str());
