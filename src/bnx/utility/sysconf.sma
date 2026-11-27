@@ -14,11 +14,14 @@ const SECRET_KEYS = PAD_LEFT | PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1 | PAD_SQUARE;
 /* Held on the second controller on the model name, open the settings of the remote control. */
 const REMOTE_MENU_KEYS = PAD_SELECT | PAD_START | PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1;
 
-/* The rows the menus show at a time (their argument visible), for the length of the scroll bar. */
-const MAIN_MENU_ROWS = 5;
+/*
+ * The rows the menus show at a time (their argument visible), for the length of the scroll bar. The menu of the
+ * groups shows all nine, without its scroll bar.
+ */
+const MAIN_MENU_ROWS = 9;
 const VALUE_MENU_ROWS = 7;
 
-/* The rows the scroll bar of a group or subgroup menu takes as visible: one more than the MAIN_MENU_ROWS shown. */
+/* The rows the scroll bar of a group or subgroup menu takes as visible: one more than the five shown. */
 const GROUP_BAR_ROWS = 6;
 
 /* As in sysconf.inc. */
@@ -338,7 +341,7 @@ get_value_text(group, sub, item, value, text[], maxlen)
     new menu_id[64];
     if (sub == SUBGROUP_NONE)
     {
-        sprintf(menu_id, "sysconf_value_%d_%d", group, item);
+        sprintf(menu_id, "sysconf_value_%d_%d", group, get_value_menu_item(group, item));
     }
     else
     {
@@ -379,11 +382,22 @@ const GROUP_TEXT_INPUT = 5;
 const GROUP_KEYBOARD = 6;
 const GROUP_MOUSE = 7;
 const GROUP_REMOTE = 8;
+/*
+ * The console group of this page shows the serial number and the versions of the boot ROM, the mechacon, the EE and
+ * the IOP too, so its items differ from those of sysconf.inc.
+ */
 const CONSOLE_MODEL = 0;
-const CONSOLE_MAC_ADDRESS = 1;
-const CONSOLE_DVD_PLAYER = 2;
-const CONSOLE_PS1_DRIVER = 3;
-const CONSOLE_AUTO_DIAG = 4;
+const CONSOLE_SERIAL = 1;
+const CONSOLE_MAC_ADDRESS = 2;
+const CONSOLE_DVD_PLAYER = 3;
+const CONSOLE_BOOT_ROM = 4;
+const CONSOLE_MECHACON = 5;
+const CONSOLE_EE = 6;
+const CONSOLE_IOP = 7;
+const CONSOLE_PS1_DRIVER = 8;
+const CONSOLE_AUTO_DIAG = 9;
+/* The menu of the values of CONSOLE_AUTO_DIAG in the page, still sysconf_value_0_4 as in sysconf.inc. */
+const CONSOLE_AUTO_DIAG_VALUES = 4;
 const DVD_PROGRESSIVE = 0;
 const CLOCK_SET = 0;
 const CLOCK_TIME_NOTATION = 1;
@@ -410,9 +424,19 @@ new g_group_images[10][8] = {
     "sysconf_img_5", "sysconf_img_6", "sysconf_img_7", "sysconf_img_8", ""
 };
 
+/* Returns the item whose menu of values in the page (sysconf_value_<group>_<item>) has the values of item. */
+get_value_menu_item(group, item)
+{
+    if (GROUP_CONSOLE == group && CONSOLE_AUTO_DIAG == item)
+    {
+        return CONSOLE_AUTO_DIAG_VALUES;
+    }
+    return item;
+}
+
 /*
- * Gets the text of a value of an item, of its current value if value is negative; the first four items of the
- * console group show the model, the MAC address and the versions instead.
+ * Gets the text of a value of an item, of its current value if value is negative; the items of the console group
+ * before CONSOLE_AUTO_DIAG show the model, the serial number, the MAC address and the versions instead.
  */
 get_setting_text(group, sub, item, value, text[], maxlen)
 {
@@ -432,6 +456,10 @@ get_setting_text(group, sub, item, value, text[], maxlen)
                     {
                         sverGetModelName(text);
                     }
+                    case CONSOLE_SERIAL:
+                    {
+                        sverGetVM(text, SVER_SERIAL);
+                    }
                     case CONSOLE_MAC_ADDRESS:
                     {
                         sverGetMACAddr(text);
@@ -439,6 +467,22 @@ get_setting_text(group, sub, item, value, text[], maxlen)
                     case CONSOLE_DVD_PLAYER:
                     {
                         sverGetDVDVer(text);
+                    }
+                    case CONSOLE_BOOT_ROM:
+                    {
+                        sverGetRB(text);
+                    }
+                    case CONSOLE_MECHACON:
+                    {
+                        sverGetVM(text);
+                    }
+                    case CONSOLE_EE:
+                    {
+                        sverGetVM(text, SVER_EE);
+                    }
+                    case CONSOLE_IOP:
+                    {
+                        sverGetVM(text, SVER_IOP);
                     }
                     case CONSOLE_PS1_DRIVER:
                     {
@@ -978,7 +1022,8 @@ main()
         SetOptionI(title, TAG("SX64"), 2 * 64);
         SetOptionI(title, TAG("SY64"), 2 * 64);
         get_list_title_pos(0, 5, 1, x, y);
-        SetPos(title, screen_w * (x - 0.671875), screen_h * (y - 0.5), 0.0, 0);
+        /* raised to make room for the nine groups */
+        SetPos(title, screen_w * (x - 0.671875), screen_h * (y - 0.65), 0.0, 0);
         SetOptionI(title, TAG("FONT"), FontID(0));
         SetOptionI(title, TAG("ZSRT"), ZSORT_OVERLAY);
         SetOptionI(title, TAG("FSIZ"), 17);
@@ -997,7 +1042,7 @@ main()
         new pos = GetPubVar(menu, "scroll_pos");
         SetPubVar(scroll_bar, "top", float(pos) / group_count);
         SetPubVar(scroll_bar, "length", float(MAIN_MENU_ROWS) / group_count);
-        SendMessage(scroll_bar, TAG("FADE"), 1.0, float(400), 0, 0);
+        SendMessage(scroll_bar, TAG("FADE"), 0.0, float(400), 0, 0); /* hidden: all the groups show */
     }
     wait_ms(400);
     wait_scnf();
@@ -1061,7 +1106,7 @@ main()
                         new pos = GetPubVar(menu, "scroll_pos");
                         SetPubVar(scroll_bar, "top", float(pos) / group_count);
                         SetPubVar(scroll_bar, "length", float(MAIN_MENU_ROWS) / group_count);
-                        SendMessage(scroll_bar, TAG("FADE"), 1.0, float(400), 0, 0);
+                        SendMessage(scroll_bar, TAG("FADE"), 0.0, float(400), 0, 0);
                         wait_ms(400);
                         active = menu;
                         SendMessage(active, TAG("FOCS"), TAG("FRST"), 0, 0, 0);
@@ -1111,7 +1156,7 @@ run_group(group, scroll_bar, focus, window)
     SetOptionP(title, TAG("SCL4"), g_shadow_colors, 4);
     SetOptionI(title, TAG("SX64"), 2 * 64);
     SetOptionI(title, TAG("SY64"), 2 * 64);
-    SetPos(title, -184.0, -78.0, 0.0, 0);
+    SetPos(title, -184.0, GROUP_CONSOLE == group ? -134.0 : -78.0, 0.0, 0); /* the console group has ten rows */
     SetOptionI(title, TAG("FONT"), FontID(0));
     SetOptionI(title, TAG("ZSRT"), ZSORT_OVERLAY);
     SetOptionI(title, TAG("FSIZ"), 17);
@@ -1362,34 +1407,6 @@ run_group(group, scroll_bar, focus, window)
                                     case CLOCK_TIME_ZONE:
                                     {
                                         run_timezone_menu(group, a, scroll_bar, focus, title);
-                                    }
-                                    default:
-                                    {
-                                        run_value_menu(group, a, scroll_bar, focus, title);
-                                    }
-                                }
-                            }
-                            case GROUP_SCREEN:
-                            {
-                                switch (a)
-                                {
-                                    case SCREEN_SIZE:
-                                    {
-                                        sleep;
-                                    }
-                                    default:
-                                    {
-                                        run_value_menu(group, a, scroll_bar, focus, title);
-                                    }
-                                }
-                            }
-                            case GROUP_LANGUAGE:
-                            {
-                                switch (a)
-                                {
-                                    case LANGUAGE_DISPLAY:
-                                    {
-                                        wait_ms(300);
                                     }
                                     default:
                                     {
@@ -2037,7 +2054,7 @@ create_main_menu(parent, focus)
     new i;
     new args[128];
     new labels[11][64];
-    copy_string(args, "interval=28.0;fontsize=15;visible=5;", 128);
+    copy_string(args, "interval=28.0;fontsize=15;visible=9;", 128);
     new node = domFindTag(domRoot(), "menu", "sysconf_menu", 0);
     node = domFirstChild(node, "item");
     i = 0;
@@ -2063,9 +2080,16 @@ create_group_menu(group, parent, focus, &count)
 {
     new menu = CreateNull(parent);
     new i;
-    new args[128];
-    new labels[11][64];
-    copy_string(args, "interval=28.0;fontsize=15;visible=5;separate=20.0;", 128);
+    new args[512]; /* the ten rows of the console group with their long versions */
+    new label[64];
+    if (GROUP_CONSOLE == group)
+    {
+        copy_string(args, "interval=26.0;fontsize=15;visible=10;separate=20.0;", 512);
+    }
+    else
+    {
+        copy_string(args, "interval=28.0;fontsize=15;visible=5;separate=20.0;", 512);
+    }
     new menu_id[64];
     sprintf(menu_id, "sysconf_menu_%d", group);
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
@@ -2073,8 +2097,8 @@ create_group_menu(group, parent, focus, &count)
     i = 0;
     for (; node; node = domNext(node, "item"), i++)
     {
-        domGetData(node, "value", labels[i], 64);
-        if (!strlen(labels[i]))
+        domGetData(node, "value", label, 64);
+        if (!strlen(label))
         {
             count = i;
             break;
@@ -2082,8 +2106,8 @@ create_group_menu(group, parent, focus, &count)
         new setting[64];
         get_setting_text(group, SUBGROUP_NONE, i, -1, setting, 64);
         new row[64];
-        sprintf(row, "title%d=%s;setting%d=%s;", i, labels[i], i, setting);
-        append_string(args, row, 128);
+        sprintf(row, "title%d=%s;setting%d=%s;", i, label, i, setting);
+        append_string(args, row, 512);
         sleep;
     }
     SetPos(menu, 0.0, 44.0, 0.0, 0);
@@ -2094,22 +2118,15 @@ create_group_menu(group, parent, focus, &count)
     SetPubVar(menu, "padhelp", PADHELP_CROSS);
     if (GROUP_CONSOLE == group)
     {
-        SendMessage(menu, TAG("ENBL"), CONSOLE_MODEL, 2, 0, 0);
-        SendMessage(menu, TAG("ENBL"), CONSOLE_MAC_ADDRESS, 2, 0, 0);
-        SendMessage(menu, TAG("ENBL"), CONSOLE_DVD_PLAYER, 2, 0, 0);
-        SendMessage(menu, TAG("ENBL"), CONSOLE_PS1_DRIVER, 2, 0, 0);
+        /* the items before CONSOLE_AUTO_DIAG only show a value */
+        for (i = CONSOLE_MODEL; i < CONSOLE_AUTO_DIAG; i++)
+        {
+            SendMessage(menu, TAG("ENBL"), i, 2, 0, 0);
+        }
         if (scnfGetDVDProg() == 1)
         {
             SendMessage(menu, TAG("ERUP"), CONSOLE_DVD_PLAYER, 1, 0, 0);
         }
-    }
-    if (group == GROUP_SCREEN)
-    {
-        SendMessage(menu, TAG("ENBL"), SCREEN_SIZE, 2, 0, 0);
-    }
-    if (group == GROUP_LANGUAGE)
-    {
-        SendMessage(menu, TAG("ENBL"), LANGUAGE_DISPLAY, 2, 0, 0);
     }
     return menu;
 }
@@ -2119,25 +2136,25 @@ create_value_menu(group, item, parent, focus, &count)
 {
     new menu = CreateNull(parent);
     new i;
-    new args[128];
-    new labels[11][64];
-    copy_string(args, "interval=28.0;fontsize=15;visible=7;", 128);
+    new args[768]; /* up to the 32 values of list, as the 14 languages */
+    new label[64];
+    copy_string(args, "interval=28.0;fontsize=15;visible=7;", 768);
     new menu_id[64];
-    sprintf(menu_id, "sysconf_value_%d_%d", group, item);
+    sprintf(menu_id, "sysconf_value_%d_%d", group, get_value_menu_item(group, item));
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
     node = domFirstChild(node, "item");
     i = 0;
     for (; node; node = domNext(node, "item"), i++)
     {
-        domGetData(node, "value", labels[i], 64);
-        if (!strlen(labels[i]))
+        domGetData(node, "value", label, 64);
+        if (!strlen(label))
         {
             count = i;
             break;
         }
         new button[64];
-        sprintf(button, "btn%d=%s;", i, labels[i]);
-        append_string(args, button, 128);
+        sprintf(button, "btn%d=%s;", i, label);
+        append_string(args, button, 768);
         sleep;
     }
     SetPos(menu, 0.0, 44.0, 0.0, 0);

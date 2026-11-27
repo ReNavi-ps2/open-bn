@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/utility/menu/list.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A list of up to ten labels for the system settings, from the arguments btn<n>: it moves the cursor, scrolls,
+ * A list of up to MAX_ITEMS labels for the system settings, from the arguments btn<n>: it moves the cursor, scrolls,
  * and tells its manager when a button is pressed or the cursor leaves it.
  */
 
@@ -24,9 +24,12 @@ public padhelp; /* the pad help buttons shown on every item */
 public active; /* the list has the cursor */
 public cursor; /* the item under the cursor */
 public Float:meta_alpha; /* alpha of the whole list, set by "FADE" */
-new g_labels[10];
-new g_enabled[10] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
-new Float:g_up_enabled[10]; /* the triangle is shown in the pad help */
+/* The most labels: more than the 14 languages of the system settings. */
+const MAX_ITEMS = 32;
+
+new g_labels[MAX_ITEMS];
+new g_enabled[MAX_ITEMS] = {1, ...};
+new Float:g_up_enabled[MAX_ITEMS]; /* the triangle is shown in the pad help */
 new g_count;
 new g_visible; /* the number of rows shown at a time */
 public scroll_pos; /* the first visible item */
@@ -60,7 +63,7 @@ main()
             g_visible = atoi(value);
         }
     }
-    for (new i; i < 10; i++)
+    for (new i; i < MAX_ITEMS; i++)
     {
         new name[64];
         new value[64];
@@ -113,6 +116,7 @@ main()
             else if (msg == TAG("FADE"))
             {
                 meta_alpha = a;
+                show_cursor_row();
                 update_colors(b, 0.0);
                 if (0.0 == meta_alpha)
                 {
@@ -312,6 +316,7 @@ enter_focus(from)
     {
         printf("got initial focus.\n");
     }
+    show_cursor_row();
     send_label_focus(focus, g_labels[cursor], 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
     update_colors(100.0, 0.0);
     update_pad_help(g_enabled[cursor], g_up_enabled[cursor]);
@@ -339,18 +344,48 @@ update_pad_help(circle, triangle)
     SetSystemParam(SYS_PADHELP, buttons);
 }
 
-/* Scrolls the list by one row if the cursor has left the visible rows. */
+/*
+ * Returns the first visible item that shows the cursor with the least scrolling, from 0 to the last one that leaves
+ * no empty row.
+ */
+get_scroll_pos()
+{
+    new pos = scroll_pos;
+    if (cursor < pos)
+    {
+        pos = cursor;
+    }
+    else if (cursor >= pos + g_visible)
+    {
+        pos = cursor - g_visible + 1;
+    }
+    return clamp(pos, 0, max(0, g_count - g_visible));
+}
+
+/*
+ * Scrolls the list at once to the row of the cursor, which may be anywhere when the list opens on the current value
+ * (Russian is the ninth of the languages, which show seven at a time).
+ */
+show_cursor_row()
+{
+    scroll_pos = get_scroll_pos();
+    for (new i; i < g_count; i++)
+    {
+        if (g_labels[i])
+        {
+            SetPos(g_labels[i], 0.0, g_interval * (i - scroll_pos), 0.0, 0);
+        }
+    }
+}
+
+/* Scrolls the list to the cursor if it has left the visible rows. */
 scroll_to_cursor()
 {
     new scrolled;
-    if (cursor < scroll_pos)
+    new pos = get_scroll_pos();
+    if (pos != scroll_pos)
     {
-        scroll_pos--;
-        scrolled = 1;
-    }
-    else if (cursor >= scroll_pos + g_visible)
-    {
-        scroll_pos++;
+        scroll_pos = pos;
         scrolled = 1;
     }
     if (scrolled)

@@ -109,6 +109,12 @@ new Float:g_fade_time = 300.0;
 new Float:g_screen_w = 640.0;
 new Float:g_screen_h = 480.0;
 new Float:g_center_x = 320.0;
+/*
+ * The width of the bars and their lines: wider than 640 * 4 / 3, so that they reach the edges of the screen when bn
+ * widens the camera for 16:9 (the 2D layer stays 640 wide in the middle); in 4:3 the screen cuts off what is beyond.
+ * g_screen_w still places the pad help on the right.
+ */
+new Float:g_bar_w = 860.0;
 
 is_lr_button(index)
 {
@@ -169,23 +175,23 @@ main()
         new Float:h = bar_h;
         g_bars[0] = CreatePlane(Disp2D(0));
         SetPos(g_bars[0], g_center_x, half_h, 0.0, 0);
-        SetLocalScale(g_bars[0], g_screen_w, h, 1.0);
+        SetLocalScale(g_bars[0], g_bar_w, h, 1.0);
         SetColor(g_bars[0], 0.0, 0.0, 0.0, 0.0);
         SetOptionF(g_bars[0], TAG("ZOFS"), -2.0);
         g_bars[1] = CreatePlane(Disp2D(0));
         SetPos(g_bars[1], g_center_x, g_screen_h - half_h, 0.0, 0);
-        SetLocalScale(g_bars[1], g_screen_w, h, 1.0);
+        SetLocalScale(g_bars[1], g_bar_w, h, 1.0);
         SetColor(g_bars[1], 0.0, 0.0, 0.0, 0.0);
         SetOptionF(g_bars[1], TAG("ZOFS"), -2.0);
         g_bar_lines[0] = CreatePlane(Disp2D(0));
         SetPos(g_bar_lines[0], g_center_x, bar_h - 0.5, 0.0, 0);
-        SetLocalScale(g_bar_lines[0], g_screen_w, 1.0, 1.0);
+        SetLocalScale(g_bar_lines[0], g_bar_w, 1.0, 1.0);
         SetColor(g_bar_lines[0], 1.0, 1.0, 1.0, 0.0);
         SetOptionI(g_bar_lines[0], TAG("ALPH"), BLEND_ADD);
         SetOptionF(g_bar_lines[0], TAG("ZOFS"), -1.0);
         g_bar_lines[1] = CreatePlane(Disp2D(0));
         SetPos(g_bar_lines[1], g_center_x, 0.5 + (g_screen_h - bar_h), 0.0, 0);
-        SetLocalScale(g_bar_lines[1], g_screen_w, 1.0, 1.0);
+        SetLocalScale(g_bar_lines[1], g_bar_w, 1.0, 1.0);
         SetColor(g_bar_lines[1], 1.0, 1.0, 1.0, 0.0);
         SetOptionI(g_bar_lines[1], TAG("ALPH"), BLEND_ADD);
         SetOptionF(g_bar_lines[1], TAG("ZOFS"), -1.0);

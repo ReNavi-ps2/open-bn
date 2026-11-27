@@ -1,6 +1,7 @@
 /*
  * /opt0/bn/script/utility/netconf.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The network settings ("start": edit, backup, restore or test; without it the first setup of the network): a
+ * The network settings ("start": edit, backup, restore, test, reconnect: bring the network up with the saved
+ * settings, or linux: the router setup in X; without it the first setup of the network): a
  * sequence of netconf_page pages that slide left and right, with the arrows of the pages before and after, over
  * the netconf library.
  */
@@ -596,7 +597,7 @@ get_next_page(page)
         }
         case PAGE_SUMMARY:
         {
-            page = netConfGetValue(NETCONF_PPPOE) ? PAGE_END : PAGE_ROUTER;
+            page = PAGE_END; /* the router setup is an item of the menu ("start=linux"), not a step of the setup */
         }
         case PAGE_ROUTER:
         {
@@ -658,7 +659,7 @@ get_prev_page(page)
         }
         case PAGE_END:
         {
-            page = netConfGetValue(NETCONF_PPPOE) ? PAGE_SUMMARY : PAGE_ROUTER;
+            page = PAGE_SUMMARY;
         }
         case PAGE_BACKUP_START:
         {
@@ -1155,6 +1156,16 @@ main()
             {
                 g_mode = MODE_TEST;
             }
+            else if (!strcmp(start, "reconnect"))
+            {
+                g_mode = MODE_CONNECT;
+            }
+            else if (!strcmp(start, "linux"))
+            {
+                /* only the warning before the router setup, then StartX */
+                g_router = 1;
+                g_mode = MODE_DONE;
+            }
             sprintf(args, "resume=netconf_%s", start);
         }
         else
@@ -1188,10 +1199,13 @@ main()
     {
         g_on_first_page = 1;
     }
-    netConfInit();
-    if ((g_status = wait_netconf()) < 0)
+    if (!g_router)
     {
-        g_mode = MODE_ERROR;
+        netConfInit();
+        if ((g_status = wait_netconf()) < 0)
+        {
+            g_mode = MODE_ERROR;
+        }
     }
     while (g_mode >= 0)
     {
