@@ -1,7 +1,8 @@
 /*
  * /opt0/bn/script/top_list.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The menus of the top page, one MENUGROUP element of the page at a time: an icon menu (icons on an arc that the
- * camera flies along) or a label menu (a list of labels with a crystal turning beside each). Pushing an item opens
+ * camera flies along), a cover flow (the icons of an icon menu side by side on one flat arc) or a label menu (a list
+ * of labels with a crystal turning beside each). Pushing an item opens
  * its subgroup, a page or a command; the ISP channels of the top library are added to the group GROUP-ISPCH.
  */
 
@@ -13,8 +14,9 @@
 #include "top.inc"
 
 /* Types of menu (the menutype of the MENUGROUP). */
-const MENU_LABEL = 0;
+const MENU_LABEL = 0; /* also "list" */
 const MENU_ICON = 1;
+const MENU_COVERFLOW = 2; /* an icon menu in order from the left, the icons on one level and one depth, close together */
 
 /* Orders of the icons on the arc (the order of the MENUGROUP). */
 const ORDER_LEFT = 0;
@@ -205,9 +207,18 @@ send_focus(obj, target, z_offset, Float:sharp, Float:extra_w, Float:extra_h, Flo
     SendMessage(obj, TAG("FOC2"), blinking, 0, 0, 0);
 }
 
-/* Returns the radius of the arc of the icons: four times the distance of the 2D display from the camera. */
+new g_menu_type = MENU_ICON;
+
+/*
+ * Returns the radius of the arc of the icons: four times the distance of the 2D display from the camera, 3.5 times in
+ * a cover flow.
+ */
 Float:get_arc_radius(Float:best_dist)
 {
+    if (MENU_COVERFLOW == g_menu_type)
+    {
+        return 3.5 * best_dist;
+    }
     return 4.0 * best_dist;
 }
 
@@ -218,23 +229,41 @@ Float:pseudo_random(seed)
     return float(value);
 }
 
-/* Returns the x of the icon in slot: the sine of 0.25 rad per slot from the middle one, on a scattered radius. */
+/*
+ * Returns the x of the icon in slot: the sine of 0.25 rad per slot from the middle one, on a scattered radius; in a
+ * cover flow 0.145 rad, which shows the next icons on either side, on the radius.
+ */
 Float:get_icon_x(slot, index, count, Float:best_dist)
 {
     new last = count - 1;
+    if (MENU_COVERFLOW == g_menu_type)
+    {
+        return sin(0.145 * float(slot - last / 2)) * get_arc_radius(best_dist);
+    }
     return sin(0.25 * float(slot - last / 2)) * (get_arc_radius(best_dist) + 2.5 * pseudo_random(index + 19824));
 }
 
-/* Returns the y of an icon: a height from -950 to 848, scattered by index. */
+/* Returns the y of an icon: a height from -950 to 848, scattered by index; 0 in a cover flow. */
 Float:get_icon_y(slot, index, count, Float:best_dist)
 {
+    if (MENU_COVERFLOW == g_menu_type)
+    {
+        return 0.0;
+    }
     return 1.8 * pseudo_random(index + 1283) - 950.0 + 0.0 * slot + 0.0 * best_dist + 0.0 * count;
 }
 
-/* Returns the z of the icon in slot: 550 less the cosine of 0.15 rad per slot from the middle one, on a radius. */
+/*
+ * Returns the z of the icon in slot: 550 less the cosine of 0.15 rad per slot from the middle one, on a radius; 550
+ * less the radius in a cover flow, so that no icon comes in front of another.
+ */
 Float:get_icon_z(slot, index, count, Float:best_dist)
 {
     new last = count - 1;
+    if (MENU_COVERFLOW == g_menu_type)
+    {
+        return 550.0 - get_arc_radius(best_dist);
+    }
     return 550.0
             + -1.0 * cos(0.15 * float(slot - last / 2))
                     * (get_arc_radius(best_dist) + 5.0 * pseudo_random(index + 19824));
@@ -392,6 +421,14 @@ get_menu_type(value[], maxlen)
     {
         return MENU_ICON;
     }
+    if (!strcmp(value, "coverflow"))
+    {
+        return MENU_COVERFLOW;
+    }
+    if (!strcmp(value, "list"))
+    {
+        return MENU_LABEL;
+    }
     return -1;
 }
 
@@ -541,7 +578,6 @@ new Float:g_best_dist; /* the best_dist of the camera */
 new g_item_count;
 new Float:g_screen_w;
 new Float:g_screen_h;
-new g_menu_type = MENU_ICON;
 new g_order = ORDER_CENTER;
 new g_media_detect;
 public init_status; /* INIT_* bits, read by top */
@@ -841,6 +877,10 @@ open_menu_group(id[])
     {
         sprintf(order, "left");
         g_order = ORDER_LEFT;
+    }
+    if (MENU_COVERFLOW == g_menu_type)
+    {
+        g_order = ORDER_LEFT; /* the centered orders put the next items alternately at both ends of the row */
     }
     avalSet("ChannelOrder", order);
     g_item_count = 0;
@@ -2598,23 +2638,10 @@ public list_main()
     init_menu();
     load_common_bg("bg", 1000.0);
     update_bgm(ret);
-    if (g_menu_type == MENU_ICON)
+    if (MENU_LABEL != g_menu_type)
     {
-        if (ret == RETURN_FIRST)
-        {
-            show_intro(0);
-            new target[64];
-            new index = get_slot_item(0, g_order);
-            new link_type = get_item_link(index, target, 64);
-            if (link_type > 0)
-            {
-                fly_into_icon(1000.0);
-                link_type = open_link(index, 6, target);
-            }
-            SendMessage(Camera(0), TAG("RSET"), 0, 0, 0, 0);
-            goto restart;
-        }
-        if (ret == RETURN_NEW_MENU)
+        /* the first menu opens as a new one, not with the intro that flies into its first item */
+        if (ret == RETURN_FIRST || ret == RETURN_NEW_MENU)
         {
             enter_icon_menu(0);
         }
@@ -2642,7 +2669,7 @@ public list_main()
     {
         while (list_active)
         {
-            if (g_menu_type == MENU_ICON)
+            if (MENU_LABEL != g_menu_type)
             {
                 result = update_icon_menu();
             }
@@ -2659,7 +2686,7 @@ public list_main()
         sleep;
     }
     leave:
-    if (g_menu_type == MENU_ICON)
+    if (MENU_LABEL != g_menu_type)
     {
         if (result >= ICON_NEXT_MENU)
         {
