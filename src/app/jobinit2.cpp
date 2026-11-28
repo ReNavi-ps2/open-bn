@@ -105,6 +105,10 @@ int exit_flag;
 
 static int s_bootRetry;
 
+/* Result of the appSysconfRead of appStartup: the startup job reads the
+   configuration again only if it failed. */
+static int s_sysconfRead;
+
 /* Pad-to-key binding tables: zero-terminated lists of key codes. */
 /* clang-format off */
 unsigned short gBindKeytableDefault[] = {
@@ -259,7 +263,8 @@ static void appStartup()
 	fwEvStartThread();
 	fwEvRegistHandle(PS2EV_N_VBSTART, 0, 0);
 	fwEvRegistHandle(PS2EV_N_FINISH, 0, 0);
-	appSysconfRead(1);
+	s_sysconfRead = appSysconfRead(1);
+	TextIM::StartKeyboardType();
 	/* The menu is laid out on 640x448 in every mode and -s is ignored. -x or the
 	   Component setting of the console (Y Cb/Pb Cr/Pr) select 480p (DTV, 60 Hz
 	   on a PAL console too), the 640x448 centred in 720x480; otherwise the TV
@@ -311,8 +316,8 @@ static void appStartup()
 	SceneWindow::Init();
 	LoadResource();
 	LoadUiStrings(UI_STRINGS_PATH);
-	TextIM::Init();
-	TextIM::Shutdown();
+	/* Once: Sony's Init, Shutdown, Init only ran loadkeys again and reread
+	   the keymap it loaded, which Init now loads before the keyboard. */
 	TextIM::Init();
 	Error::Init();
 	s_bn = new BN(SysOption.getResWidth(), SysOption.getResHeight());
@@ -328,7 +333,8 @@ static void appStartMediaChecker(thJob *job)
 	thMediaChecker *mc;
 
 	(void)job;
-	appSysconfRead(true);
+	if (s_sysconfRead < 0)
+		s_sysconfRead = appSysconfRead(true);
 	mc = new thMediaChecker;
 	s_mediaCheckerObj = mc;
 	mc->start();

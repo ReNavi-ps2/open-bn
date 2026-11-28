@@ -470,6 +470,8 @@ static void ImTeardown()
 	SetSeVolume(28);
 }
 
+static void FinishKeyboardType();
+
 void TextIM::Init()
 {
 	s_initialised = 0;
@@ -479,8 +481,10 @@ void TextIM::Init()
 	s_skbQwerty = SysOption.getSoftkbQwerty() != 0;
 	int rate = KbdRateFromSetting(SysOption.getKeyboardRepeatSpeed());
 	int delay = KbdDelayFromSetting(SysOption.getKeyboardRepeatWait());
+	/* The keymap first: conkbd_init builds its key table from the keymap of
+	   the kernel (conkbd_mapupdate). */
+	FinishKeyboardType();
 	TextIM_Init0(rate, delay);
-	UpdateKeyboardType();
 	UpdateAtokMode();
 }
 
@@ -996,19 +1000,49 @@ static const char *g_keymaps[] = {
 	"/usr/lib/kbd/keymaps/i386/qwerty/cf.kmap.gz",
 };
 
-/* Not IME code: runs /bin/loadkeys on the keymap chosen in SysOption and
-   waits for the child. */
+/* pid of the loadkeys started by StartKeyboardType, -1 when none. */
+static int s_loadkeysPid = -1;
+
+/* Not IME code: starts /bin/loadkeys on the keymap chosen in SysOption;
+   returns the pid of the child, -1 if fork fails. */
+static int SpawnLoadkeys()
+{
+	int pid = fork();
+
+	if (pid == 0) {
+		execl("/bin/loadkeys", "/bin/loadkeys", "-d", g_keymaps[SysOption.getKeyboardType()], 0);
+		_exit(1);
+	}
+	return pid;
+}
+
+/* Runs loadkeys and waits for the child. */
 void TextIM::UpdateKeyboardType()
 {
 	int status;
-	int pid = fork();
-	if (pid == -1)
+	int pid = SpawnLoadkeys();
+
+	if (pid != -1)
+		waitpid(pid, &status, 0);
+}
+
+void TextIM::StartKeyboardType()
+{
+	s_loadkeysPid = SpawnLoadkeys();
+}
+
+/* Waits for the loadkeys of StartKeyboardType, or runs one if it was not
+   started. */
+static void FinishKeyboardType()
+{
+	int status;
+
+	if (s_loadkeysPid == -1) {
+		TextIM::UpdateKeyboardType();
 		return;
-	if (pid == 0) {
-		execl("/bin/loadkeys", "/bin/loadkeys", "-d", g_keymaps[SysOption.getKeyboardType()], 0);
-		exit(1);
 	}
-	wait(&status);
+	waitpid(s_loadkeysPid, &status, 0);
+	s_loadkeysPid = -1;
 }
 
 void TextIM::UpdateKbdRate(int type, int mode)

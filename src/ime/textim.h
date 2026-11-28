@@ -25,6 +25,9 @@ int LockUsbKB(int lock);
 void SoftKbMove(int x, int y, bool immediate);
 void SoftKbMoveModebar(int x, int y, bool immediate);
 void UpdateKeyboardType();
+/* Starts the loadkeys of UpdateKeyboardType without waiting: Init waits
+   for it. */
+void StartKeyboardType();
 void UpdateKbdRate(int type, int mode);
 void UpdateAtokMode();
 void UpdateAtokKeyBind();
