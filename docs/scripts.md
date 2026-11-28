@@ -24,8 +24,10 @@ A page names the module it loads in a `<SCRIPT>` element, and the extension says
 
 A plain module is refused unless it is a whole AMX program (the AMX signature, file version 6, a
 size in its header equal to the size of the file, and its blocks in order within the memory of the
-program), it is in `/opt0/bn/script/` once `//`, `/../` and symbolic links are resolved (the file
-read is the one checked) (Sony's pages link each other as `file://opt0/...`), and the page
+program), it is in `/opt0/bn/script/` or in `/channels/` (the local copies of the network
+channels, whose modules are decrypted and patched) once `//`, `/../` and symbolic links are
+resolved (the file read is the one checked) (Sony's pages link each other as `file://opt0/...`),
+and the page
 would decrypt its modules with the local key, that is, it comes neither from the network nor from
 a CD-ROM. The limits follow from the private natives (booting, files, system update), which every
 page that does not come from the network gets:
@@ -34,8 +36,9 @@ page that does not come from the network gets:
   refused;
 - a page from a disc or from the network cannot load the scripts of `bn`, as it could not before,
   since they were encrypted with the local key;
-- a plain module in `/opt0/bn/script/` runs without a signature, so whatever can write there can
-  run code with the private natives, as whatever can write `/opt0/bn/bn` already could. The system
+- a plain module in `/opt0/bn/script/` or `/channels/` runs without a signature, so whatever can
+  write there can run code with the private natives, as whatever can write `/opt0/bn/bn` already
+  could (both are written only by root). The system
   update writes there too: what it installs is only as trustworthy as the server it comes from,
   until updates carry a signature that `bn` checks
   ([issue #1](https://github.com/CosmicScale/open-bn/issues/1)).

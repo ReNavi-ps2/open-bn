@@ -1,15 +1,15 @@
 /*
  * The modules of the pages (thXmlLoader, src/script/thxmlloader.cpp): a module
  * a page names as ".amx", or any module whose content is a plain AMX program,
- * is loaded as it is only from /opt0/bn/script/ for a local page (a page from
- * the network may also load a plain module named otherwise); any other module
- * is decrypted as before.
+ * is loaded as it is only from /opt0/bn/script/ or /channels/ for a local page
+ * (a page from the network may also load a plain module named otherwise); any
+ * other module is decrypted as before.
  *
  * The tests need the encrypted module parts/focus.bnx of the Definitive Patch:
  * the loader decrypts it, and the program it gives is the plain module of the
  * other tests. They write their pages in the current directory and their
- * modules in /opt0/bn/script/ under names starting with ".amx_loader_test",
- * removed at the end.
+ * modules in /opt0/bn/script/ and /channels/ (when it exists) under names
+ * starting with ".amx_loader_test", removed at the end.
  */
 
 #include <stdio.h>
@@ -26,6 +26,10 @@
 #define PLAIN_BNX SCRIPT_DIR ".amx_loader_test.bnx"
 #define BAD SCRIPT_DIR ".amx_loader_test_bad.amx"
 #define LINK SCRIPT_DIR ".amx_loader_test_link.amx"
+#define CHANNELS_DIR "/channels/"
+#define CHANNEL_PLAIN CHANNELS_DIR ".amx_loader_test.amx"
+#define CHANNEL_BNX CHANNELS_DIR ".amx_loader_test.bnx"
+#define CHANNEL_LINK CHANNELS_DIR ".amx_loader_test_link.amx"
 #define PAGE "amx_loader_test.xml"
 #define OUTSIDE "amx_loader_test_outside.amx"
 #define OUTSIDE_BNX "amx_loader_test_outside.bnx"
@@ -118,6 +122,9 @@ static void removeFiles()
 	unlink(PAGE);
 	unlink(OUTSIDE);
 	unlink(OUTSIDE_BNX);
+	unlink(CHANNEL_PLAIN);
+	unlink(CHANNEL_BNX);
+	unlink(CHANNEL_LINK);
 }
 
 void setUp(void)
@@ -193,6 +200,29 @@ static void test_plain_program_named_bnx_outside_the_scripts_is_refused(void)
 	writeFile(OUTSIDE_BNX, s_program);
 	TEST_ASSERT_EQUAL_INT(REFUSED, loadPage(OUTSIDE_BNX));
 	TEST_ASSERT_EQUAL_INT(REFUSED, loadPage("amx_loader_test_outside"));
+}
+
+/* The local copies of the network channels, with their modules decrypted. */
+static void test_plain_module_in_the_channels_is_loaded(void)
+{
+	string image;
+
+	needProgram();
+	if (access(CHANNELS_DIR, W_OK) != 0)
+		TEST_IGNORE_MESSAGE(CHANNELS_DIR " is missing");
+	writeFile(CHANNEL_BNX, s_program);
+	TEST_ASSERT_EQUAL_INT(LOADED, loadPage("file:/channels/.amx_loader_test", &image));
+	TEST_ASSERT_TRUE(image == s_program);
+	writeFile(CHANNEL_PLAIN, s_program);
+	TEST_ASSERT_EQUAL_INT(LOADED, loadPage("file://channels/.amx_loader_test.amx"));
+	TEST_ASSERT_TRUE(acceptPlainAmx("file:/channels/x/main.xml", CHANNEL_BNX, s_program.data(), s_program.size()));
+	TEST_ASSERT_FALSE(acceptPlainAmx("file:/mnt/cdrom/main.xml", CHANNEL_BNX, s_program.data(), s_program.size()));
+	writeFile(OUTSIDE, s_program);
+	TEST_ASSERT_EQUAL_INT(0, symlink((cwd() + "/" OUTSIDE).c_str(), CHANNEL_LINK));
+	TEST_ASSERT_EQUAL_INT(REFUSED, loadPage("file:" CHANNEL_LINK));
+	unlink(CHANNEL_PLAIN);
+	unlink(CHANNEL_BNX);
+	unlink(CHANNEL_LINK);
 }
 
 static void test_encrypted_module_named_amx_is_refused(void)
@@ -280,6 +310,7 @@ extern "C" int __wrap_main(int, char **)
 	RUN_TEST(test_link_out_of_the_scripts_is_refused);
 	RUN_TEST(test_plain_program_named_bnx_is_loaded);
 	RUN_TEST(test_plain_program_named_bnx_outside_the_scripts_is_refused);
+	RUN_TEST(test_plain_module_in_the_channels_is_loaded);
 	RUN_TEST(test_encrypted_module_named_amx_is_refused);
 	RUN_TEST(test_missing_plain_module);
 	RUN_TEST(test_page_origin);

@@ -360,8 +360,10 @@ fail:
 	return 0;
 }
 
-/* Where the scripts of bn are installed. */
-#define LOCAL_SCRIPT_DIR "/opt0/bn/script/"
+/* Where a plain module may be loaded from by a local page: the scripts of bn
+   and the local copies of the network channels (ReNavi keeps them in
+   /channels, with the modules decrypted and patched). */
+static const char *const s_plainModuleDirs[] = { "/opt0/bn/script", "/channels" };
 
 /* The pages whose modules are encrypted with the local key: neither from the
    network nor from a CD-ROM (script_key). */
@@ -379,7 +381,7 @@ static bool usesLocalKey(const string &uri)
  * ones they replace, and the channel modules patched after decryption.
  * Since every page that does not come from the network gets the private
  * natives, a plain module is accepted from such a page only from
- * LOCAL_SCRIPT_DIR, once "//", "/../" and symbolic links are resolved
+ * s_plainModuleDirs, once "//", "/../" and symbolic links are resolved
  * ("file://opt0/..." links are common), and only for a page that would decrypt
  * its modules with the local key: a page from a disc can no more run them than
  * before. A page from the network runs its modules with the public natives
@@ -402,7 +404,17 @@ static int plainAmxPath(const string &pageUri, const string &path, char *real)
 		return 0;
 	if (realpath(path.c_str(), real) == 0)
 		return errno == ENOENT ? -1 : 0;
-	return strncmp(real, LOCAL_SCRIPT_DIR, sizeof(LOCAL_SCRIPT_DIR) - 1) == 0;
+	for (unsigned int i = 0; i < sizeof(s_plainModuleDirs) / sizeof(*s_plainModuleDirs); i++) {
+		char dir[PATH_MAX + 1];
+		size_t n;
+
+		if (realpath(s_plainModuleDirs[i], dir) == 0)
+			continue;
+		n = strlen(dir);
+		if (n > 1 && strncmp(real, dir, n) == 0 && real[n] == '/')
+			return 1;
+	}
+	return 0;
 }
 
 /* Bytes of the header of file versions 5 and 6 (no name table). */
