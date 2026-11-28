@@ -556,8 +556,8 @@ static cell AMX_NATIVE_CALL n_CreateCloud(AMX *amx, cell *params)
 		return 0;
 	}
 	c = new Cloud(parent, 100, 50);
-	c->SetOption(TAG_CLUD, &CloudInfo, 0);
-	c->SetOption(TAG_DCLD, &CloudInfo, 0);
+	c->SetOption(TAG_CLUD, GetCloudInfo(), 0);
+	c->SetOption(TAG_DCLD, GetCloudInfo(), 0);
 	raym = 3;
 	c->SetOption(TAG_RAYM, raym, 1);
 	c->SetColor(0.2f, 0.6f, 1.0f, 0.5f);

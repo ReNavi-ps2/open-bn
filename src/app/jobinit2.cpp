@@ -374,10 +374,13 @@ void jobInit2(thJob *job)
 }
 
 /* User interface boot: loads fg.xml, runs the startup job with a reduced
-   frame loop until it ends, creates /opt0/bn/sysconf/ if missing and loads
+   frame loop until it ends (loading the resources the first frame did not
+   need, one per frame), creates /opt0/bn/sysconf/ if missing and loads
    init_setup.xml. */
 static void appBootUi()
 {
+	int frames = 0;
+
 	thXmlLoader *fg = new thXmlLoader(string("file:/opt0/bn/script/system/fg.xml"), "", "", SceneWindow::MODE_FG, 0,
 	    0, 0, Buffer());
 	fg->start();
@@ -397,7 +400,10 @@ static void appBootUi()
 		SceneWindow::DrawAll();
 		appGraphRun();
 		appFontRun();
+		if (frames++ != 0)
+			LoadResourceStep();
 	}
+	LoadResourceRest();
 
 	struct stat st;
 	if (BBlstatCPP("/opt0/bn/sysconf/", &st) < 0)
