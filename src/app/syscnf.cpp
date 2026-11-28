@@ -16,6 +16,7 @@
 #include "lib/resuid.h"
 #include <sys/ioctl.h>
 #include "audio/scesd.h"
+#include "natives/sndextension.h"
 #include "fw/fw_gsdev.h"
 #include "fs/bbfile.h"
 #include <sys/stat.h>
@@ -363,10 +364,7 @@ static int cnfReadSysconfDevice(int, void **)
 	g_raw.spdif = g_scnf[15] & 1;
 	g_raw.aspect = (g_scnf[15] >> 1) & 3;
 	g_raw.video = (g_scnf[15] >> 3) & 1;
-	if (g_raw.spdif != 0)
-		sceSdRemote(1, 5504, 2);
-	else
-		sceSdRemote(1, 5504, 0);
+	SndExtension_SetSpdif(g_raw.spdif != 0 ? 2 : 0);
 	if ((g_scnf[15] >> 5) != 0)
 		g_raw.language = g_scnf[16] & 0x1f;
 	else
@@ -413,10 +411,7 @@ static int cnfCollect(int, void **)
 	int lang0;
 	int init = 1;
 
-	if (rawSpdif() != 0)
-		sceSdRemote(1, 5504, 2);
-	else
-		sceSdRemote(1, 5504, 0);
+	SndExtension_SetSpdif(rawSpdif() != 0 ? 2 : 0);
 
 	ver = g_scnf[16] >> 5;
 	if (ver == 0)

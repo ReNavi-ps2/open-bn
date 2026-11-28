@@ -241,7 +241,8 @@ static int appTvMode()
 /* Starts the subsystems before the frame loop: pid file, sound, file
    system, sysconf, the graphics chain, pads and remote control, tables,
    parser, modules, scripts, windows, resources, TextIM, errors, BN,
-   NaviMenu, MsgBox and the HttpFile cache. */
+   NaviMenu, MsgBox and the HttpFile cache. The sound driver (the banks go
+   to the SPU) and loadkeys run in the background meanwhile. */
 static void appStartup()
 {
 	FILE *fp;
@@ -252,7 +253,7 @@ static void appStartup()
 		fprintf(fp, "%d", getpid());
 		fclose(fp);
 	}
-	SndExtension_Init();
+	SndExtension_StartInit();
 	BBFileAccessInitCPP();
 	if (SysOption.getNewConsoleMode())
 		fwVcInitEnable(1);
@@ -324,6 +325,7 @@ static void appStartup()
 	NaviMenu::Init();
 	MsgBox::Init();
 	HttpFile::Init(string("/opt0/bn/cache"));
+	SndExtension_WaitInit();
 }
 
 /* Startup job callback: starts the media checker thread, then checks the
