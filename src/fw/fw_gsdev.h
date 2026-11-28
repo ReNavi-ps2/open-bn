@@ -31,6 +31,9 @@ int fwGsFlipCrtBlendBuf(int disp, int spare, int draw);
 int fwGsFlipRegDBuf(int unused, int notReady);
 int fwGsFlipRegDBuf_cb(void);
 int fwPkSyncV(void);
+/* Vertical blanks that found no frame to kick: frames lost (statistics of
+   BN_PERFTRACE). */
+extern unsigned int g_fwGsIdleVblanks;
 int fwVcInitEnable(int enable);
 int fwGsStartDisplay(int disp, int draw, int flag);
 int fwGsInitDevice(int mode, int inter, int scrmode, int ffmode);

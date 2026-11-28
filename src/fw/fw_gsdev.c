@@ -47,6 +47,7 @@ static pthread_mutex_t g_fwGsUMutex = PTHREAD_MUTEX_INITIALIZER;
 static int g_fwGsStoreImageBuf = -1;
 static int g_fwGsNotReadyFrames = 0;
 static int g_fwGsPackerReady = 0;
+unsigned int g_fwGsIdleVblanks;
 
 /* Private copies of pieces of libps2dev (gs_open.c, gs_gparam.c, gs_reset.c);
  * they use the exported ps2_gs_get_gparam(). */
@@ -240,8 +241,10 @@ int fwGsFlipRegDBuf_cb(void)
 
 	if (ready != 0)
 		g_fwGsNotReadyFrames = 0;
-	else
+	else {
 		g_fwGsNotReadyFrames = g_fwGsNotReadyFrames + 1;
+		g_fwGsIdleVblanks++;
+	}
 
 	result = fwGsFlipRegDBuf(count, g_fwGsNotReadyFrames);
 
@@ -251,12 +254,28 @@ int fwGsFlipRegDBuf_cb(void)
 	return fwPkKickChainBuf((void *)g_fwGsPackerReady, result);
 }
 
+/* Closes the chain of the frame, then waits for the vertical blank whose
+ * callback (fwGsFlipRegDBuf_cb) flips the display and kicks it; the caller
+ * waited for the DMA of the chain before (fwPkWaitDma), so the buffer half it
+ * writes next is free. A frame that ran past a vertical blank (its callback
+ * found the chain not ready, flipped and kicked nothing) does not wait for the
+ * next one: the next frame is built meanwhile, and fwPkWaitDma waits for the
+ * kick of this one; from then on the frames are built one vertical blank
+ * ahead and wait in fwPkWaitDma instead. Sony's code waited in any case, which made a frame of
+ * 17 ms take two (BN_VSYNC_STRICT or /opt1/debug_vsync_strict keeps that). */
 int fwPkSyncV(void)
 {
-	int result, draw;
+	static int strict = -1;
+	int result, draw, missed;
+
+	if (strict < 0)
+		strict = getenv("BN_VSYNC_STRICT") != 0 || access("/opt1/debug_vsync_strict", F_OK) == 0;
 	fwPkFlipChainBuf();
 	tmSync();
-	result = fwEvSyncWait(PS2EV_N_VBSTART, 0);
+	if (strict)
+		result = fwEvSyncWait(PS2EV_N_VBSTART, 0);
+	else
+		result = fwEvSyncWaitPending(PS2EV_N_VBSTART, &missed);
 	draw = fwGsGetKickBaseDrawBuf();
 	fwGsClearDrawBuf(draw);
 	return result;

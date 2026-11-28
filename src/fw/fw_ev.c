@@ -87,7 +87,7 @@ static FwEvEntry *fwEv_getTableBase(int which)
 
 /* Disables all events, then clears the 4 entries of each of the 11 tables
  * (event = -1) and inits their condition variable and mutex. Returns 0. */
-static int fwEv_initAllTables(void)
+int fwEvInitTables(void)
 {
 	int i, j;
 
@@ -432,6 +432,39 @@ int fwEvSyncWait(int handle, int val)
 	return result;
 }
 
+/* Waits for the event on the current thread entry unless it has come since
+ * the last wait (the count already reaches the target), as a frame that ran
+ * past a vertical blank need not wait for the next one. Returns the count, then
+ * resets it; *missed gets the count found before waiting (0 when it waited). */
+int fwEvSyncWaitPending(int handle, int *missed)
+{
+	pthread_t self;
+	FwEvEntry *tab;
+	int result;
+	int i;
+
+	self = pthread_self();
+	tab = fwEv_getTableBase(handle);
+
+	*missed = 0;
+	result = 0;
+	for (i = 0; i < 4; i++) {
+		if (tab[i].inUse != 0 && pthread_equal(tab[i].thread, self)) {
+			pthread_mutex_lock(&tab[i].mutex);
+			if (tab[i].count >= tab[i].targetCount)
+				*missed = tab[i].count;
+			while (tab[i].count < tab[i].targetCount)
+				pthread_cond_wait(&tab[i].cond, &tab[i].mutex);
+			result = tab[i].count;
+			tab[i].count = 0;
+			pthread_mutex_unlock(&tab[i].mutex);
+			break;
+		}
+	}
+
+	return result;
+}
+
 /* Blocks the event signal (SIGUSR2) before starting the sync thread. */
 static int fwEv_blockEventSignal(void)
 {
@@ -491,11 +524,16 @@ int fwEvFinishThread(void)
  * Event 0 (VBSTART) first runs the PreDmaKick callbacks and uses trylock. */
 static void fwEv_dispatch(int which)
 {
-	int count;
+	fwEvDispatchCount(which, ioctl(g_fd_event, PS2IOC_EVENTCOUNT, which));
+}
+
+/* fwEv_dispatch for `count` events read from the driver (the tests call it
+ * directly). */
+void fwEvDispatchCount(int which, int count)
+{
 	FwEvEntry *tab;
 	int i;
 
-	count = ioctl(g_fd_event, PS2IOC_EVENTCOUNT, which);
 	tab = fwEv_getTableBase(which);
 	if (count == 0)
 		return;
@@ -662,7 +700,7 @@ static void *fwEv_threadMain(void *arg)
 
 	sigemptyset(&set);
 	sigaddset(&set, SIGUSR2);
-	fwEv_initAllTables();
+	fwEvInitTables();
 
 	pthread_cleanup_push((void (*)(void *))fwEv_closeEventFd, 0);
 	if (fwEv_openEventFd() < 0)

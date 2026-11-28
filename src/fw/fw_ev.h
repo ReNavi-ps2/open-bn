@@ -20,6 +20,9 @@ int fwEvClearCounter(int code);
 int fwEvClearCounterAll(int which);
 int fwEvSetSyncCount(int handle, int val);
 int fwEvSyncWait(int handle, int val);
+int fwEvSyncWaitPending(int handle, int *missed);
+int fwEvInitTables(void);
+void fwEvDispatchCount(int which, int count);
 int fwEvStartThread(void);
 int fwEvFinishThread(void);
 

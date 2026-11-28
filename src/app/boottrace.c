@@ -11,6 +11,7 @@
 
 #include "boottrace.h"
 #include "gfx/tm.h"
+#include "fw/fw_gsdev.h"
 
 #define BOOTTRACE_FLAG_FILE "/opt1/debug_boottrace"
 #define PERFTRACE_FLAG_FILE "/opt1/debug_perftrace"
@@ -23,6 +24,7 @@ static long s_statMs; /* start of the second being counted */
 static int s_statFrames;
 static int s_statFontGen, s_statTexGen;
 static unsigned int s_statUpload;
+static unsigned int s_statIdle;
 static struct timeval s_t0;
 static double s_uptime0; /* /proc/uptime at s_t0 */
 static int s_framePending;
@@ -95,11 +97,12 @@ void bootTraceSetTexManagers(int fontMgr, int texMgr)
 		s_statFontGen = tmGetFlushCount(fontMgr);
 		s_statTexGen = tmGetFlushCount(texMgr);
 		s_statUpload = g_tmUploadBlocks;
+		s_statIdle = g_fwGsIdleVblanks;
 		s_statMs = bootTraceMs();
 	}
 }
 
-/* Once a second: frames drawn, wraps of the VRAM rings of the glyphs and of
+/* Once a second: frames drawn, vertical blanks with no frame to show, wraps of the VRAM rings of the glyphs and of
    the shared textures (generations of tmGetFlushCount) and KB sent to VRAM. */
 static void perfFrameStats(void)
 {
@@ -116,13 +119,15 @@ static void perfFrameStats(void)
 		return;
 	fontGen = tmGetFlushCount(s_fontMgr);
 	texGen = tmGetFlushCount(s_texMgr);
-	fprintf(stderr, "bn-perf %6ld frames %d in %ld ms, wraps font %d tex %d, upload %u KB\n", ms, s_statFrames,
-	    ms - s_statMs, fontGen - s_statFontGen, texGen - s_statTexGen, (g_tmUploadBlocks - s_statUpload) / 4);
+	fprintf(stderr, "bn-perf %6ld frames %d in %ld ms, idle vblanks %u, wraps font %d tex %d, upload %u KB\n", ms,
+	    s_statFrames, ms - s_statMs, g_fwGsIdleVblanks - s_statIdle, fontGen - s_statFontGen, texGen - s_statTexGen,
+	    (g_tmUploadBlocks - s_statUpload) / 4);
 	s_statFrames = 0;
 	s_statMs = ms;
 	s_statFontGen = fontGen;
 	s_statTexGen = texGen;
 	s_statUpload = g_tmUploadBlocks;
+	s_statIdle = g_fwGsIdleVblanks;
 	/* touch /tmp/bn_tmdump: the textures sent during the next frame */
 	if (unlink("/tmp/bn_tmdump") == 0) {
 		fprintf(stderr, "bn-perf upload start of frame\n");
