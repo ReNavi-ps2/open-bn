@@ -15,6 +15,7 @@
 #include "localfileio.h"
 #include "app/database.h"
 #include <sys/stat.h>
+#include <sys/uio.h>
 #include "fs/bbfile.h"
 
 /* live instances, returned by InstanceCount */
@@ -295,6 +296,30 @@ void thImageDecoder::decode()
 	}
 }
 
+/* Writes the buffers of iov whole. Returns 0, or -1 on error. */
+static int writeAll(int fd, struct iovec *iov, int n)
+{
+	while (n > 0) {
+		int r = writev(fd, iov, n);
+
+		if (r <= 0)
+			return -1;
+		while (n > 0 && (unsigned int)r >= iov->iov_len) {
+			r -= iov->iov_len;
+			iov++;
+			n--;
+		}
+		if (n > 0) {
+			iov->iov_base = (char *)iov->iov_base + r;
+			iov->iov_len -= r;
+		}
+	}
+	return 0;
+}
+
+/* pixel bytes per write of a cache file */
+#define CACHE_WRITE_SLICE (128 * 1024)
+
 /* Writes the decoded image to a new temporary cache file ("CACHE", width,
  * height, the two callback extras, decode mode, then the pixels) and
  * registers it with RegistCache(file size). Files under linux:/mnt/ are
@@ -304,10 +329,14 @@ void thImageDecoder::cachewrite()
 	char magic[5] = { 'C', 'A', 'C', 'H', 'E' };
 	char tmpl[26] = "/opt0/cache/imcacheXXXXXX";
 	char *p = (char *)m_imageBuffer;
+	unsigned char header[25];
+	struct iovec iov[3];
 	BBUrl bbUrl;
 	string path;
 	int total;
+	int size;
 	int fd;
+	int n;
 
 	bbUrl.setUrlString(m_fileName);
 	path = bbUrl.getPathString();
@@ -323,82 +352,50 @@ void thImageDecoder::cachewrite()
 	if (m_cacheName.length() == 0)  /* NOTE: bug: leaks fd and the temporary file */
 		return;
 
-	if (write(fd, magic, 5) <= 0) {
-		close(fd);
-		remove(tmpl);
-		return;
-	}
-	if (write(fd, &m_width, 4) <= 0) {
-		close(fd);
-		remove(tmpl);
-		return;
-	}
-	if (write(fd, &m_height, 4) <= 0) {
-		close(fd);
-		remove(tmpl);
-		return;
-	}
-	if (write(fd, &m_srcWidth, 4) <= 0) {
-		close(fd);
-		remove(tmpl);
-		return;
-	}
-	if (write(fd, &m_srcHeight, 4) <= 0) {
-		close(fd);
-		remove(tmpl);
-		return;
-	}
-	if (write(fd, &m_decodeImageMode, 4) <= 0) {
-		close(fd);
-		remove(tmpl);
-		return;
-	}
-
-	total = 25;
+	memcpy(header, magic, 5);
+	memcpy(header + 5, &m_width, 4);
+	memcpy(header + 9, &m_height, 4);
+	memcpy(header + 13, &m_srcWidth, 4);
+	memcpy(header + 17, &m_srcHeight, 4);
+	memcpy(header + 21, &m_decodeImageMode, 4);
+	iov[0].iov_base = header;
+	iov[0].iov_len = 25;
+	n = 1;
 	switch (m_decodeImageMode) {
 	case 1:
-		total = m_height * m_width * 3 + 25;
-		for (int y = 0; y < m_height; y++) {
-			if (write(fd, p, m_width * 3) <= 0) {
-				close(fd);
-				remove(tmpl);
-				return;
-			}
-			sleep(0);
-			p += m_width * 3;
-		}
+		size = m_height * m_width * 3;
 		break;
 	case 0:
-		total = m_height * m_width * 4 + 25;
-		for (int y = 0; y < m_height; y++) {
-			if (write(fd, p, m_width * 4) <= 0) {
-				close(fd);
-				remove(tmpl);
-				return;
-			}
-			sleep(0);
-			p += m_width * 4;
-		}
+		size = m_height * m_width * 4;
 		break;
 	case 19:
-		total = m_height * m_width + 1049;
-		if (write(fd, m_clutBuffer, 1024) <= 0) {
+		size = m_height * m_width;
+		iov[1].iov_base = m_clutBuffer;
+		iov[1].iov_len = 1024;
+		n = 2;
+		break;
+	default:
+		size = 0;
+		break;
+	}
+	total = 25 + (n == 2 ? 1024 : 0) + size;
+
+	/* the pixels go in slices, yielding between them */
+	do {
+		int len = size < CACHE_WRITE_SLICE ? size : CACHE_WRITE_SLICE;
+
+		iov[n].iov_base = p;
+		iov[n].iov_len = len;
+		if (writeAll(fd, iov, n + 1) < 0) {
 			close(fd);
 			remove(tmpl);
 			return;
 		}
 		sleep(0);
-		for (int y = 0; y < m_height; y++) {
-			if (write(fd, p, m_width) <= 0) {
-				close(fd);
-				remove(tmpl);
-				return;
-			}
-			sleep(0);
-			p += m_width;
-		}
-		break;
-	}
+		p += len;
+		size -= len;
+		n = 0;
+	} while (size > 0);
 
 	close(fd);
 	RegistCache(total);

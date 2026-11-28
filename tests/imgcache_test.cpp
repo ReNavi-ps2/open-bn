@@ -1,14 +1,16 @@
 /*
  * The index of the image cache (Database, src/app/database.cpp) on files in
- * the current directory.
+ * the current directory, and the cache files thImageDecoder::cachewrite writes.
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <pthread.h>
 #include "unity.h"
 #include "app/database.h"
+#include "image/thimagedecoder.h"
 #include "support/testutil.h"
 
 #define IDX "imgcache_test.idx"
@@ -294,6 +296,70 @@ static void test_threads(void)
 	}
 }
 
+/* Writes a cache file of an image of the given mode and size, and checks its
+   bytes: "CACHE", width, height, source width and height, mode (little
+   endian), the CLUT for mode 19, then the pixels. */
+static void checkCacheFile(int mode, int width, int height, int bpp)
+{
+	thImageDecoder dec(0, 0);
+	int size = width * height * bpp;
+	unsigned char *pixels = (unsigned char *)malloc(size);
+	unsigned char *clut = mode == 19 ? (unsigned char *)malloc(1024) : 0;
+	int head[5] = { width, height, width * 2 + 1, height * 2 + 1, mode };
+	string expect("CACHE");
+	int i;
+
+	TEST_ASSERT_EQUAL_INT(0, access("/opt0/cache", W_OK));
+	for (i = 0; i < size; i++)
+		pixels[i] = (unsigned char)(i * 7 + i / 251);
+	expect.append((const char *)head, sizeof(head));
+	if (clut) {
+		for (i = 0; i < 1024; i++)
+			clut[i] = (unsigned char)(255 - i);
+		expect.append((const char *)clut, 1024);
+	}
+	expect.append((const char *)pixels, size);
+
+	/* a file that does not exist: RegistCache leaves the index alone */
+	dec.setFileName("/bntmp/test/imgcache_test_missing.png");
+	dec.m_width = width;
+	dec.m_height = height;
+	dec.m_srcWidth = head[2];
+	dec.m_srcHeight = head[3];
+	dec.m_decodeImageMode = (thImageDecoder::ImageMode)mode;
+	dec.m_imageBuffer = pixels;
+	dec.m_clutBuffer = clut;
+	dec.cachewrite();
+
+	TEST_ASSERT_EQUAL_INT(0, strncmp(dec.m_cacheName.c_str(), "/opt0/cache/imcache", 19));
+	string got = readFile(dec.m_cacheName.c_str());
+	unlink(dec.m_cacheName.c_str());
+	TEST_ASSERT_EQUAL_INT(expect.length(), got.length());
+	TEST_ASSERT_TRUE(got == expect);
+}
+
+static void test_cache_file_rgb(void)
+{
+	checkCacheFile(1, 37, 23, 3);
+}
+
+static void test_cache_file_rgba(void)
+{
+	checkCacheFile(0, 16, 9, 4);
+}
+
+static void test_cache_file_indexed(void)
+{
+	checkCacheFile(19, 31, 7, 1);
+}
+
+/* Pixels past one write slice (128 KB). */
+static void test_cache_file_large(void)
+{
+	checkCacheFile(0, 640, 448, 4);
+	checkCacheFile(1, 256, 256, 3);
+}
+
 extern "C" int __wrap_main(int, char **)
 {
 	startTests();
@@ -310,5 +376,9 @@ extern "C" int __wrap_main(int, char **)
 	RUN_TEST(test_crlf);
 	RUN_TEST(test_appends_then_rewrite);
 	RUN_TEST(test_threads);
+	RUN_TEST(test_cache_file_rgb);
+	RUN_TEST(test_cache_file_rgba);
+	RUN_TEST(test_cache_file_indexed);
+	RUN_TEST(test_cache_file_large);
 	return UNITY_END();
 }
