@@ -18,6 +18,11 @@ static void *heap_cur2 = 0;  /* unused, but part of the layout */
 static unsigned heap_size2 = 0;
 static int used2 = 0;
 static int peak2 = 0;
+static unsigned total2; /* size of the arena */
+static int fails2; /* allocations refused */
+static void *(*growFn2)(unsigned size); /* more arena when the first is full */
+static unsigned growChunk2;
+static int grows2;
 static Header2 base2;
 static pthread_mutex_t mutex2;
 
@@ -30,6 +35,7 @@ void myMalloc2_InitHeap(void *heap, unsigned size)
 	heap_base2 = heap;
 	heap_cur2 = heap;
 	heap_size2 = size;
+	total2 = size;
 	pthread_mutex_init(&mutex2, 0);
 }
 
@@ -50,6 +56,7 @@ void *myMalloc2_Malloc(unsigned size)
 	pthread_mutex_unlock(&mutex2);
 	return (char *)p + 128;
 fail:
+	fails2++;
 	pthread_mutex_unlock(&mutex2);
 	return 0;
 }
@@ -133,19 +140,53 @@ void myMalloc2_Free_(void *ap)
 	freep2 = p;
 }
 
-/* K&R morecore: hands the whole arena to the free list once; nu is ignored and
- * every later call fails. */
+/* K&R morecore: the arena of myMalloc2_InitHeap first, then (myMalloc2_SetGrow)
+ * one more region of at least the chunk for each time the free list has no
+ * room for nu units. The regions are never adjacent (each is followed by its
+ * DMemInfo), so a block never spans two of them. */
 static Header2 *myMalloc2_Grow(unsigned nu)
 {
 	Header2 *p;
-	unsigned units;
+	unsigned units, size;
 
-	if (heap_size2 == 0 || (p = (Header2 *)heap_base2) == 0)
+	if (heap_size2 != 0 && (p = (Header2 *)heap_base2) != 0) {
+		units = heap_size2 >> 7;
+		p->size = units;
+		myMalloc2_Free_(p + 1);
+		heap_size2 = 0;
+		heap_base2 = 0;
+		return freep2;
+	}
+	if (growFn2 == 0)
 		return 0;
-	units = heap_size2 >> 7;
-	p->size = units;
+	size = ((nu + 1) * sizeof(Header2) + 0xfff) & ~0xfff;
+	if (size < growChunk2)
+		size = growChunk2;
+	p = (Header2 *)growFn2(size);
+	if (p == 0)
+		return 0;
+	p->size = size >> 7;
 	myMalloc2_Free_(p + 1);
-	heap_size2 = 0;
-	heap_base2 = 0;
+	total2 += size;
+	grows2++;
 	return freep2;
+}
+
+/* Where to take more arena when the first one is full: fn(size) returns
+   memory for DMA (DMemAlloc), at least chunk bytes at a time. */
+void myMalloc2_SetGrow(void *(*fn)(unsigned size), unsigned chunk)
+{
+	growFn2 = fn;
+	growChunk2 = chunk;
+}
+
+/* Size of the arenas, bytes in use and the peak, allocations refused,
+   regions added (BN_PERFTRACE). */
+void myMalloc2_Stats(unsigned *total, int *used, int *peak, int *fails, int *grows)
+{
+	*grows = grows2;
+	*total = total2;
+	*used = used2;
+	*peak = peak2;
+	*fails = fails2;
 }

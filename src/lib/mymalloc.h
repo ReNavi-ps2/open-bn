@@ -16,6 +16,8 @@ void *_stdMalloc(unsigned size);
 void _stdFree(void *ptr);
 void *myMalloc_Malloc_(unsigned nbytes);
 void myMalloc_Free_(void *ap);
+void myMalloc_Stats(unsigned *total, int *used, int *peak, int *fails, int *grows);
+void myMalloc_SetGrow(void *(*fn)(unsigned size), unsigned chunk);
 
 #ifdef __cplusplus
 }

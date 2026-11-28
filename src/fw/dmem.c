@@ -28,6 +28,8 @@ static int g_dmem_page_size;
 static int g_dmem_page_mask;
 static int g_dmem_page_shift;
 
+static struct DMemInfo *dmemFindLocked(int addr);
+
 /* The page shift is computed as the popcount of the page mask. */
 int DMemInit(void)
 {
@@ -80,13 +82,15 @@ void *DMemAlloc(unsigned int size)
 	int i;
 	int n;
 
-	if (g_dmem_region_count >= 256)
-		return 0;
 	pthread_mutex_lock(&g_dmem_mutex);
+	if (g_dmem_region_count >= 256) {
+		pthread_mutex_unlock(&g_dmem_mutex);
+		return 0;
+	}
 	fd = open("/dev/ps2mem", O_RDWR);
 	if (fd < 0) {
 		printf("Error A\n", fd);
-		/* NOTE: bug: returns with g_dmem_mutex still locked. */
+		pthread_mutex_unlock(&g_dmem_mutex);
 		return 0;
 	}
 	printf("ps2mem fd %d\n", fd);
@@ -97,6 +101,13 @@ void *DMemAlloc(unsigned int size)
 	i = 0;
 	printf("real_size 0x%08x byte\n", real_size);
 	mem = mmap(0, real_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+	if (mem == MAP_FAILED) {
+		/* no free pages for the kernel buffer: the caller gets 0 */
+		printf("DMemAlloc: mmap of 0x%x bytes failed\n", real_size);
+		close(fd);
+		pthread_mutex_unlock(&g_dmem_mutex);
+		return 0;
+	}
 	memset(mem, 0, real_size);
 	printf("MMAP: 0x%8.8x\n", mem);
 	t = (unsigned int)mem - 1;
@@ -145,7 +156,7 @@ int DMemFree(void *addr)
 	int idx;
 
 	pthread_mutex_lock(&g_dmem_mutex);
-	info = DMemFindHitArea((int)addr);
+	info = dmemFindLocked((int)addr);
 	if (info == 0) {
 		ret = -1;
 	} else {
@@ -220,7 +231,7 @@ int DMemCheckContinuous(struct DMemInfo *info, struct DMemContRange *out, unsign
 
 /* Binary search of the region covering `addr`, with a one-entry cache of the
  * last hit. */
-struct DMemInfo *DMemFindHitArea(int addr)
+static struct DMemInfo *dmemFindLocked(int addr)
 {
 	struct DMemRegionEntry *cached = &g_dmem_regions[g_dmem_last_hit_index];
 	struct DMemInfo *result = 0;
@@ -247,5 +258,17 @@ struct DMemInfo *DMemFindHitArea(int addr)
 		}
 	}
 out:
+	return result;
+}
+
+/* Under the mutex: the arenas of mymalloc grow by DMemAlloc from the loader
+   threads while the frame looks up the regions of its DMA references. */
+struct DMemInfo *DMemFindHitArea(int addr)
+{
+	struct DMemInfo *result;
+
+	pthread_mutex_lock(&g_dmem_mutex);
+	result = dmemFindLocked(addr);
+	pthread_mutex_unlock(&g_dmem_mutex);
 	return result;
 }

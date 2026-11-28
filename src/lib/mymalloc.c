@@ -1,6 +1,7 @@
 /*
- * myMalloc_*: the K&R malloc/free (circular free list, 16-byte units) over one
- * static arena set by myMalloc_InitHeap, without locking. The public
+ * myMalloc_*: the K&R malloc/free (circular free list, 16-byte units) over the
+ * arena set by myMalloc_InitHeap and the regions added by myMalloc_SetGrow,
+ * without locking. The public
  * Malloc/Free add a 16-byte header holding the rounded size, for used/peak.
  */
 
@@ -18,6 +19,11 @@ static void *heap_cur1 = 0;  /* unused, but part of the layout */
 static unsigned heap_size1 = 0;
 static int used1 = 0;
 static int peak1 = 0;
+static unsigned total1; /* size of the arena */
+static int fails1; /* allocations refused */
+static void *(*growFn1)(unsigned size); /* more arena when the first is full */
+static unsigned growChunk1;
+static int grows1;
 static Header1 base1;
 
 static Header1 *myMalloc_Grow(unsigned nu);
@@ -29,6 +35,7 @@ void myMalloc_InitHeap(void *heap, unsigned size)
 	heap_base1 = heap;
 	heap_cur1 = heap;
 	heap_size1 = size;
+	total1 = size;
 }
 
 void *myMalloc_Malloc(unsigned size)
@@ -46,6 +53,7 @@ void *myMalloc_Malloc(unsigned size)
 		peak1 = used1;
 	return (char *)p + 16;
 fail:
+	fails1++;
 	return 0;
 }
 
@@ -126,19 +134,53 @@ void myMalloc_Free_(void *ap)
 	freep1 = p;
 }
 
-/* K&R morecore: hands the whole arena to the free list once; nu is ignored and
- * every later call fails. */
+/* K&R morecore: the arena of myMalloc_InitHeap first, then (myMalloc_SetGrow)
+ * one more region of at least the chunk for each time the free list has no
+ * room for nu units. The regions are never adjacent (each is followed by its
+ * DMemInfo), so a block never spans two of them. */
 static Header1 *myMalloc_Grow(unsigned nu)
 {
 	Header1 *p;
-	unsigned units;
+	unsigned units, size;
 
-	if (heap_size1 == 0 || (p = (Header1 *)heap_base1) == 0)
+	if (heap_size1 != 0 && (p = (Header1 *)heap_base1) != 0) {
+		units = heap_size1 >> 4;
+		p->size = units;
+		myMalloc_Free_(p + 1);
+		heap_size1 = 0;
+		heap_base1 = 0;
+		return freep1;
+	}
+	if (growFn1 == 0)
 		return 0;
-	units = heap_size1 >> 4;
-	p->size = units;
+	size = ((nu + 1) * sizeof(Header1) + 0xfff) & ~0xfff;
+	if (size < growChunk1)
+		size = growChunk1;
+	p = (Header1 *)growFn1(size);
+	if (p == 0)
+		return 0;
+	p->size = size >> 4;
 	myMalloc_Free_(p + 1);
-	heap_size1 = 0;
-	heap_base1 = 0;
+	total1 += size;
+	grows1++;
 	return freep1;
+}
+
+/* Where to take more arena when the first one is full: fn(size) returns
+   memory for DMA (DMemAlloc), at least chunk bytes at a time. */
+void myMalloc_SetGrow(void *(*fn)(unsigned size), unsigned chunk)
+{
+	growFn1 = fn;
+	growChunk1 = chunk;
+}
+
+/* Size of the arenas, bytes in use and the peak, allocations refused,
+   regions added (BN_PERFTRACE). */
+void myMalloc_Stats(unsigned *total, int *used, int *peak, int *fails, int *grows)
+{
+	*grows = grows1;
+	*total = total1;
+	*used = used1;
+	*peak = peak1;
+	*fails = fails1;
 }

@@ -10,6 +10,8 @@ extern "C" {
 #endif
 
 void myMalloc2_InitHeap(void *heap, unsigned size);
+void myMalloc2_Stats(unsigned *total, int *used, int *peak, int *fails, int *grows);
+void myMalloc2_SetGrow(void *(*fn)(unsigned size), unsigned chunk);
 void *myMalloc2_Malloc(unsigned size);
 void myMalloc2_Free(void *ptr);
 void *_stdMalloc2(unsigned size);

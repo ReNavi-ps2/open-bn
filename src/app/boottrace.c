@@ -12,6 +12,11 @@
 #include "boottrace.h"
 #include "gfx/tm.h"
 #include "fw/fw_gsdev.h"
+#include "lib/mymalloc.h"
+#include "lib/mymalloc2.h"
+
+extern int g_gmPacketTrace, g_gmPacketDbufPeak, g_gmPacketHeapPeak, g_gmPacketDbufSize, g_gmPacketHeapSize;
+extern int g_fwPkChainPeak, g_fwPkChainHalf;
 
 #define BOOTTRACE_FLAG_FILE "/opt1/debug_boottrace"
 #define PERFTRACE_FLAG_FILE "/opt1/debug_perftrace"
@@ -35,6 +40,7 @@ void bootTraceInit(void)
 	FILE *fp;
 
 	s_perf = getenv("BN_PERFTRACE") != 0 || access(PERFTRACE_FLAG_FILE, F_OK) == 0;
+	g_gmPacketTrace = s_perf;
 	s_on = s_perf || getenv("BN_BOOTTRACE") != 0 || access(BOOTTRACE_FLAG_FILE, F_OK) == 0;
 	if (!s_on)
 		return;
@@ -102,6 +108,27 @@ void bootTraceSetTexManagers(int fontMgr, int texMgr)
 	}
 }
 
+/* Peaks of the fixed heaps in /dev/ps2mem (KB: peak/size), when one of them grows: textures (myMalloc), glyph
+   pool (myMalloc2) with the regions they added, double buffer and heap of gm_packet, chain of fw_pk; refused allocations. */
+static void perfMemStats(void)
+{
+	static int last;
+	unsigned t1, t2;
+	int u1, p1, f1, g1, u2, p2, f2, g2, sum;
+
+	myMalloc_Stats(&t1, &u1, &p1, &f1, &g1);
+	myMalloc2_Stats(&t2, &u2, &p2, &f2, &g2);
+	sum = p1 + p2 + g_gmPacketDbufPeak + g_gmPacketHeapPeak + g_fwPkChainPeak + f1 + f2 + g1 + g2;
+	if (sum == last)
+		return;
+	last = sum;
+	fprintf(stderr,
+	    "bn-mem tex %d/%u (now %d, fails %d, grows %d), glyphs %d/%u (now %d, fails %d, grows %d), gm dbuf %d/%d heap %d/%d, chain %d/%d\n",
+	    p1 / 1024, t1 / 1024, u1 / 1024, f1, g1, p2 / 1024, t2 / 1024, u2 / 1024, f2, g2, g_gmPacketDbufPeak / 1024,
+	    g_gmPacketDbufSize / 1024, g_gmPacketHeapPeak / 1024, g_gmPacketHeapSize / 1024, g_fwPkChainPeak / 1024,
+	    g_fwPkChainHalf / 1024);
+}
+
 /* Once a second: frames drawn, vertical blanks with no frame to show, wraps of the VRAM rings of the glyphs and of
    the shared textures (generations of tmGetFlushCount) and KB sent to VRAM. */
 static void perfFrameStats(void)
@@ -122,6 +149,7 @@ static void perfFrameStats(void)
 	fprintf(stderr, "bn-perf %6ld frames %d in %ld ms, idle vblanks %u, wraps font %d tex %d, upload %u KB\n", ms,
 	    s_statFrames, ms - s_statMs, g_fwGsIdleVblanks - s_statIdle, fontGen - s_statFontGen, texGen - s_statTexGen,
 	    (g_tmUploadBlocks - s_statUpload) / 4);
+	perfMemStats();
 	s_statFrames = 0;
 	s_statMs = ms;
 	s_statFontGen = fontGen;

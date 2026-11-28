@@ -265,8 +265,10 @@ static void appStartup()
 		fwVcInitEnable(1);
 
 	DMemInit();
-	s_dmamemAux = DMemAlloc(0x80000);
-	fwPkInitChainBuf(s_dmamemAux, 0x80000, 1);
+	/* DMA chain, two halves: tags of references and small blocks only
+	   (peak 5 KB per half in the menus, 256 KB with Sony) */
+	s_dmamemAux = DMemAlloc(0x20000);
+	fwPkInitChainBuf(s_dmamemAux, 0x20000, 1);
 	fwEvStartThread();
 	fwEvRegistHandle(PS2EV_N_VBSTART, 0, 0);
 	fwEvRegistHandle(PS2EV_N_FINISH, 0, 0);
@@ -290,9 +292,14 @@ static void appStartup()
 	}
 	bootTrace("GS open");
 	GsBufInit(GSBUF_640x448);
-	dmamem = DMemAlloc(0x780000);
-	myMalloc_InitHeap(dmamem, 0x600000);
-	myMalloc2_InitHeap((char *)dmamem + 0x600000, 0x180000);
+	/* /dev/ps2mem pages are locked in RAM: the heaps of the textures and of
+	   the glyphs start smaller than the 6 MB + 1.5 MB of Sony (peaks in the
+	   menus 2.6 MB and 0.46 MB) and take more regions when they are full. */
+	dmamem = DMemAlloc(0x300000 + 0xa0000);
+	myMalloc_InitHeap(dmamem, 0x300000);
+	myMalloc_SetGrow(DMemAlloc, 0x100000);
+	myMalloc2_InitHeap((char *)dmamem + 0x300000, 0xa0000);
+	myMalloc2_SetGrow(DMemAlloc, 0x40000);
 	Texture::Init();
 	fwEvRegistCbfunc(PS2EV_N_VBSTART, (int)fwGsFlipRegDBuf_cb);
 	fwGsStartDisplay(fbuf0, fbuf1, 1);
@@ -300,7 +307,10 @@ static void appStartup()
 	bootTrace("fonts");
 	thImageDecoder::Init();
 	bt2IpuInit();
-	if (!g_graph.Init(0x90000, 0x200000))
+	/* packets 2 x 256 KB and the heap of display lists 1 MB (peaks 70 KB
+	   and 127 KB; Sony 2 x 576 KB and 2 MB); when full, gm_graph skips
+	   the draw (fFenceLo) or the list (fPacketFailB) */
+	if (!g_graph.Init(0x40000, 0x100000))
 		return;
 	g_graph.SetTextureManager(Texture::Manager());
 	bootTraceSetTexManagers(PLTM_tmID(), Texture::Manager());

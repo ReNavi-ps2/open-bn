@@ -25,6 +25,13 @@
 #include <iostream.h>
 #include "gm_window_inline.h"
 
+/* BN_PERFTRACE: peaks of the double buffer (packets from the start and DMA
+   tags from the end of one half) and of the heap, in bytes. */
+extern "C" {
+int g_gmPacketTrace;
+int g_gmPacketDbufPeak, g_gmPacketHeapPeak, g_gmPacketDbufSize, g_gmPacketHeapSize;
+}
+
 int gm_packet::init(int dbufSize, int heapSize)
 {
 	term();
@@ -110,6 +117,17 @@ void gm_packet::flip()
 	char *lim = (char *)((unsigned)(long)fTagCursor & ~0xfff);
 	fLastDbufUsed = fCursor - base;
 	fLastDbufCap = base + fDbufSize - lim;
+	if (g_gmPacketTrace) {
+		int heapFree = 0;
+		for (gm_heap_block *b = fHeapFreeList->next; b != 0; b = b->next)
+			heapFree += b->size * 16;
+		if (g_gmPacketDbufPeak < fLastDbufUsed + fLastDbufCap)
+			g_gmPacketDbufPeak = fLastDbufUsed + fLastDbufCap;
+		if (g_gmPacketHeapPeak < fHeapSize - heapFree)
+			g_gmPacketHeapPeak = fHeapSize - heapFree;
+		g_gmPacketDbufSize = fDbufSize;
+		g_gmPacketHeapSize = fHeapSize;
+	}
 	fParity++;
 	char *next = fMemBase;
 	next += (fParity & 1) * fDbufSize;

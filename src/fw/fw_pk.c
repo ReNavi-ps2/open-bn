@@ -51,6 +51,8 @@ static struct fwPkChainBuf g_fwPkChainBuf[2];
 static void *g_fwPkDrawStart;
 static void *g_fwPkDrawWp;
 static int g_fwPkChainCount;
+int g_fwPkChainPeak;     /* most bytes of chain in one half (BN_PERFTRACE) */
+int g_fwPkChainHalf;     /* size of one half */
 
 static int g_fwPkReadyFlag = 0;
 static int g_fwPkSomeCounter = 0;
@@ -429,6 +431,7 @@ int fwPkInitChainBuf(void *base, int size, int mode)
 	end = (char *)((((int)buf1 + half) + 15) & -16);
 	g_fwPkQwords = (int)((unsigned int)half >> 3);
 	g_fwPkHalfSize = (int)(((unsigned int)half >> 4) << 4);
+	g_fwPkChainHalf = g_fwPkHalfSize;
 	g_fwPkChainMask = info->page_size - 16;
 	g_fwPkDMemInfo = info;
 	g_fwPkPageShift = info->page_shift;
@@ -491,6 +494,8 @@ int fwPkFlipChainBuf(void)
 	g_fwPkChainWp[2] = 0;
 	g_fwPkChainWp[3] = 0;
 	g_fwPkChainWp = g_fwPkChainWp + 4;
+	if (g_fwPkChainPeak < (char *)g_fwPkChainWp - (char *)g_fwPkChainStart)
+		g_fwPkChainPeak = (char *)g_fwPkChainWp - (char *)g_fwPkChainStart;
 	pthread_mutex_lock(&g_fwPkMutex);
 	g_fwPkReadyFlag = 1;
 	g_fwPkChainCount = 0;
