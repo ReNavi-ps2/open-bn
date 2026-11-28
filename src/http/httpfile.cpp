@@ -14,12 +14,11 @@
 #include <signal.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <sys/file.h>
+#include <vector>
 #include "thread/scesema.h"
 #include "natives/timeextension.h"
 
 static int write_all(int fd, const char *buf, int len);
-static int copy_fd(int dst, int src, int len);
 
 File::~File()
 {
@@ -1266,21 +1265,45 @@ out:
 	return ret;
 }
 
-int HttpFile::lock_index(const char *path)
-{
-	String tmp = path;
-	int fd = open(tmp.c_str(), O_CREAT | O_TRUNC, 0644);
-	if (fd < 0)
-		return fd;
-	flock(fd, 2);
-	return fd;
-}
+/*
+ * The cache index: a text file per cache directory, a line per cached
+ * response, "url name [type] size [last-modified]\n", most recently used
+ * first. Sony looked a URL up by reading the file a byte at a time (a seek
+ * and a 4 KB read per line), moved every hit to the top by copying the whole
+ * file twice, and rewrote it on every page load (LimitCache). Now each index
+ * lives in memory: the file is read once, new lines are still appended to it,
+ * and it is rewritten only when LimitCache drops lines. The order of hits is
+ * kept in memory only: the cache is emptied at every start (Init). The file
+ * is read again if it changes outside these functions (size, mtime or inode)
+ * and forgotten when it disappears (FlushClassCacheDir).
+ */
+struct HfIndexLine {
+	String line; /* the whole line, newline included */
+	String url;
+	String name;
+	String type;
+	String last_modified;
+	unsigned int size;
+};
 
-int HttpFile::unlock_index(int fd)
+struct HfIndex {
+	String path;
+	vector<HfIndexLine> lines;
+	int exists; /* the file exists; ino, bytes and mtime describe it */
+	ino_t ino;
+	off_t bytes;
+	time_t mtime;
+};
+
+static pthread_mutex_t hf_index_lock = PTHREAD_MUTEX_INITIALIZER;
+static vector<HfIndex *> hf_indexes;
+
+static void hf_index_note(HfIndex *ix, const struct stat *st)
 {
-	flock(fd, 8);
-	close(fd);
-	return 0;
+	ix->exists = 1;
+	ix->ino = st->st_ino;
+	ix->bytes = st->st_size;
+	ix->mtime = st->st_mtime;
 }
 
 /*
@@ -1316,109 +1339,155 @@ int HttpFile::unlock_index(int fd)
 	}								\
 } while (0)
 
-/*
- * Looks up `uri` in the index file open on fd. On a match sets name_ and
- * last_modified, stores the size in *size_out and the content type in type_buf (at most type_len
- * bytes). Returns 1 if found, 0 at end of file, -1 on error.
- */
-int HttpFile::search_uri(int fd, const char *uri, char *type_buf, unsigned int type_len, long long *size_out)
+/* Parses the index line s (len bytes, newline included) into out; 0 if it is malformed. */
+static int hf_index_parse(const char *s, unsigned int len, HfIndexLine &out)
 {
-	char *line = 0;
-	FILE *f = fdopen(fd, "r");
-	int result;
+	char *line = (char *)malloc(len + 1);
+	char *name = 0;
 	char *value;
-	char *content_type;
 	char *digits;
-	char *trailing;
+	char *rest;
+	char *p;
+	int ok = 0;
 
-	if (!f) {
-		perror("fdopen");
-		fprintf(stderr, "fdopen1: ifd = %d\n", fd);
-		result = -1;
-		goto end;
+	if (!line)
+		return 0;
+	memcpy(line, s, len);
+	line[len] = 0;
+	p = strchr(line, ' ');
+	if (!p)
+		goto out;
+	*p = 0;
+	value = p + 1;
+	p = strchr(value, ' ');
+	if (!p)
+		goto out;
+	*p = 0;
+	p++;
+	HF_PARSE_TAIL(p, name, digits, rest, goto out);
+	out.line.assign(s, len);
+	out.url = line;
+	out.name = value;
+	out.type = name ? name : "";
+	out.size = strtoul(digits, 0, 10);
+	out.last_modified = rest ? rest : "";
+	ok = 1;
+out:
+	free(line);
+	return ok;
+}
+
+/* Reads the index file into ix. Like Sony's reader it stops at the first
+   malformed line and drops a last line without a newline. */
+static void hf_index_read(HfIndex *ix)
+{
+	struct stat st;
+	String data;
+	char buf[4096];
+	int fd = open(ix->path.c_str(), O_RDONLY);
+	int n;
+
+	ix->lines.clear();
+	ix->exists = 0;
+	if (fd < 0)
+		return;
+	while ((n = read(fd, buf, sizeof(buf))) > 0)
+		data.append(buf, n);
+	if (n == 0 && fstat(fd, &st) == 0)
+		hf_index_note(ix, &st);
+	close(fd);
+
+	unsigned int pos = 0;
+	for (;;) {
+		unsigned int nl = data.find('\n', pos);
+		HfIndexLine l;
+
+		if (nl == String::npos || !hf_index_parse(data.c_str() + pos, nl + 1 - pos, l))
+			break;
+		ix->lines.push_back(l);
+		pos = nl + 1;
 	}
+}
 
-next_line:
-	{
-		int cnt = 0;
-		char ch;
-		for (;;) {
-			result = fread(&ch, 1, 1, f);
-			if (result < 0) {
-				perror("fread");
-				result = -1;
-				goto end;
-			}
-			if (result == 0)
-				goto end;
-			cnt++;
-			if (ch == '\n')
-				break;
-		}
+/* The index of the file at path, up to date with the file. Call with hf_index_lock held. */
+static HfIndex *hf_index_get(const String &path)
+{
+	HfIndex *ix = 0;
+	struct stat st;
+	unsigned int i;
 
-		fseek(f, -cnt, SEEK_CUR);
-		int size = cnt + 1;
-		line = (char *)malloc(size);
-		if (!line) {
-			perror("malloc");
-			result = -1;
-			goto end;
+	for (i = 0; i < hf_indexes.size(); i++)
+		if (hf_indexes[i]->path == path) {
+			ix = hf_indexes[i];
+			break;
 		}
-		if (!fgets(line, size, f)) {
-			perror("fgets");
-			result = -1;
-			goto end;
-		}
-
-		char *p = strchr(line, ' ');
-		if (!p) {
-			result = -1;
-			goto end;
-		}
-		*p = 0;
-		if (strcmp(line, uri) == 0) {
-			value = p + 1;
-			p = strchr(value, ' ');
-			if (!p) {
-				result = -1;
-				goto end;
-			}
-			*p = 0;
-			p++;
-
-			content_type = 0;
-			HF_PARSE_TAIL(p, content_type, digits, trailing, {
-				result = -1;
-				goto end;
-			});
-			goto found;
-		}
-		free(line);
-		line = 0;
+	if (!ix) {
+		ix = new HfIndex;
+		ix->path = path;
+		ix->exists = 0;
+		hf_indexes.push_back(ix);
 	}
-	goto next_line;
+	if (stat(path.c_str(), &st) != 0) {
+		ix->lines.clear();
+		ix->exists = 0;
+	} else if (!ix->exists || st.st_ino != ix->ino || st.st_size != ix->bytes || st.st_mtime != ix->mtime)
+		hf_index_read(ix);
+	return ix;
+}
 
-found:
-	name_ = value;
-	{
-		unsigned long numval = strtoul(digits, 0, 10);
-		*size_out = (unsigned int)numval;
-	}
-	last_modified = trailing ? trailing : "";
-	if (type_buf) {
-		strncpy(type_buf, content_type, type_len);
-		unsigned int len = strlen(content_type);
-		if (type_len < len + 1)
-			type_buf[type_len - 1] = 0;
-	}
-	result = 1;
+/* Writes the lines of ix to its file (a temporary file renamed over it). */
+static void hf_index_write(HfIndex *ix)
+{
+	String tmp = ix->path + ".tmp";
+	String data;
+	struct stat st;
+	unsigned int i;
+	int fd;
 
-end:
-	if (line)
-		free(line);
-	if (f)
-		fclose(f);
-	return result;
+	for (i = 0; i < ix->lines.size(); i++)
+		data += ix->lines[i].line;
+	fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0664);
+	if (fd < 0) {
+		perror("index.tmp open");
+		return;
+	}
+	if (write_all(fd, data.data(), data.length()) != (int)data.length()) {
+		perror("index.tmp write");
+		close(fd);
+		remove(tmp.c_str());
+		return;
+	}
+	close(fd);
+	if (rename(tmp.c_str(), ix->path.c_str()) == 0 && stat(ix->path.c_str(), &st) == 0)
+		hf_index_note(ix, &st);
+}
+
+/*
+ * Looks up `uri` in the cache index. On a match sets name_ and last_modified, stores the size in
+ * *size_out and the content type in type_buf (at most type_len bytes). Returns 1 if found, 0 if
+ * not. Call with hf_index_lock held.
+ */
+int HttpFile::search_uri(const char *uri, char *type_buf, unsigned int type_len, long long *size_out)
+{
+	HfIndex *ix = hf_index_get(index_path);
+	unsigned int i;
+
+	for (i = 0; i < ix->lines.size(); i++) {
+		const HfIndexLine &l = ix->lines[i];
+
+		if (l.url != uri)
+			continue;
+		name_ = l.name;
+		*size_out = l.size;
+		last_modified = l.last_modified;
+		if (type_buf) {
+			strncpy(type_buf, l.type.c_str(), type_len);
+			if (type_len < l.type.length() + 1)
+				type_buf[type_len - 1] = 0;
+		}
+		return 1;
+	}
+	return 0;
 }
 
 int HttpFile::get_random_filename()
@@ -1479,21 +1548,9 @@ int HttpFile::get_localfile_name(const char *uri_str, char *type_buf, unsigned i
 	}
 
 	long long size;
-	int failed;
-	int lockfd = lock_index(lock_path.c_str());
-	if (lockfd < 0) {
-		failed = 1;
-	} else {
-		int fd = open(index_path.c_str(), O_RDONLY, 0644);
-		if (fd < 0) {
-			failed = 1;
-		} else {
-			failed = search_uri(fd, uri_str, type_buf, type_len, &size) < 1;
-			close(fd);
-		}
-	}
-	if (lockfd > 0)
-		unlock_index(lockfd);
+	pthread_mutex_lock(&hf_index_lock);
+	int failed = search_uri(uri_str, type_buf, type_len, &size) < 1;
+	pthread_mutex_unlock(&hf_index_lock);
 
 	if (!force_new && !failed) {
 		if (lstat(name_.c_str(), &st) != 0 || st.st_size <= 0 || (long long)st.st_size != size) {
@@ -1519,8 +1576,7 @@ static inline void strip_from(String &s, char c)
 
 int HttpFile::add_index(const char *url_str, const char *type_str, int size)
 {
-	int fd = 0;
-	FILE *f = 0;
+	int fd;
 	int result;
 
 	String url = url_str;
@@ -1539,40 +1595,27 @@ int HttpFile::add_index(const char *url_str, const char *type_str, int size)
 
 	line = url + " " + name_ + type + " " + buf + last_modified + "\n";
 
-	int lockfd = lock_index(lock_path.c_str());
-	if (lockfd < 0) {
-		perror("lockfile");
-		result = -1;
-		goto end;
-	}
-
-	fd = open(index_path.c_str(), O_RDWR | O_APPEND | O_CREAT, 0644);
+	pthread_mutex_lock(&hf_index_lock);
+	HfIndex *ix = hf_index_get(index_path);
+	fd = open(index_path.c_str(), O_WRONLY | O_APPEND | O_CREAT, 0644);
 	if (fd < 0) {
 		result = -1;
-		goto end;
-	}
-
-	f = fdopen(fd, "a+");
-	if (!f) {
-		perror("fdopen");
-		fprintf(stderr, "fdopen2: ifd = %d\n", fd);
+	} else if (write_all(fd, line.data(), line.length()) != (int)line.length()) {
+		perror("index write");
 		result = -1;
-		goto end;
-	}
+	} else {
+		HfIndexLine l;
+		struct stat st;
 
-	result = fputs(line.c_str(), f);
-	if (result == -1) {
-		flock(fd, 8);
-		perror("fputs");
+		if (hf_index_parse(line.data(), line.length(), l))
+			ix->lines.push_back(l);
+		if (fstat(fd, &st) == 0)
+			hf_index_note(ix, &st);
+		result = 0;
 	}
-
-end:
-	if (lockfd > 0)
-		unlock_index(lockfd);
-	if (f)
-		fclose(f);
-	if (fd > 0)
+	if (fd >= 0)
 		close(fd);
+	pthread_mutex_unlock(&hf_index_lock);
 	return result;
 }
 
@@ -1581,8 +1624,7 @@ static int write_all(int fd, const char *buf, int len)
 	int left = len;
 
 	while (left > 0) {
-		/* NOTE: bug: every write is passed len instead of the bytes left */
-		int n = write(fd, buf, len);
+		int n = write(fd, buf, left);
 		if (n < 0)
 			return n;
 		if (n == 0)
@@ -1593,188 +1635,27 @@ static int write_all(int fd, const char *buf, int len)
 	return len - left;
 }
 
-/* Copies src to dst in 2 KB blocks; len == 0 copies up to end of file. */
-static int copy_fd(int dst, int src, int len)
-{
-	char buf[2048];
-	int left = len;
-	int eof = 0;
-
-	while (eof <= 0 && (len == 0 || left > 0)) {
-		int n = sizeof(buf);
-		if (left != 0) {
-			if (left > sizeof(buf))
-				n = sizeof(buf);
-			else
-				n = left;
-		}
-		n = read(src, buf, n);
-		if (n < 0)
-			return n;
-		left -= n;
-		if (n == 0)
-			eof = 1;
-		n = write_all(dst, buf, n);
-		if (n < 0)
-			return n;
-	}
-	return len - left;
-}
-
-/*
- * Moves the index line of (path, name_) to the top of the index file, unless
- * it already is the first. Returns -1 on error.
- */
+/* Moves the index line of (path, name_) to the top of the cache index. Returns -1 if there is no index. */
 int HttpFile::sort_index(const char *path)
 {
-	int fd1 = 0;
-	int fd2 = 0;
-	FILE *f = 0;
-	String bak_name = index_path + ".bak";
-	String outline;
-	char *line = 0;
-	int ret;
-	int lockfd;
-	int skipped;
-	char ch;
-	char *pch;
-	int cnt;
+	unsigned int i;
+	int ret = -1;
 
-	lockfd = lock_index(lock_path.c_str());
-	if (lockfd < 0) {
-		perror("lockfile");
-		ret = -1;
-		goto cleanup;
-	}
-
-	fd1 = open(index_path.c_str(), O_RDWR);
-	if (fd1 < 0) {
-		ret = -1;
-		goto cleanup;
-	}
-
-	fd2 = open(bak_name.c_str(), O_RDWR | O_CREAT | O_TRUNC, 0664);
-	if (fd2 < 0) {
-		perror("index.bak open");
-		ret = -1;
-		goto cleanup;
-	}
-
-	f = fdopen(fd1, "r");
-	skipped = 0;
-	if (!f) {
-		perror("fdopen");
-		fprintf(stderr, "fdopen3: ifd = %d\n", fd1);
-		ret = -1;
-		goto cleanup;
-	}
-
-	pch = &ch;
-next_line:
-	{
-		line = 0;
-		cnt = 0;
-		for (;;) {
-			ret = fread(pch, 1, 1, f);
-			if (ret < 0)
-				goto fread_err;
-			if (ret == 0)
-				goto cleanup;
-			cnt++;
-			if (ch == '\n')
-				break;
-		}
-
-		fseek(f, -cnt, SEEK_CUR);
-		int size = cnt + 1;
-		line = (char *)malloc(size);
-		if (!line) {
-			perror("malloc");
-			ret = -1;
-			goto cleanup;
-		}
-		if (!fgets(line, size, f)) {
-			perror("fgets");
-			ret = -1;
-			goto cleanup;
-		}
-
-		char *sp = strchr(line, ' ');
-		if (!sp) {
-			ret = -1;
-			goto cleanup;
-		}
-		*sp = 0;
-		if (strcmp(line, path) == 0) {
-			*sp = ' ';
-			outline = line;
-
-			sp = strchr(line, ' ');
-			if (!sp) {
-				ret = -1;
-				goto cleanup;
-			}
-			char *nm = sp + 1;
-			sp = strchr(nm, ' ');
-			if (!sp) {
-				ret = -1;
-				goto cleanup;
-			}
-			*sp = 0;
-			if (strcmp(nm, name_.c_str()) == 0)
-				goto found;
-		}
-		free(line);
-		skipped++;
-		goto next_line;
-	}
-
-found:
-	if (skipped == 0) {
+	pthread_mutex_lock(&hf_index_lock);
+	HfIndex *ix = hf_index_get(index_path);
+	if (ix->exists) {
 		ret = 0;
-		goto cleanup;
+		for (i = 0; i < ix->lines.size(); i++)
+			if (ix->lines[i].url == path && ix->lines[i].name == name_) {
+				if (i > 0) {
+					HfIndexLine l = ix->lines[i];
+					ix->lines.erase(ix->lines.begin() + i);
+					ix->lines.insert(ix->lines.begin(), l);
+				}
+				break;
+			}
 	}
-
-	fseek(f, -cnt, SEEK_CUR);
-	{
-		int pos = ftell(f);
-		fseek(f, 0, SEEK_SET);
-		lseek(fd1, 0, SEEK_SET);
-		if (write_all(fd2, outline.c_str(), outline.length()) < 0) {
-			ret = -1;
-			goto cleanup;
-		}
-		if (copy_fd(fd2, fd1, pos) < 0) {
-			ret = -1;
-			goto cleanup;
-		}
-	}
-	lseek(fd1, outline.length(), SEEK_CUR);
-	if (copy_fd(fd2, fd1, 0) >= 0)
-		goto copy_back;
-	ret = -1;
-	goto cleanup;
-
-fread_err:
-	perror("fread");
-	ret = -1;
-	goto cleanup;
-
-copy_back:
-	lseek(fd1, 0, SEEK_SET);
-	lseek(fd2, 0, SEEK_SET);
-	ret = copy_fd(fd1, fd2, 0) < 0 ? -1 : 0;
-cleanup:
-	if (lockfd > 0)
-		unlock_index(lockfd);
-	if (f)
-		fclose(f);
-	if (fd1 > 0)
-		close(fd1);
-	if (fd2 > 0)
-		close(fd2);
-	if (line)
-		free(line);
+	pthread_mutex_unlock(&hf_index_lock);
 	return ret;
 }
 
@@ -2211,15 +2092,9 @@ String HttpFile::UriToHost(const String &uri)
  */
 unsigned int HttpFile::LimitCache(unsigned int max_entries, unsigned int max_bytes)
 {
-	FILE *f = 0;
 	unsigned int nline = 0;
 	unsigned int nbyte = 0;
-	int src = 0;
-	int dst = 0;
-	char ch;
-	char *line;
-	int lockfd;
-	String whole_line;
+	unsigned int i;
 
 	String dir = cache_path + cache_dir;
 	mkdir_parent(dir, '/');
@@ -2232,101 +2107,26 @@ unsigned int HttpFile::LimitCache(unsigned int max_entries, unsigned int max_byt
 		lock_path = cache_path + cache_dir + "lock";
 	}
 
-	String bak = index_path + ".tmp";
+	pthread_mutex_lock(&hf_index_lock);
+	HfIndex *ix = hf_index_get(index_path);
+	vector<HfIndexLine> keep;
+	int dropped = 0;
 
-	lockfd = lock_index(lock_path.c_str());
-	if (lockfd < 0) {
-		perror("lockfile");
-		goto out;
-	}
-	src = open(index_path.c_str(), O_RDWR);
-	if (src < 0)
-		goto out;
-	dst = open(bak.c_str(), O_RDWR | O_CREAT | O_TRUNC, 0664);
-	if (dst < 0) {
-		perror("index.tmp open");
-		goto out;
-	}
-	f = fdopen(src, "r");
-	line = 0;
-	if (!f) {
-		perror("fdopen");
-		fprintf(stderr, "fdopen1: src_fd = %d\n", src);
-		goto end;
-	}
-
-next_line:
-	{
-		line = 0;
-		int cnt = 0;
-		for (;;) {
-			int nread = fread(&ch, 1, 1, f);
-			if (nread < 0) {
-				perror("fread");
-				goto end;
-			}
-			if (nread == 0)
-				goto end;
-			cnt++;
-			if (ch == '\n')
-				break;
-		}
-
-		fseek(f, -cnt, SEEK_CUR);
-		int size = cnt + 1;
-		line = (char *)malloc(size);
-		if (!line) {
-			perror("malloc");
-			goto end;
-		}
-		if (!fgets(line, size, f)) {
-			perror("fgets");
-			goto end;
-		}
-
-		char *p = strchr(line, ' ');
-		if (!p)
-			goto end;
-		whole_line = line;
-		char *value = p + 1;
-		*p = 0;
-
-		p = strchr(value, ' ');
-		if (!p)
-			goto end;
-		*p = 0;
-		p++;
-
-		char *digits;
-		char *name, *rest;
-		HF_PARSE_TAIL(p, name, digits, rest, goto end);
-
+	for (i = 0; i < ix->lines.size(); i++) {
 		nline++;
-		nbyte += strtoul(digits, 0, 10);
-
-		if (max_entries < nline || max_bytes < nbyte)
-			remove(value);
-		else if (write_all(dst, whole_line.c_str(), whole_line.length()) < 0)
-			goto end;
-
-		free(line);
+		nbyte += ix->lines[i].size;
+		if (max_entries < nline || max_bytes < nbyte) {
+			remove(ix->lines[i].name.c_str());
+			dropped = 1;
+		} else
+			keep.push_back(ix->lines[i]);
 	}
-	goto next_line;
-
-end:
-	if (line)
-		free(line);
-out:
-	if (f)
-		fclose(f);
-	if (src > 0)
-		close(src);
-	if (dst > 0)
-		close(dst);
-	remove(index_path.c_str());
-	rename(bak.c_str(), index_path.c_str());
-	if (lockfd > 0)
-		unlock_index(lockfd);
+	if (dropped) {
+		ix->lines.swap(keep);
+		hf_index_write(ix);
+	}
+	pthread_mutex_unlock(&hf_index_lock);
+	return 0;
 }
 
 /*

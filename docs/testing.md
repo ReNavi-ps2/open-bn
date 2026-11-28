@@ -66,6 +66,12 @@ programs from the PC on a random TCP port: a firewall on the PC must let it thro
   cache files of `thImageDecoder::cachewrite` (`src/image/thimagedecoder.cpp`) in the three pixel
   modes, byte for byte; they are written in `/opt0/cache` and removed, the index of `bn` is not
   touched.
+- **`httpcache_test`**: the index of the HTTP cache (`HttpFile`, `src/http/httpfile.cpp`), kept in
+  memory, on files in `httpcache_test/`: a new line is appended as Sony wrote it and found again
+  with its content type and date, a file written before is read (the first line of a URL wins, a
+  type is cut to the buffer), reading stops at a malformed line, a hit moves to the top in memory
+  only and `LimitCache` rewrites the file only when it drops lines (by count and by bytes, removing
+  their files), and a change or removal of the file outside `HttpFile` is noticed.
 - **`imgzoom_test`**: the bilinear scaling of images (`ImgOpQuadPointZoom`,
   `src/image/imgopquadpointzoom.cpp`, fixed point) against the original version in double kept in
   the test: the same bytes enlarging and reducing, RGBA8888 and INDEX8, through `QuadPointZoom` and

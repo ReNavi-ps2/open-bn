@@ -31,6 +31,7 @@ TESTS = {
     'uistrings_test': ['tests/uistrings_test.cpp'],
     'amx_loader_test': ['tests/amx_loader_test.cpp'],
     'imgcache_test': ['tests/imgcache_test.cpp'],
+    'httpcache_test': ['tests/httpcache_test.cpp'],
     'imgzoom_test': ['tests/imgzoom_test.cpp'],
     'vsync_test': ['tests/vsync_test.cpp'],
     'dmemheap_test': ['tests/dmemheap_test.cpp'],

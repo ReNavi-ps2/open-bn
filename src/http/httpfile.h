@@ -187,9 +187,7 @@ public:
 	int verify_auth_info();
 	int getAuth(String &user, String &pass);
 	int get_content_type(char *buf, unsigned int size);
-	int lock_index(const char *path);
-	int unlock_index(int fd);
-	int search_uri(int fd, const char *uri, char *type_buf, unsigned int type_len, long long *size_out);
+	int search_uri(const char *uri, char *type_buf, unsigned int type_len, long long *size_out);
 	int get_random_filename();
 	int get_localfile_name(const char *uri_str, char *type_buf, unsigned int type_len, int force_new);
 	int add_index(const char *url_str, const char *type_str, int size);
