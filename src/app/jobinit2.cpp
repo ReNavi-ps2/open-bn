@@ -261,14 +261,15 @@ static void appStartup()
 	fwEvRegistHandle(PS2EV_N_FINISH, 0, 0);
 	appSysconfRead(1);
 	/* The menu is laid out on 640x448 in every mode and -s is ignored. -x or the
-	   Component setting of the console (Y Cb/Pb Cr/Pr) select progressive
-	   output; otherwise the TV standard of the console (NTSC or PAL). */
+	   Component setting of the console (Y Cb/Pb Cr/Pr) select 480p (DTV, 60 Hz
+	   on a PAL console too), the 640x448 centred in 720x480; otherwise the TV
+	   standard of the console (NTSC or PAL), interlaced. */
 	SysOption.m_specialMode = 0;
 	SysOption.m_resWidth = 640;
 	SysOption.m_resHeight = 448;
 	if (SysOption.getXGAMode() || SysOption.m_video) {
 		SysOption.setXGAMode();
-		fwGsInitAll(FW_GS_NTSC_FIELD);
+		fwGsInitAll(FW_GS_DTV_480P);
 	} else if (gs_crtc_mode == 0) {
 		fwGsInitAll(FW_GS_RESET_GIF | appTvMode());
 	} else {

@@ -335,10 +335,13 @@ static int fwVc_setCrtMode(void)
 	crtmode.mode = gp->out_mode;
 
 	switch (gp->out_mode) {
-	case PS2_GS_DTV:
 	case PS2_GS_NTSC:
 	case PS2_GS_PAL:
 		crtmode.res = gp->interlace_mode | gp->ff_mode;
+		break;
+
+	case PS2_GS_DTV:
+		crtmode.res = gp->resolution;
 		break;
 
 	case PS2_GS_VESA:
@@ -502,7 +505,8 @@ int fwGsStartDisplay(int disp, int draw, int flag)
 }
 
 /* Translates (mode, inter, scrmode, ffmode) for fwVc_gsReset: scrmode 26..75
- * is VESA, >= 76 is DTV 720P, 3 is PAL, anything else NTSC; always 60 Hz. */
+ * is VESA, >= 76 is DTV (80 480P, 81 1080I, any other 720P), 3 is PAL, anything else
+ * NTSC; always 60 Hz. */
 static int fwGs_resetVideoMode(int mode, int inter, int scrmode, int ffmode)
 {
 	int omode = PS2_GS_NTSC;
@@ -535,7 +539,12 @@ static int fwGs_resetVideoMode(int mode, int inter, int scrmode, int ffmode)
 		}
 	} else if (scrmode >= 76) {
 		omode = PS2_GS_DTV;
-		res = PS2_GS_720P;
+		if (scrmode == 80)
+			res = PS2_GS_480P;
+		else if (scrmode == 81)
+			res = PS2_GS_1080I;
+		else
+			res = PS2_GS_720P;
 	} else if (scrmode == 3) {
 		omode = PS2_GS_PAL;
 	}
@@ -593,6 +602,11 @@ int fwGsInitAll(int mode)
 		gs_env.ffMode = FW_FF_FRAME;
 		gs_env.interlace = 0;
 		gs_env.videoMode = 82;
+		break;
+	case FW_GS_DTV_480P:
+		gs_env.ffMode = FW_FF_FIELD;
+		gs_env.interlace = 0;
+		gs_env.videoMode = 80;
 		break;
 	case FW_GS_NTSC_FRAME:
 	default:

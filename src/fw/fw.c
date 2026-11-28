@@ -1369,8 +1369,8 @@ void sceGsSetDefDispEnv(void *out, short psm, short w, short h, short dx, short 
 /* VESA/DTV variant of sceGsSetDefDispEnv. In DISPLAY, MAGH, DH and DW are
  * constants per video mode (gs_env.videoMode: 26-29 640x480, 42-46 800x600,
  * 59 1024x768, 60-62 1024x1024, 74/75 1280x1024, 80 720x480, 81 1920x1080,
- * 82 1280x720); DX = dx * (MAGH + 1) + C and DY = (dy + K) & 0xfff. Any other
- * mode leaves out[3] unwritten. */
+ * 82 1280x720); DX = dx * (MAGH + 1) + C and DY = (dy + K) & 0xfff. Mode 80
+ * centres a smaller buffer. Any other mode leaves out[3] unwritten. */
 void sceGsSetDefDispEnvV(void *out, short psm, short w, short h, short dx, short dy)
 {
 	long long *p = (long long *)out;
@@ -1433,10 +1433,16 @@ void sceGsSetDefDispEnvV(void *out, short psm, short w, short h, short dx, short
 	else if (gs_env.videoMode == 75)
 		p[3] = ((long long)0 << 23) | ((long long)1023 << 44) | (((long long)(dx) + 380) & 0xfff)
 		    | ((long long)((dy + 40) & 0xfff) << 12) | ((long long)1279 << 32);
-	else if (gs_env.videoMode == 80)
-		p[3] = ((long long)1 << 23) | ((long long)479 << 44) | (((long long)(dx * 2) + 232) & 0xfff)
-		    | ((long long)((dy + 35) & 0xfff) << 12) | ((long long)1439 << 32);
-	else if (gs_env.videoMode == 81)
+	else if (gs_env.videoMode == 80) {
+		/* Not in Sony's bn: a buffer smaller than 720x480, the 640x448 of the menu, is
+		   centred instead of shown with the lines and columns that follow it. */
+		int cw = w < 720 ? w : 720;
+		int ch = h < 480 ? h : 480;
+
+		p[3] = ((long long)1 << 23) | ((long long)(ch - 1) << 44)
+		    | (((long long)(dx * 2) + 232 + (720 - cw)) & 0xfff)
+		    | ((long long)((dy + 35 + (480 - ch) / 2) & 0xfff) << 12) | ((long long)(cw * 2 - 1) << 32);
+	} else if (gs_env.videoMode == 81)
 		p[3] = ((long long)0 << 23) | ((long long)1079 << 44) | (((long long)(dx) + 238) & 0xfff)
 		    | ((long long)((dy + 40) & 0xfff) << 12) | ((long long)1919 << 32);
 	else if (gs_env.videoMode == 82)
