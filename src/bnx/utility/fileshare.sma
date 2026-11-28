@@ -35,6 +35,7 @@ new g_mode;
 new g_poll;
 new bool:g_started_once;
 new bool:g_db_ok;
+new g_pad_latch;     /* buttons pressed while the script waited for the database */
 new bool:g_exiting;
 
 /* The state of fs_state. */
@@ -107,7 +108,34 @@ bool:str_eq(a[], b[])
     return strcmp(a, b) == 0;
 }
 
-/* Runs a statement on fileshare.db and waits up to 180 frames for it; true if it succeeded. */
+/* Waits up to 180 frames for the last datOpen or datSQLExec; true if it succeeded.
+   A datSQLExec before the open has run replaces the open in the queue of the
+   database thread, so datOpen is waited for too. */
+bool:wait_db()
+{
+    new r = 0;
+    for (new tries = 0; r == 0 && tries < 180; tries++)
+    {
+        r = datSync();
+        if (r == 0)
+        {
+            new pressed;
+            sleep;
+            PadState(_, pressed, _, _, -1);
+            g_pad_latch |= pressed;
+        }
+    }
+    return r > 0;
+}
+
+bool:open_db()
+{
+    return datOpen(DAT_DATABASE, "fileshare", DAT_ORDER_MTIME_DESC) >= 0 && wait_db();
+}
+
+/* Runs a statement on fileshare.db and waits up to 180 frames for it; true if it succeeded.
+   A failed statement (SQLITE_BUSY while rc.fileshare writes) closes the database in bn,
+   so it is reopened and the statement is run once more. */
 bool:sql_exec(sql[])
 {
     if (!g_db_ok)
@@ -115,16 +143,16 @@ bool:sql_exec(sql[])
         return false;
     }
     datSQLExec(sql);
-    new r = 0;
-    for (new tries = 0; r == 0 && tries < 180; tries++)
+    if (wait_db())
     {
-        r = datSync();
-        if (r == 0)
-        {
-            sleep;
-        }
+        return true;
     }
-    return r > 0;
+    if (!open_db())
+    {
+        return false;
+    }
+    datSQLExec(sql);
+    return wait_db();
 }
 
 send_cmd(cmd[])
@@ -259,21 +287,21 @@ init_ui()
 
     get_text("title", g_text);
     new title = CreateLabel(Disp2D(0));
-    SetPos(title, 600.0, 74.0, BG_Z + 1.0, 0);
+    SetPos(title, 600.0, 112.0, BG_Z + 1.0, 0);
     SetColor(title, 0.65, 0.85, 1.0, 0.95);
     SetOptionI(title, TAG("FSIZ"), 28);
     SetOptionI(title, TAG("HALN"), ALIGN_RIGHT);
     SetOptionS(title, TAG("UTF8"), g_text);
 
-    g_status = make_label(56.0, 124.0, 22, 0.4, 1.0, 0.55);
-    g_url = make_label(56.0, 166.0, 22, 1.0, 1.0, 1.0);
-    g_cred = make_label(56.0, 200.0, 20, 0.9, 0.95, 1.0);
-    g_mounts_label = make_label(56.0, 240.0, 17, 0.75, 0.85, 1.0);
-    g_clients_label = make_label(56.0, 276.0, 18, 0.85, 0.9, 0.95);
-    g_xfer = make_label(56.0, 310.0, 17, 1.0, 0.9, 0.45);
-    g_extra = make_label(56.0, 344.0, 16, 1.0, 0.55, 0.45);
-    g_hint1 = make_label(56.0, 418.0, 18, 0.8, 0.95, 1.0);
-    g_hint2 = make_label(56.0, 446.0, 18, 1.0, 0.7, 0.6);
+    g_status = make_label(56.0, 150.0, 22, 0.4, 1.0, 0.55);
+    g_url = make_label(56.0, 188.0, 22, 1.0, 1.0, 1.0);
+    g_cred = make_label(56.0, 220.0, 20, 0.9, 0.95, 1.0);
+    g_mounts_label = make_label(56.0, 254.0, 17, 0.75, 0.85, 1.0);
+    g_clients_label = make_label(56.0, 286.0, 18, 0.85, 0.9, 0.95);
+    g_xfer = make_label(56.0, 318.0, 17, 1.0, 0.9, 0.45);
+    g_extra = make_label(56.0, 350.0, 16, 1.0, 0.55, 0.45);
+    g_hint1 = make_label(56.0, 436.0, 18, 0.8, 0.95, 1.0);
+    g_hint2 = make_label(56.0, 460.0, 18, 1.0, 0.7, 0.6);
 
     /* The confirmation of the abort. */
     g_confirm_bg = CreatePlane(Disp2D(0));
@@ -444,6 +472,8 @@ handle_pad()
 {
     new pressed;
     PadState(_, pressed, _, _, -1);
+    pressed |= g_pad_latch;
+    g_pad_latch = 0;
     if (g_exiting || pressed == 0)
     {
         return;
@@ -513,7 +543,8 @@ handle_pad()
 
 main()
 {
-    SetSystemParam(SYS_PADHELP, 3);
+    /* The page draws its own button hints: no pad help, or there are two "Back". */
+    SetSystemParam(SYS_PADHELP, 0);
     init_ui();
 
     g_mode = UI_INIT;
@@ -521,7 +552,7 @@ main()
     g_exiting = false;
     g_poll = 0;
 
-    g_db_ok = datOpen(DAT_DATABASE, "fileshare", DAT_ORDER_MTIME_DESC) >= 0;
+    g_db_ok = open_db();
     if (g_db_ok)
     {
         send_cmd("start");
