@@ -16,26 +16,29 @@ AMX modules, packed into `build/script.tar.gz` for the console (`docs/building.m
 
 A page names the module it loads in a `<SCRIPT>` element, and the extension says what it is:
 
-- `src="../parts/album_item.amx"`: a plain module, which `bn` loads as it is (`acceptPlainAmx`,
+- `src="../parts/album_item.amx"`: a plain module, which `bn` loads as it is (`trustedPlainAmx`,
   `src/script/thxmlloader.cpp`);
 - `src="../parts/album_item"` (the form of Sony's pages, to which `bn` adds `.bnx`) or `.bnx`: a
   module encrypted and signed by Sony, verified and decrypted as before. The network channels
   load theirs this way.
 
-A plain module is refused unless it is a whole AMX program (the AMX signature, file version 6, a
-size in its header equal to the size of the file, and its blocks in order within the memory of the
-program), it is in `/opt0/bn/script/` or in `/channels/` (the local copies of the network
-channels, whose modules are decrypted and patched) once `//`, `/../` and symbolic links are
-resolved (the file read is the one checked) (Sony's pages link each other as `file://opt0/...`),
-and the page
-would decrypt its modules with the local key, that is, it comes neither from the network nor from
-a CD-ROM. The limits follow from the private natives (booting, files, system update), which every
-page that does not come from the network gets:
+A plain module is loaded from anywhere: the network, a disc, a USB device, `pfs:`, the cache
+of the network pages. It is refused only when it is not a whole AMX program (the AMX signature,
+file version 5 or 6, a size in its header equal to the size of the file, and its blocks in order
+within the memory of the program).
 
-- a plain module anywhere else (a disc, a USB device, `pfs:`, the cache of the network pages) is
-  refused;
-- a page from a disc or from the network cannot load the scripts of `bn`, as it could not before,
-  since they were encrypted with the local key;
+Where it comes from decides what it may do. Every page that does not come from the network gets
+the private natives (booting, files, system update), so a plain module is trusted only when it is
+in `/opt0/bn/script/` or in `/channels/` (the local copies of the network channels, whose modules
+are decrypted and patched) once `//`, `/../` and symbolic links are resolved (the file read is the
+one checked; Sony's pages link each other as `file://opt0/...`), and the page would decrypt its
+modules with the local key, that is, it comes neither from the network nor from a CD-ROM. Any
+other plain module makes its page untrusted: the window runs as a network page
+(`SceneWindow::IsFromNetwork`), with the public natives only, the limits of the network pages and
+their message key (it cannot drive the local windows), whatever its other modules are.
+
+- a page from a disc, a USB device or the network can run its own plain modules, as a network
+  page could run signed ones, but never with the private natives;
 - a plain module in `/opt0/bn/script/` or `/channels/` runs without a signature, so whatever can
   write there can run code with the private natives, as whatever can write `/opt0/bn/bn` already
   could (both are written only by root). The system

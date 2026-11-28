@@ -13,10 +13,12 @@ class SceneWindow::CreateArg {
 public:
 	CreateArg(int a_mode, int a_psml_version, int a_screen_w, int a_screen_h, int a_screen_d, int a_fade_time,
 	    String a_uri, String a_dir, String a_name, String a_script, String a_key, Document a_doc,
-	    std::map<String, FileImagePtr> a_file_image_cache, std::map<String, String> a_file_uri_cache)
+	    std::map<String, FileImagePtr> a_file_image_cache, std::map<String, String> a_file_uri_cache,
+	    bool a_untrusted = false)
 	        : mode(a_mode), psml_version(a_psml_version), screen_w(a_screen_w), screen_h(a_screen_h),
 	          screen_d(a_screen_d), fade_time(a_fade_time), uri(a_uri), dir(a_dir), name(a_name), script(a_script),
-	          key(a_key), doc(a_doc), file_image_cache(a_file_image_cache), file_uri_cache(a_file_uri_cache)
+	          key(a_key), doc(a_doc), file_image_cache(a_file_image_cache), file_uri_cache(a_file_uri_cache),
+	          untrusted(a_untrusted)
 	{}
 	CreateArg(const CreateArg &o);
 	/* 0x00 */ int mode;
@@ -33,6 +35,7 @@ public:
 	/* 0x2C */ Document doc;
 	/* 0x34 */ std::map<String, FileImagePtr> file_image_cache;
 	/* 0x40 */ std::map<String, String> file_uri_cache;
-};  /* size = 0x4C */
+	bool untrusted;  /* SceneWindow::untrusted (not in Sony's bn) */
+};
 
 #endif

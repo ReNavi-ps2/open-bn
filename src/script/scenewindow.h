@@ -206,13 +206,17 @@ public:
 
 	virtual ~SceneWindow();  /* vptr at 0xD8 */
 
+	/* Not in Sony's bn: a local page that loaded a plain module from outside
+	   the trusted folders (thxmlloader.cpp) runs as a network page. */
+	bool untrusted;
+
 	static SceneWindow *main_window;
 	static SceneWindow *fg_window;
 	static SceneWindow *bg_window;
 	static int instance_count;
 	static std::vector<SceneWindow *> modal_window_list;
 	static std::vector<SceneWindow *> fadeout_window_list;
-};  /* size = 0xDC */
+};  /* size = 0xDC in Sony's bn */
 
 SceneWindow *CreateSceneWindow(const SceneWindow::CreateArg &arg);
 

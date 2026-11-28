@@ -117,5 +117,5 @@ int Sync()
 inline SceneWindow::CreateArg::CreateArg(const CreateArg &o)
         : mode(o.mode), psml_version(o.psml_version), screen_w(o.screen_w), screen_h(o.screen_h), screen_d(o.screen_d),
           fade_time(o.fade_time), uri(o.uri), dir(o.dir), name(o.name), script(o.script), key(o.key), doc(o.doc),
-          file_image_cache(o.file_image_cache), file_uri_cache(o.file_uri_cache)
+          file_image_cache(o.file_image_cache), file_uri_cache(o.file_uri_cache), untrusted(o.untrusted)
 {}

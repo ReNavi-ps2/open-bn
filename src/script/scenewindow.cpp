@@ -79,7 +79,7 @@ SceneWindow::SceneWindow(const CreateArg &arg)
           rect_y(0), rect_w(640), rect_h(SysOption.m_resHeight), shown(1), alpha(1.0f), target_alpha(1.0f),
           fadeout_time(500), hide_flag(0), scene(0), camera(0), disp2d(0), start_delay(4), saved_padhelp_onoff(0),
           saved_fg_color_a(0), saved_fgbar_color_a(0), document(arg.doc), file_image_cache(arg.file_image_cache),
-          file_uri_cache(arg.file_uri_cache)
+          file_uri_cache(arg.file_uri_cache), untrusted(arg.untrusted)
 {
 	switch (mode) {
 	case MODE_MAIN:
@@ -211,10 +211,15 @@ SceneWindow::~SceneWindow()
 	instance_count--;
 }
 
-/* Tells whether uri starts with "http:" or "https:", ignoring case. */
+/* Whether the window runs as a network page: uri starts with "http:" or
+   "https:" (ignoring case), or the window is untrusted.
+   The natives decide by it what the scripts may do (public natives only, the
+   limits of the network pages). */
 bool SceneWindow::IsFromNetwork() const
 {
 	String u = uri;
+	if (untrusted)
+		return true;
 	return SchemeCmp(Prefix(u, 5), "http:") == 0 || SchemeCmp(Prefix(u, 6), "https:") == 0;
 }
 
