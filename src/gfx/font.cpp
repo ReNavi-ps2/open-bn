@@ -3,6 +3,7 @@
  * kept in s_fonts) and the kinsoku line-breaking callbacks passed to it.
  */
 
+#include "fw/gsbuf.h"
 #include <stdlib.h>
 #include "tm.h"
 #include "fw/fw_pk.h"
@@ -105,8 +106,10 @@ void Font::Init()
 	config.init.poolAlloc = _stdMalloc2;
 	config.init.poolFree = _stdFree2;
 	config.init.sendPacket = (void (*)(void *, int))fwPkAddDmaChain_withRef;
-	config.init.tmFrontSize = 11200;
-	config.init.tmBackSize = 11568;
+	/* 368 blocks of glyphs right after the frame buffers (11200 with those
+	   of Sony), the shared textures after them (texture.cpp) */
+	config.init.tmFrontSize = GsBufVramEnd();
+	config.init.tmBackSize = GsBufVramEnd() + 368;
 	PLTM_Init(&config.init);
 
 	PLTM_SetPolygonPoolSize(400);

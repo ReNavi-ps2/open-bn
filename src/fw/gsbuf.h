@@ -22,6 +22,9 @@ extern int zbuf0;
 extern int zbuf1;
 
 void GsBufInit(int mode);
+/* First GS block (256 bytes) after the buffers GsBufInit placed: the texture
+   rings start there (11200 with the PSMCT32 buffers of Sony). */
+int GsBufVramEnd(void);
 void DefocusInit(void);
 void DefocusExec(int target, int passes);
 void VisualWindowInit(void);

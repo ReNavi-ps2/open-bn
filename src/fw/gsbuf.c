@@ -4,6 +4,8 @@
  * preview window.
  */
 
+#include <stdlib.h>
+
 #include "fw.h"
 #include "gsbuf.h"
 
@@ -24,6 +26,10 @@ int tbuf0;
 int tbuf1;
 /* Never read. */
 int dispbuf;
+/* First GS block (256 bytes) after the buffers of the mode, where the texture
+   rings of the glyphs (font.cpp) and of the shared textures (texture.cpp)
+   start. */
+static int s_vramEnd = 11200;
 static GsOp gsOp0, gsOp1, gsOp2, gsOp3, gsOp4;
 
 /* Stores one GS qword, highest word first. */
@@ -102,16 +108,30 @@ void GsBufInit(int mode)
 		fwGsSetVisibleBufEnv(fbuf0);
 		fwGsSetVisibleBufEnv(fbuf1);
 		break;
-	case GSBUF_640x448:
-		fbuf0 = fwGsSetBufEnv(0, 0, 640, 448, 0, 50, 1);
-		fbuf1 = fwGsSetBufEnv(fwGsGetBufSize(fbuf0), 0, 640, 448, 0, 50, 1);
+	case GSBUF_640x448: {
+		/* PSMCT32 frame buffers, as Sony. BN_FB16 in the environment: PSMCT16S
+		   with dithering, an experiment (docs/DOCS_OPENBN_AUDIT.md, item 2):
+		   1.1 MB of VRAM more for the shared textures, whose working set on
+		   the main menu (1.7 MB) does not fit in the 1.2 MB ring and is sent
+		   again every frame; but the many translucent layers of the clouds
+		   show bands in 16 bits, so it is not the default. */
+		short psm = getenv("BN_FB16") ? 10 : 0;
+
+		fbuf0 = fwGsSetBufEnv(0, psm, 640, 448, 0, 50, 1);
+		fbuf1 = fwGsSetBufEnv(fwGsGetBufSize(fbuf0), psm, 640, 448, 0, 50, 1);
 		zbuf0 = fwGsSetBufEnv(fwGsGetBufSize(fbuf0) + fwGsGetBufSize(fbuf1), 2, 640, 448, 3, 58, 1);
 		zbuf1 = fwGsSetBufEnv(fwGsGetBufSize(fbuf0) + fwGsGetBufSize(fbuf1), 2, 640, 448, 0, 58, 1);
+		s_vramEnd = (fwGsGetBufSize(fbuf0) + fwGsGetBufSize(fbuf1) + fwGsGetBufSize(zbuf0)) * 32;
 		fwGsAttachZBuf(fbuf0, zbuf0);
 		fwGsAttachZBuf(fbuf1, zbuf0);
+		if (psm != 0) {
+			fwGsSetDthe(fbuf0, &dthe);
+			fwGsSetDthe(fbuf1, &dthe);
+		}
 		fwGsSetVisibleBufEnv(fbuf0);
 		fwGsSetVisibleBufEnv(fbuf1);
 		break;
+	}
 	case GSBUF_896x512:
 		fbuf0 = fwGsSetBufEnv(0, 0, 896, 512, 0, 50, 1);
 		fbuf1 = fwGsSetBufEnv(fwGsGetBufSize(fbuf0), 0, 896, 512, 0, 50, 1);
@@ -150,6 +170,11 @@ void GsBufInit(int mode)
 	fwGsResetTransStack();
 	fwGsResetClearStack();
 	fwGsResetDrawStack();
+}
+
+int GsBufVramEnd(void)
+{
+	return s_vramEnd;
 }
 
 void DefocusInit(void)

@@ -4,6 +4,7 @@
  * (at most 256 alive, 2 MB in total).
  */
 
+#include "fw/gsbuf.h"
 #include "texture.h"
 #include "lib/mymalloc.h"
 
@@ -19,7 +20,8 @@ void Texture::Init()
 	tmInitialize(&funcs);
 	s_usedMemory = 0;
 	s_stringTexCount = 0;
-	s_manager = tmCreateManager(11568, 16384);
+	/* after the glyphs (font.cpp) to the end of VRAM */
+	s_manager = tmCreateManager(GsBufVramEnd() + 368, 16384);
 }
 
 void Texture::Exit()
