@@ -66,8 +66,9 @@ static int cmpPrefix(const char *a, const char *b, void *n)
  * separated fields, the 10th being the cache file name and the 11th its
  * size. Adds them up in ctx and, past 32 MB or 512 entries, removes the
  * file and asks for the entry to be dropped. */
-static int cachePruneCallback(const char *key, CachePruneCtx *ctx, int &stop)
+static int cachePruneCallback(const char *key, void *arg, bool &del)
 {
+	CachePruneCtx *ctx = (CachePruneCtx *)arg;
 	const char *p = key;
 	int i;
 
@@ -88,7 +89,7 @@ static int cachePruneCallback(const char *key, CachePruneCtx *ctx, int &stop)
 
 	string name = string(p).substr(0, e - p - 1);
 	remove(name.c_str());
-	stop = 1;
+	del = true;
 	return 0;
 }
 
@@ -1124,7 +1125,7 @@ void thImageDecoder::RegistCache(int param)
 		CachePruneCtx ctx;
 		ctx.totalSize = 0;
 		ctx.count = 0;
-		g_cacheDatabase->ForEach((int (*)(const char *, void *, bool &))cachePruneCallback, &ctx, 1);
+		g_cacheDatabase->ForEach(cachePruneCallback, &ctx, 1);
 		g_registCacheCount = 10;
 	}
 }
