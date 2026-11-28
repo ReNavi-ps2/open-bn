@@ -261,15 +261,20 @@ int fwGsFlipRegDBuf_cb(void)
  * found the chain not ready, flipped and kicked nothing) does not wait for the
  * next one: the next frame is built meanwhile, and fwPkWaitDma waits for the
  * kick of this one; from then on the frames are built one vertical blank
- * ahead and wait in fwPkWaitDma instead. Sony's code waited in any case, which made a frame of
- * 17 ms take two (BN_VSYNC_STRICT or /opt1/debug_vsync_strict keeps that). */
+ * ahead and wait in fwPkWaitDma instead. Off by default: the CrtBlend fades
+ * (appCrtBlendReset and the fade loop of jobinit2.cpp) count on every call
+ * being a whole vertical blank whose callback writes PMODE and DISPLAY; when
+ * the wait was skipped the pair was probably released before that; on the console
+ * the two read circuits stayed blended (the top of the menu dimmed, the
+ * header and the text of some dialogs missing). BN_VSYNC_LATE or
+ * /opt1/debug_vsync_late turns it on for measurements. */
 int fwPkSyncV(void)
 {
 	static int strict = -1;
 	int result, draw, missed;
 
 	if (strict < 0)
-		strict = getenv("BN_VSYNC_STRICT") != 0 || access("/opt1/debug_vsync_strict", F_OK) == 0;
+		strict = getenv("BN_VSYNC_LATE") == 0 && access("/opt1/debug_vsync_late", F_OK) != 0;
 	fwPkFlipChainBuf();
 	tmSync();
 	if (strict)

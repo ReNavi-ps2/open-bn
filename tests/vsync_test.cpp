@@ -114,7 +114,7 @@ static void test_callback_every_vblank(void)
 	TEST_ASSERT_EQUAL(5, s_callbacks);
 }
 
-/* Sony's wait (BN_VSYNC_STRICT): waits for the next vertical blank even
+/* Sony's wait (the default; BN_VSYNC_LATE turns it off): waits for the next vertical blank even
    when one came during the frame. */
 static void test_strict_waits_when_late(void)
 {
