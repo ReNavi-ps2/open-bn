@@ -5,7 +5,10 @@ The pages of the interface are XML documents driven by scripts in the Small lang
 scripts ship compiled: `/opt0/bn/script/<path>.bnx`, each an AMX module (the bytecode of the
 Small abstract machine) inside DNAS2 encryption. `src/bnx/<path>.sma` is the source of
 each of the 227 scripts of the Definitive Patch, with the include files they share in
-`src/bnx/include/`.
+`src/bnx/include/`. Two scripts are not Sony's: `system/bn_poweroff` (the Shut Down item of
+the power menu: `system/bn_exit` with the boot argument `PowerOff` for the OSDMenu MBR) and
+`utility/fileshare` (the network file access screen of ReNavi, which drives the daemon
+`rc.fileshare` through an SQLite database).
 
 The sources come from [MatteoTurri/open-bn](https://github.com/MatteoTurri/open-bn), where a
 gate checks that the Small compiler turns each of them back into the original module byte for
