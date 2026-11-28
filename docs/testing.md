@@ -59,6 +59,13 @@ programs from the PC on a random TCP port: a firewall on the PC must let it thro
   memory) and for a page from a CD-ROM or the network. A plain program named `.bnx` (or named
   without an extension) is loaded as it is under the same rules, except that a page from the network
   may load it too.
+- **`imgcache_test`**: the index of the image cache (`Database`, `src/app/database.cpp`) on files
+  written in `/bntmp/test`: an index listing its records newest first is read as it is, a new record
+  is appended after an empty line, a removal rewrites the file newest first, a record cut by a power
+  loss is dropped, a lone `.bak` is read, and three threads add and look up records at once. Then the
+  cache files of `thImageDecoder::cachewrite` (`src/image/thimagedecoder.cpp`) in the three pixel
+  modes, byte for byte; they are written in `/opt0/cache` and removed, the index of `bn` is not
+  touched.
 
 pfsd serves several clients at once, each with its own mount points, so the tests run next to `bn`.
 But pfsd refuses to open a partition raw while another client has it mounted, and `bn` keeps
