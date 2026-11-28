@@ -16,6 +16,7 @@
 #include "scene/object.h"
 #include "gfx/gm_graph.h"
 #include "app/jobinit2.h"
+#include "app/boottrace.h"
 #include "scene/scene.h"
 #include "scene/camera.h"
 #include "scene/disp2d.h"
@@ -693,6 +694,7 @@ void FileImagePtr::operator=(const FileImagePtr &o)
 
 SceneWindow *CreateSceneWindow(const SceneWindow::CreateArg &arg)
 {
+	bootTraceWindow(arg.uri.c_str());
 	return new SceneWindow(arg);
 }
 

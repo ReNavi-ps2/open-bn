@@ -1,6 +1,7 @@
 /*
- * The shared UI textures (resource ids 0..29) and the "cloud" pattern
- * sequence, loaded at startup.
+ * The shared UI textures (resource ids 0..29), loaded at startup (the logo
+ * for the first frame, the others one per frame after it), and the "cloud"
+ * pattern sequence, loaded when the first Cloud is created.
  */
 
 #include <string>
@@ -57,21 +58,65 @@ static int g_cloudTex[4];
 /* Number of cloud patterns loaded (same value as CloudInfo.count). */
 static int g_cloudPatternCount = 0;
 
+/* The cloud patterns are loaded by the first GetCloudInfo. */
+static int g_cloudLoaded = 0;
+
+/* The resource the first frame needs (the logo of fg.xml); the others are
+   loaded after it by LoadResourceStep. */
+#define RES_FIRST_FRAME 27
+
+/* Next resource id for LoadResourceStep; 30 when all are loaded. */
+static unsigned int g_resNext = 30;
+
 static void LoadCloudPatterns();
 
 static int LoadTextureSeq(const char *dir, const char *prefix, const char *ext, int w, int h, int a, int b, int *out);
+
+static void LoadOneResource(unsigned int i)
+{
+	if (strlen(g_resName[i]) == 0)
+		g_resTexID[i] = 0;
+	else
+		g_resTexID[i] = Tim2_GetTexID(g_resName[i], 0);
+}
 
 void LoadResource()
 {
 	unsigned int i;
 
-	for (i = 0; i < 30; i++) {
-		if (strlen(g_resName[i]) == 0)
-			g_resTexID[i] = 0;
-		else
-			g_resTexID[i] = Tim2_GetTexID(g_resName[i], 0);
+	for (i = 0; i < 30; i++)
+		g_resTexID[i] = 0;
+	LoadOneResource(RES_FIRST_FRAME);
+	g_resNext = 0;
+	g_cloudLoaded = 0;
+	g_cloudPatternCount = 0;
+	CloudInfo.count = 0;
+	CloudInfo.ids = g_cloudTex;
+}
+
+int LoadResourceStep()
+{
+	if (g_resNext == RES_FIRST_FRAME)
+		g_resNext++;
+	if (g_resNext >= 30)
+		return 0;
+	LoadOneResource(g_resNext++);
+	return 1;
+}
+
+void LoadResourceRest()
+{
+	while (LoadResourceStep())
+		;
+}
+
+CloudInfoS *GetCloudInfo()
+{
+	if (!g_cloudLoaded) {
+		g_cloudLoaded = 1;
+		LoadCloudPatterns();
 	}
-	LoadCloudPatterns();
+	return &CloudInfo;
 }
 
 void ReleaseResource()

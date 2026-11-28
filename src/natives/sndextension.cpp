@@ -11,6 +11,7 @@
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <pthread.h>
 #include <sys/ioctl.h>
 #include <linux/soundcard.h>
 #include <string>
@@ -196,8 +197,58 @@ void SndExtension_Init()
 	bnDspInit();
 }
 
+/* SndExtension_StartInit: the thread of SndExtension_Init, whether it runs
+   and the SPDIF mode that SndExtension_SetSpdif left for it (-1 = none). */
+static pthread_t s_initThread;
+static int s_initStarted;
+static int s_initRunning;
+static int s_spdifPending = -1;
+static pthread_mutex_t s_initMutex = PTHREAD_MUTEX_INITIALIZER;
+
+static void *SndInitThread(void *)
+{
+	SndExtension_Init();
+	pthread_mutex_lock(&s_initMutex);
+	s_initRunning = 0;
+	if (s_spdifPending >= 0)
+		sceSdRemote(1, 5504, s_spdifPending);
+	s_spdifPending = -1;
+	pthread_mutex_unlock(&s_initMutex);
+	return 0;
+}
+
+void SndExtension_StartInit()
+{
+	s_spdifPending = -1;
+	s_initRunning = 1;
+	if (pthread_create(&s_initThread, 0, SndInitThread, 0) == 0) {
+		s_initStarted = 1;
+		return;
+	}
+	SndInitThread(0);
+}
+
+void SndExtension_WaitInit()
+{
+	if (!s_initStarted)
+		return;
+	pthread_join(s_initThread, 0);
+	s_initStarted = 0;
+}
+
+void SndExtension_SetSpdif(int mode)
+{
+	pthread_mutex_lock(&s_initMutex);
+	if (s_initRunning)
+		s_spdifPending = mode;
+	else
+		sceSdRemote(1, 5504, mode);
+	pthread_mutex_unlock(&s_initMutex);
+}
+
 void SndExtension_Exit()
 {
+	SndExtension_WaitInit();
 	bnDspExit();
 
 	if (g_dspFd >= 0) {

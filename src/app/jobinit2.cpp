@@ -47,6 +47,7 @@
 #include "natives/sndextension.h"
 #include "gfx/bt2ipu.h"
 #include "resource.h"
+#include "boottrace.h"
 #include "uistrings.h"
 #include "fw/dmem.h"
 #include "lib/mymalloc.h"
@@ -104,6 +105,10 @@ char launcher_arg[1024];
 int exit_flag;
 
 static int s_bootRetry;
+
+/* Result of the appSysconfRead of appStartup: the startup job reads the
+   configuration again only if it failed. */
+static int s_sysconfRead;
 
 /* Pad-to-key binding tables: zero-terminated lists of key codes. */
 /* clang-format off */
@@ -182,12 +187,14 @@ int main(int argc, char **argv)
 {
 	struct rlimit core;
 
+	bootTraceInit();
 	core.rlim_cur = 0;
 	core.rlim_max = 0;
 	setrlimit(RLIMIT_CORE, &core);
 	appPreInit(0);
 	appParseArgs(argc, argv);
 	appInitInterupt();
+	bootTrace("JIS tables");
 	Variables::Initialize();
 
 	exit_flag = 0;
@@ -200,7 +207,9 @@ int main(int argc, char **argv)
 		launcher_id = -1;
 		launcher_switching = 0;
 		appStartup();
+		bootTrace("startup done");
 		appBootUi();
+		bootTrace("boot UI done");
 		appFrameLoop();
 		appFadeOut();
 		appShutdown();
@@ -237,7 +246,8 @@ static int appTvMode()
 /* Starts the subsystems before the frame loop: pid file, sound, file
    system, sysconf, the graphics chain, pads and remote control, tables,
    parser, modules, scripts, windows, resources, TextIM, errors, BN,
-   NaviMenu, MsgBox and the HttpFile cache. */
+   NaviMenu, MsgBox and the HttpFile cache. The sound driver (the banks go
+   to the SPU) and loadkeys run in the background meanwhile. */
 static void appStartup()
 {
 	FILE *fp;
@@ -248,7 +258,7 @@ static void appStartup()
 		fprintf(fp, "%d", getpid());
 		fclose(fp);
 	}
-	SndExtension_Init();
+	SndExtension_StartInit();
 	BBFileAccessInitCPP();
 	if (SysOption.getNewConsoleMode())
 		fwVcInitEnable(1);
@@ -259,7 +269,9 @@ static void appStartup()
 	fwEvStartThread();
 	fwEvRegistHandle(PS2EV_N_VBSTART, 0, 0);
 	fwEvRegistHandle(PS2EV_N_FINISH, 0, 0);
-	appSysconfRead(1);
+	s_sysconfRead = appSysconfRead(1);
+	TextIM::StartKeyboardType();
+	bootTrace("sysconf");
 	/* The menu is laid out on 640x448 in every mode and -s is ignored. -x or the
 	   Component setting of the console (Y Cb/Pb Cr/Pr) select 480p (DTV, 60 Hz
 	   on a PAL console too), the 640x448 centred in 720x480; otherwise the TV
@@ -275,6 +287,7 @@ static void appStartup()
 	} else {
 		fwGsInitAll(appTvMode());
 	}
+	bootTrace("GS open");
 	GsBufInit(GSBUF_640x448);
 	dmamem = DMemAlloc(0x780000);
 	myMalloc_InitHeap(dmamem, 0x600000);
@@ -283,6 +296,7 @@ static void appStartup()
 	fwEvRegistCbfunc(PS2EV_N_VBSTART, (int)fwGsFlipRegDBuf_cb);
 	fwGsStartDisplay(fbuf0, fbuf1, 1);
 	Font::Init();
+	bootTrace("fonts");
 	thImageDecoder::Init();
 	bt2IpuInit();
 	if (!g_graph.Init(0x90000, 0x200000))
@@ -293,6 +307,7 @@ static void appStartup()
 	SceneSetFrameBuffer(1, fbuf1);
 	SceneSetDepthBuffer(0, zbuf0);
 	SceneSetDepthBuffer(1, zbuf1);
+	bootTrace("scene");
 
 	myPad::Init();
 	pPad0 = new myPad(0, 0);
@@ -311,14 +326,19 @@ static void appStartup()
 	SceneWindow::Init();
 	LoadResource();
 	LoadUiStrings(UI_STRINGS_PATH);
+	bootTrace("resources");
+	/* Once: Sony's Init, Shutdown, Init only ran loadkeys again and reread
+	   the keymap it loaded, which Init now loads before the keyboard. */
 	TextIM::Init();
-	TextIM::Shutdown();
-	TextIM::Init();
+	bootTrace("TextIM");
 	Error::Init();
 	s_bn = new BN(SysOption.getResWidth(), SysOption.getResHeight());
 	NaviMenu::Init();
 	MsgBox::Init();
 	HttpFile::Init(string("/opt0/bn/cache"));
+	bootTrace("HttpFile");
+	SndExtension_WaitInit();
+	bootTrace("sound");
 }
 
 /* Startup job callback: starts the media checker thread, then checks the
@@ -328,7 +348,8 @@ static void appStartMediaChecker(thJob *job)
 	thMediaChecker *mc;
 
 	(void)job;
-	appSysconfRead(true);
+	if (s_sysconfRead < 0)
+		s_sysconfRead = appSysconfRead(true);
 	mc = new thMediaChecker;
 	s_mediaCheckerObj = mc;
 	mc->start();
@@ -368,15 +389,19 @@ void jobInit2(thJob *job)
 }
 
 /* User interface boot: loads fg.xml, runs the startup job with a reduced
-   frame loop until it ends, creates /opt0/bn/sysconf/ if missing and loads
+   frame loop until it ends (loading the resources the first frame did not
+   need, one per frame), creates /opt0/bn/sysconf/ if missing and loads
    init_setup.xml. */
 static void appBootUi()
 {
+	int frames = 0;
+
 	thXmlLoader *fg = new thXmlLoader(string("file:/opt0/bn/script/system/fg.xml"), "", "", SceneWindow::MODE_FG, 0,
 	    0, 0, Buffer());
 	fg->start();
 	pthread_join(fg->m_tid, 0);
 	fg->release();
+	bootTrace("fg.xml loaded");
 
 	s_bootRetry = 1;
 	thJob *job = new thJob(0, appStartMediaChecker, bootRetryReset, 0);
@@ -391,7 +416,14 @@ static void appBootUi()
 		SceneWindow::DrawAll();
 		appGraphRun();
 		appFontRun();
+		if (frames++ == 0)
+			bootTrace("first frame");
+		else
+			LoadResourceStep();
+		bootTraceFrame();
 	}
+	bootTrace("startup job done");
+	LoadResourceRest();
 
 	struct stat st;
 	if (BBlstatCPP("/opt0/bn/sysconf/", &st) < 0)
@@ -406,6 +438,7 @@ static void appBootUi()
 	setup->start();
 	pthread_join(setup->m_tid, 0);
 	setup->release();
+	bootTrace("init_setup.xml loaded");
 }
 
 /* The network is taken as up (system parameter 301, the mail check), rather
@@ -501,6 +534,7 @@ static void appFrameLoop()
 		TextIM::Draw();
 		appGraphRun();
 		appFontRun();
+		bootTraceFrame();
 
 		if (launcher_switching != 0 || exit_flag != 0)
 			running_status = 0;
