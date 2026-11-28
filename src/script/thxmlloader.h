@@ -26,7 +26,7 @@
 /* Whether a module of the page pageUri, read from path (size bytes at img), is
    loaded as a plain AMX program: a module named "<path>.amx", or one whose
    content is plain (thxmlloader.cpp). */
-bool acceptPlainAmx(const string &pageUri, const string &path, const void *img, int size);
+bool trustedPlainAmx(const string &pageUri, const string &path, const void *img, int size);
 
 class thXmlLoader : public thPosixThread {
 public:
@@ -59,6 +59,8 @@ public:
 	/* 0x84 */ int m_clientPsmlVersion;
 	/* 0x88 */ int m_loginStage;  /* threadEvent: 0 open the login window, 1 wait for it */
 	/* 0x8C */ int m_loginRetry;  /* "retry=" value passed to the login window */
+	bool m_untrusted;  /* a plain module from outside the trusted folders: the
+	                      window runs as a network page (not in Sony's bn) */
 
 	int threadProc();
 	int threadEvent();

@@ -273,7 +273,7 @@ thXmlLoader::thXmlLoader(const string &url, const string &a, const string &b, in
     void (*cb)(void *, int, SceneWindow::CreateArg *), Buffer buf)
         : m_uri(url_part_a(url)), m_dir(url_part_b(url)), m_query(url_part_c(url)), m_name(a), m_buffer(buf), m_mode(c),
           m_flags(d), m_script(b), m_key(), m_fadeoutTime(500), m_cbArg(e), m_callback(cb), m_resultCode(200),
-          m_psmlVersion(0), m_clientPsmlVersion(110), m_loginStage(0), m_loginRetry(0)
+          m_psmlVersion(0), m_clientPsmlVersion(110), m_loginStage(0), m_loginRetry(0), m_untrusted(false)
 {
 	instance_count++;
 	if (!isNetworkUri(m_uri.c_str()))
@@ -360,9 +360,10 @@ fail:
 	return 0;
 }
 
-/* Where a plain module may be loaded from by a local page: the scripts of bn
-   and the local copies of the network channels (ReNavi keeps them in
-   /channels, with the modules decrypted and patched). */
+/* The trusted folders: a plain module of a local page runs with the private
+   natives only from there, the scripts of bn and the local copies of the
+   network channels (ReNavi keeps them in /channels, with the modules decrypted
+   and patched). Both are written only by root. */
 static const char *const s_plainModuleDirs[] = { "/opt0/bn/script", "/channels" };
 
 /* The pages whose modules are encrypted with the local key: neither from the
@@ -379,16 +380,17 @@ static bool usesLocalKey(const string &uri)
  * none) and goes through the DNAS decryption, unless its content is already a
  * plain AMX program: the scripts deployed under the names of the encrypted
  * ones they replace, and the channel modules patched after decryption.
- * Since every page that does not come from the network gets the private
- * natives, a plain module is accepted from such a page only from
- * s_plainModuleDirs, once "//", "/../" and symbolic links are resolved
- * ("file://opt0/..." links are common), and only for a page that would decrypt
- * its modules with the local key: a page from a disc can no more run them than
- * before. A page from the network runs its modules with the public natives
- * only: it may load a plain module found by its content (a module named
- * ".amx" stays local). The file must also be a whole program: the AMX
- * signature, file version 5 or 6 and a size in the header equal to the size
- * of the file.
+ * A plain module is loaded from anywhere (the network, a disc, a USB device,
+ * the cache), provided it is a whole program: the AMX signature, file version
+ * 5 or 6 and a size in the header equal to the size of the file. Only a plain
+ * module of a page that would decrypt its modules with the local key (neither
+ * from the network nor from a CD-ROM), found in s_plainModuleDirs once "//",
+ * "/../" and symbolic links are resolved ("file://opt0/..." links are common),
+ * is trusted: read from the path that was checked, it runs with the private
+ * natives as the signed modules do. Any other plain module makes its page
+ * untrusted: the window runs as a network page (SceneWindow::IsFromNetwork),
+ * with the public natives only, the limits and the message key of the network
+ * pages, whatever its other modules are.
  */
 static bool isAmxName(const string &src)
 {
@@ -396,14 +398,14 @@ static bool isAmxName(const string &src)
 }
 
 /* The real path of a plain module path for the page pageUri, in real (PATH_MAX
-   + 1 bytes): 1 when it may be loaded, 0 when it may not, -1 when the file is
-   missing. The module is then read from real, the path that was checked. */
+   + 1 bytes): 1 when it is trusted, 0 when it is not. A trusted module is then
+   read from real, the path that was checked. */
 static int plainAmxPath(const string &pageUri, const string &path, char *real)
 {
 	if (!usesLocalKey(pageUri) || path.length() == 0 || path[0] != '/')
 		return 0;
 	if (realpath(path.c_str(), real) == 0)
-		return errno == ENOENT ? -1 : 0;
+		return 0;
 	for (unsigned int i = 0; i < sizeof(s_plainModuleDirs) / sizeof(*s_plainModuleDirs); i++) {
 		char dir[PATH_MAX + 1];
 		size_t n;
@@ -437,17 +439,6 @@ static bool wholeAmx(const void *img, int size)
 	    && hdr.size <= hdr.stp;
 }
 
-/* Whether a plain module path may be loaded for the page pageUri; named tells
-   a module named ".amx" from one found plain by its content. */
-static bool plainModuleAllowed(const string &pageUri, const string &path, bool named)
-{
-	char real[PATH_MAX + 1];
-
-	if (!named && isNetworkUri(pageUri.c_str()))
-		return true;
-	return plainAmxPath(pageUri, path, real) == 1;
-}
-
 /* Whether the module image img starts with the AMX signature. */
 static bool isAmxImage(const void *img, int size)
 {
@@ -459,9 +450,13 @@ static bool isAmxImage(const void *img, int size)
 	return hdr.magic == AMX_MAGIC;
 }
 
-bool acceptPlainAmx(const string &pageUri, const string &path, const void *img, int size)
+/* Whether the plain module img, read from path, would run with the private
+   natives for the page pageUri (for the tests). */
+bool trustedPlainAmx(const string &pageUri, const string &path, const void *img, int size)
 {
-	return plainModuleAllowed(pageUri, path, isAmxName(path)) && wholeAmx(img, size);
+	char real[PATH_MAX + 1];
+
+	return wholeAmx(img, size) && plainAmxPath(pageUri, path, real) == 1;
 }
 
 static void reset_xmlload_ramdisk();
@@ -926,6 +921,7 @@ int thXmlLoader::threadProc()
 	   signature is, not the tag they were signed for, so that a channel copied
 	   to the disk keeps working from file: with the network tag of its modules. */
 	m_key = script_key(base);
+	m_untrusted = false;
 
 	/* Walk the <SCRIPT> elements and load their modules. */
 	{
@@ -977,18 +973,10 @@ int thXmlLoader::threadProc()
 									bool named = isAmxName(src);
 									bool plain;
 									char real[PATH_MAX + 1];
-
-									if (named) {
-										int r = plainAmxPath(base, url, real);
-
-										if (r <= 0) {
-											m_resultCode =
-											    r < 0 ? 404 : 0xfffea067;
-											return 0;
-										}
-									}
+									bool trusted = !isNetworkUri(src.c_str())
+									    && plainAmxPath(base, url, real) == 1;
 									void *img = load_file(
-									    named ? real : url.c_str(), &isize, 0);
+									    trusted ? real : url.c_str(), &isize, 0);
 
 									if (img == 0) {
 										m_resultCode = 404;
@@ -996,14 +984,13 @@ int thXmlLoader::threadProc()
 									}
 									plain = named || isAmxImage(img, isize);
 									if (plain) {
-										if (!wholeAmx(img, isize)
-										    || (!named
-										        && !plainModuleAllowed(base,
-										            url, false))) {
+										if (!wholeAmx(img, isize)) {
 											m_resultCode = 0xfffea067;
 											free(img);
 											return 0;
 										}
+										if (!trusted)
+											m_untrusted = true;
 									} else if (__sce_dnas2_symbol60010(isize,
 									               (unsigned char *)img, 0, 0, &n)
 									    != 0) {
@@ -1033,6 +1020,9 @@ int thXmlLoader::threadProc()
 			}
 		}
 	}
+	/* An untrusted page gets the message key of the network pages. */
+	if (m_untrusted)
+		m_key = script_key("http:");
 	/* At least one module is needed, and one of them must be "main". */
 	if (!m_imageMap.empty()) {
 		if (m_imageMap.find("main") == m_imageMap.end()) {
@@ -1111,7 +1101,7 @@ int thXmlLoader::threadFinished()
 	m_pendingEvent = 0;
 	if (m_resultCode == 200) {
 		SceneWindow::CreateArg arg(m_mode, m_psmlVersion, m_screenW, m_screenH, m_screenD, m_fadeoutTime, m_uri,
-		    m_dir, m_name, m_script, m_key, m_document, m_imageMap, m_uriMap);
+		    m_dir, m_name, m_script, m_key, m_document, m_imageMap, m_uriMap, m_untrusted);
 		if (m_callback)
 			m_callback(m_cbArg, m_resultCode, &arg);
 		else
