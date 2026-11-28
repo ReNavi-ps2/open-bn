@@ -39,6 +39,9 @@
 #include <sys/stat.h>
 #include <errno.h>
 #include <sys/wait.h>
+#include <sys/time.h>
+#include <pthread.h>
+#include "app/boottrace.h"
 
 /* The last n characters of s. */
 static inline StringUtil StrRight(const StringUtil &s, unsigned int n)
@@ -459,6 +462,104 @@ bool trustedPlainAmx(const string &pageUri, const string &path, const void *img,
 	return wholeAmx(img, size) && plainAmxPath(pageUri, path, real) == 1;
 }
 
+/*
+ * The modules decrypted lately, kept in RAM by the file they were read from
+ * (path, size, mtime, ctime, inode): going back to a page (Top <-> a channel)
+ * skips the two RSA checks, the SHA-1 and the decryption of its encrypted
+ * modules. Plain modules are not kept, they cost only the read. Up to
+ * MODULE_CACHE_BYTES of the least recently used ones; a hit returns a copy
+ * (the scripts copy their image again, the cached one is never handed out).
+ */
+#define MODULE_CACHE_BYTES (256 * 1024)
+
+struct ModuleCacheEntry {
+	string path;
+	struct stat st;
+	void *img;
+	unsigned int len;
+};
+
+static std::list<ModuleCacheEntry> s_moduleCache; /* most recent first */
+static unsigned int s_moduleCacheBytes;
+static pthread_mutex_t s_moduleCacheLock = PTHREAD_MUTEX_INITIALIZER;
+
+static bool sameFile(const struct stat &a, const struct stat &b)
+{
+	return a.st_size == b.st_size && a.st_mtime == b.st_mtime && a.st_ctime == b.st_ctime && a.st_ino == b.st_ino
+	    && a.st_dev == b.st_dev;
+}
+
+/* A malloc'ed copy of the decrypted module of path, 0 when not kept. */
+static void *moduleCacheGet(const string &path, const struct stat &st, int *sizeOut)
+{
+	std::list<ModuleCacheEntry>::iterator it;
+	void *copy = 0;
+
+	pthread_mutex_lock(&s_moduleCacheLock);
+	for (it = s_moduleCache.begin(); it != s_moduleCache.end(); it++) {
+		if (it->path != path)
+			continue;
+		if (!sameFile(it->st, st)) {
+			s_moduleCacheBytes -= it->len;
+			free(it->img);
+			s_moduleCache.erase(it);
+			break;
+		}
+		copy = malloc(it->len);
+		if (copy != 0) {
+			memcpy(copy, it->img, it->len);
+			*sizeOut = it->len;
+			s_moduleCache.splice(s_moduleCache.begin(), s_moduleCache, it);
+		}
+		break;
+	}
+	pthread_mutex_unlock(&s_moduleCacheLock);
+	return copy;
+}
+
+/* Keeps a copy of the len bytes of the decrypted module img read from path. */
+static void moduleCachePut(const string &path, const struct stat &st, const void *img, unsigned int len)
+{
+	std::list<ModuleCacheEntry>::iterator it;
+	ModuleCacheEntry e;
+
+	if (len > MODULE_CACHE_BYTES / 4)
+		return;
+	e.img = malloc(len);
+	if (e.img == 0)
+		return;
+	memcpy(e.img, img, len);
+	e.path = path;
+	e.st = st;
+	e.len = len;
+	pthread_mutex_lock(&s_moduleCacheLock);
+	for (it = s_moduleCache.begin(); it != s_moduleCache.end(); it++)
+		if (it->path == path) {
+			s_moduleCacheBytes -= it->len;
+			free(it->img);
+			s_moduleCache.erase(it);
+			break;
+		}
+	while (!s_moduleCache.empty() && s_moduleCacheBytes + len > MODULE_CACHE_BYTES) {
+		s_moduleCacheBytes -= s_moduleCache.back().len;
+		free(s_moduleCache.back().img);
+		s_moduleCache.pop_back();
+	}
+	s_moduleCache.push_front(e);
+	s_moduleCacheBytes += len;
+	pthread_mutex_unlock(&s_moduleCacheLock);
+}
+
+/* Milliseconds of the monotonic-enough wall clock, for the marks of
+   BN_PERFTRACE. */
+static long loaderMs()
+{
+	struct timeval t;
+
+	gettimeofday(&t, 0);
+	return t.tv_sec * 1000 + t.tv_usec / 1000;
+}
+
 static void reset_xmlload_ramdisk();
 static int setup_xmlload_ramdisk();
 static int run_ps2cpnc(const char *firstArg, ...);
@@ -801,6 +902,11 @@ int thXmlLoader::threadProc()
 	int size;
 	int ret;
 
+	long t0 = loaderMs();
+	long tDecrypt = 0;
+	int nModules = 0, nDecrypted = 0, nHits = 0;
+	char mark[200];
+
 	memset(&arg, 0, sizeof(arg));
 	arg.done_flag = &done;
 	hf.LimitCache(512, 0x1000000);
@@ -916,6 +1022,10 @@ int thXmlLoader::threadProc()
 	}
 	if (!read_screen_params(m_document, &m_screenW, &m_screenH, &m_screenD))
 		return 0;
+	if (bootTracePerf()) {
+		snprintf(mark, sizeof(mark), "page %s: document %ld ms", m_uri.c_str(), loaderMs() - t0);
+		bootTrace(mark);
+	}
 	/* The key of the page decides which windows its scripts may send messages
 	   to (natives_msg.cpp). The modules are not checked against it: only their
 	   signature is, not the tag they were signed for, so that a channel copied
@@ -975,28 +1085,53 @@ int thXmlLoader::threadProc()
 									char real[PATH_MAX + 1];
 									bool trusted = !isNetworkUri(src.c_str())
 									    && plainAmxPath(base, url, real) == 1;
-									void *img = load_file(
-									    trusted ? real : url.c_str(), &isize, 0);
+									string path = trusted ? string(real) : url;
+									struct stat st;
+									bool keep = !isPfsUri(path.c_str())
+									    && stat(path.c_str(), &st) == 0;
+									void *img =
+									    keep ? moduleCacheGet(path, st, &isize) : 0;
 
-									if (img == 0) {
-										m_resultCode = 404;
-										return 0;
-									}
-									plain = named || isAmxImage(img, isize);
-									if (plain) {
-										if (!wholeAmx(img, isize)) {
-											m_resultCode = 0xfffea067;
-											free(img);
+									nModules++;
+									if (img != 0) {
+										/* decrypted before, read from the same file */
+										nHits++;
+									} else {
+										img =
+										    load_file(path.c_str(), &isize, 0);
+										if (img == 0) {
+											m_resultCode = 404;
 											return 0;
 										}
-										if (!trusted)
-											m_untrusted = true;
-									} else if (__sce_dnas2_symbol60010(isize,
-									               (unsigned char *)img, 0, 0, &n)
-									    != 0) {
-										m_resultCode = 0xfffea06d;
-										free(img);
-										return 0;
+										plain = named || isAmxImage(img, isize);
+										if (plain) {
+											if (!wholeAmx(img, isize)) {
+												m_resultCode =
+												    0xfffea067;
+												free(img);
+												return 0;
+											}
+											if (!trusted)
+												m_untrusted = true;
+										} else {
+											long td = loaderMs();
+
+											if (__sce_dnas2_symbol60010(
+											        isize,
+											        (unsigned char *)img, 0,
+											        0, &n)
+											    != 0) {
+												m_resultCode =
+												    0xfffea06d;
+												free(img);
+												return 0;
+											}
+											tDecrypt += loaderMs() - td;
+											nDecrypted++;
+											if (keep)
+												moduleCachePut(path, st,
+												    img, n);
+										}
 									}
 									if (Script::IsValidAmx((const AMX_HEADER *)img,
 									        m_psmlVersion)) {
@@ -1034,6 +1169,11 @@ int thXmlLoader::threadProc()
 		return 0;
 	}
 	m_resultCode = 200;
+	if (bootTracePerf()) {
+		snprintf(mark, sizeof(mark), "page %s: %ld ms, modules %d (decrypted %d in %ld ms, from RAM %d)",
+		    m_uri.c_str(), loaderMs() - t0, nModules, nDecrypted, tDecrypt, nHits);
+		bootTrace(mark);
+	}
 	return 0;
 }
 
