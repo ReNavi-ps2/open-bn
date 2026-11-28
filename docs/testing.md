@@ -66,6 +66,11 @@ programs from the PC on a random TCP port: a firewall on the PC must let it thro
   cache files of `thImageDecoder::cachewrite` (`src/image/thimagedecoder.cpp`) in the three pixel
   modes, byte for byte; they are written in `/opt0/cache` and removed, the index of `bn` is not
   touched.
+- **`imgzoom_test`**: the bilinear scaling of images (`ImgOpQuadPointZoom`,
+  `src/image/imgopquadpointzoom.cpp`, fixed point) against the original version in double kept in
+  the test: the same bytes enlarging and reducing, RGBA8888 and INDEX8, through `QuadPointZoom` and
+  through the doubling/quartering steps of `OperateImp`. It also prints the time of a 320x224 →
+  640x448 zoom with both versions.
 
 pfsd serves several clients at once, each with its own mount points, so the tests run next to `bn`.
 But pfsd refuses to open a partition raw while another client has it mounted, and `bn` keeps

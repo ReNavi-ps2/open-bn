@@ -31,6 +31,7 @@ TESTS = {
     'uistrings_test': ['tests/uistrings_test.cpp'],
     'amx_loader_test': ['tests/amx_loader_test.cpp'],
     'imgcache_test': ['tests/imgcache_test.cpp'],
+    'imgzoom_test': ['tests/imgzoom_test.cpp'],
 }
 COMMON = ['tests/support/testutil.cpp', f'{UNITY}/unity.c']
 CFLAGS = f'-Itests -I{UNITY}'
