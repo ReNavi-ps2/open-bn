@@ -2,11 +2,17 @@
  * Texture manager: texture creation, upload, GS chaining and register queries.
  */
 
+#include <stdio.h>
 #include <string.h>
 
 #include "tm_int.h"
 
 static void _tmTextureSyncFreeCb(struct TmImage *img);
+
+/* GS blocks (256 bytes) sent to VRAM so far, for the frame statistics of
+   BN_PERFTRACE (tm.h). */
+unsigned int g_tmUploadBlocks;
+int g_tmTraceUploads;
 
 /* sync_free_cb of textures: releases the manager and, if present, the CLUT. */
 static void _tmTextureSyncFreeCb(struct TmImage *img)
@@ -248,10 +254,17 @@ int tmChainTexture(TmHandle h)
 		} while (succeeded);
 	}
 
-	if (allocA != 0)
+	if (allocA != 0) {
 		_tmChainImage(img, allocA);
-	if (allocB != 0)
+		g_tmUploadBlocks += img->cache_size;
+		if (g_tmTraceUploads)
+			fprintf(stderr, "bn-perf upload %p %dx%d flags %08x blocks %d mgr %08x\n", (void *)img,
+			    img->width, img->height, img->mip.word, img->cache_size, img->manager);
+	}
+	if (allocB != 0) {
 		_tmChainImage(clut, allocB);
+		g_tmUploadBlocks += clut->alloc_size_request;
+	}
 	if (allocA == 0 && allocB == 0)
 		return 0;
 

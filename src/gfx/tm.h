@@ -59,6 +59,11 @@ int tmGetManagerInfo(TmHandle mgr, struct TmManagerInfo *info);
 int tmSetManagerInfo(TmHandle mgr, struct TmManagerInfo *info);
 int tmGetFlushCount(TmHandle mgr);
 
+/* GS blocks (256 bytes) sent to VRAM by tmChainTexture so far. */
+extern unsigned int g_tmUploadBlocks;
+/* Nonzero: tmChainTexture prints each texture it sends (BN_PERFTRACE). */
+extern int g_tmTraceUploads;
+
 int tmGetWidth(TmHandle h);
 int tmGetHeight(TmHandle h);
 int tmGetPixelFormat(TmHandle h);

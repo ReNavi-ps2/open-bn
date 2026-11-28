@@ -53,6 +53,7 @@
 #include "lib/mymalloc.h"
 #include "lib/mymalloc2.h"
 #include "gfx/texture.h"
+#include "gfx/pltm.h"
 #include "image/thimagedecoder.h"
 #include "scene/objecttable.h"
 #include "xml/xmlparse_ns.h"
@@ -302,6 +303,7 @@ static void appStartup()
 	if (!g_graph.Init(0x90000, 0x200000))
 		return;
 	g_graph.SetTextureManager(Texture::Manager());
+	bootTraceSetTexManagers(PLTM_tmID(), Texture::Manager());
 	SceneInit(g_graph);
 	SceneSetFrameBuffer(0, fbuf0);
 	SceneSetFrameBuffer(1, fbuf1);
