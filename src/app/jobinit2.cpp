@@ -307,10 +307,10 @@ static void appStartup()
 	bootTrace("fonts");
 	thImageDecoder::Init();
 	bt2IpuInit();
-	/* packets 2 x 256 KB and the heap of display lists 1 MB (peaks 70 KB
-	   and 127 KB; Sony 2 x 576 KB and 2 MB); when full, gm_graph skips
-	   the draw (fFenceLo) or the list (fPacketFailB) */
-	if (!g_graph.Init(0x40000, 0x100000))
+	/* packets 2 x 384 KB and the heap of display lists 1 MB (peaks 164 KB in
+	   the Namco channel and 129 KB; Sony 2 x 576 KB and 2 MB); when full,
+	   gm_graph skips the draw (fFenceLo) or the list (fPacketFailB) */
+	if (!g_graph.Init(0x60000, 0x100000))
 		return;
 	g_graph.SetTextureManager(Texture::Manager());
 	bootTraceSetTexManagers(PLTM_tmID(), Texture::Manager());
