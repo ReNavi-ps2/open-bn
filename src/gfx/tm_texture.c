@@ -299,7 +299,11 @@ TmHandle tmCreateTexture(TmHandle mgr, int width, int height, unsigned int flags
 	int *tex0w;
 
 	fmt = flags & 0x00ffffff;
-	cache = _tmCalcMipmap(_tmGsSize(width, height, fmt), ((flags >> 24) & 7) + 1);
+	/* without mipmaps an image smaller than a page takes only its blocks */
+	if (((flags >> 24) & 7) == 0)
+		cache = _tmGsFootprint(width, height, fmt);
+	else
+		cache = _tmCalcMipmap(_tmGsSize(width, height, fmt), ((flags >> 24) & 7) + 1);
 	if (mgr <= 0)
 		return -5;
 	if (flags & TM_USER_IMAGE) {

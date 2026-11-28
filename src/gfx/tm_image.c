@@ -180,7 +180,9 @@ void *_tmCreateImage(int mgr, int width, int height, int flags, int extraSize)
 	img->mip.word = mode;
 	img->pixel_format = flags;
 	img->base_width = _tmGsWidth(width, flags);
-	img->alloc_size_request = _tmGsSize(width, height, flags);
+	/* the step between mip levels (_tmChainImage): whole pages with mipmaps */
+	img->alloc_size_request = ((unsigned int)mode >> 24 & 7) == 0 ? _tmGsFootprint(width, height, flags)
+	                                                              : _tmGsSize(width, height, flags);
 	img->alloc_used = -1;
 	img->manager = tmDuplicate(mgr);
 

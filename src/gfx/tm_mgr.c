@@ -133,9 +133,52 @@ ret0:
 	return 0;
 }
 
+/* Block order inside a GS page of PSMCT32 (8x8-pixel blocks) and PSMT8
+   (16x16): 8 blocks across, 4 down. */
+static const unsigned char s_tmGsBlockOrder[4][8] = {
+	{ 0, 1, 4, 5, 16, 17, 20, 21 },
+	{ 2, 3, 6, 7, 18, 19, 22, 23 },
+	{ 8, 9, 12, 13, 24, 25, 28, 29 },
+	{ 10, 11, 14, 15, 26, 27, 30, 31 },
+};
+
+/* Blocks an image of PSMCT32 or PSMT8 that fits in one GS page really spans
+   from its base (the GS adds the block order to TBP0, which need not be page
+   aligned): a 16x16 glyph of PSMT8 takes 1 block instead of the page (32) of
+   _tmGsSize. Other formats and larger images: _tmGsSize. */
+int _tmGsFootprint(int width, int height, int fmt)
+{
+	int bw, bh, r, c, m;
+
+	if (fmt == 0 && width <= 64 && height <= 32) {
+		bw = (width + 7) >> 3;
+		bh = (height + 7) >> 3;
+	} else if (fmt == 19 && width <= 128 && height <= 64) {
+		bw = (width + 15) >> 4;
+		bh = (height + 15) >> 4;
+	} else {
+		return _tmGsSize(width, height, fmt);
+	}
+	if (bw <= 0 || bh <= 0)
+		return _tmGsSize(width, height, fmt);
+	m = 0;
+	for (r = 0; r < bh; r++)
+		for (c = 0; c < bw; c++)
+			if (s_tmGsBlockOrder[r][c] > m)
+				m = s_tmGsBlockOrder[r][c];
+	return m + 1;
+}
+
+/* Allocation size: less than a page as it is (_tmGsFootprint), else whole
+   pages (rounded up to 32 blocks). */
+static int _tmGsRound(int size)
+{
+	return size < 32 ? size : (size + 31) & ~31;
+}
+
 int _tmGsCheck(GsAllocCtx *ctx, int size)
 {
-	int asize = (size + 31) & ~31;
+	int asize = _tmGsRound(size);
 
 	if (ctx->back_start < ctx->front_start + asize)
 		return -1;
@@ -149,7 +192,7 @@ int _tmGsCheck(GsAllocCtx *ctx, int size)
  */
 int _tmGsAlloc(GsAllocCtx *ctx, int *pUsed, int size)
 {
-	int asize = (size + 31) & ~31;
+	int asize = _tmGsRound(size);
 	int ret;
 	int gen;
 
@@ -168,13 +211,18 @@ int _tmGsAlloc(GsAllocCtx *ctx, int *pUsed, int size)
 		}
 		gen = ctx->front_gen;
 	} else {
+		int next;
+
 		if (*pUsed == ctx->back_gen)
 			return -1;
-		if (ctx->back_next - asize < ctx->front_next) {
+		/* whole pages stay page aligned below the blocks of small images */
+		next = (asize & 31) == 0 ? (ctx->back_next - asize) & ~31 : ctx->back_next - asize;
+		if (next < ctx->front_next) {
 			ctx->back_gen++;
 			ctx->back_next = ctx->back_start;
+			next = ctx->back_next - asize;
 		}
-		ctx->back_next -= asize;
+		ctx->back_next = next;
 		if (ctx->back_next < ctx->front_next) {
 			ctx->front_next = ctx->front_start;
 			ctx->front_gen++;
