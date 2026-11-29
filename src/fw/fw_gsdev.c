@@ -577,6 +577,18 @@ static int fwGs_resetVideoMode(int mode, int inter, int scrmode, int ffmode)
 	return 0;
 }
 
+static int s_1080iWidth = 1280;
+
+void fwGsSet1080iWidth(int w)
+{
+	s_1080iWidth = w;
+}
+
+int fwGs1080iWidth(void)
+{
+	return gs_env.videoMode == 81 ? s_1080iWidth : 0;
+}
+
 int fwGsInitDevice(int mode, int inter, int scrmode, int ffmode)
 {
 	int result;
@@ -631,6 +643,11 @@ int fwGsInitAll(int mode)
 		gs_env.ffMode = FW_FF_FIELD;
 		gs_env.interlace = 0;
 		gs_env.videoMode = 80;
+		break;
+	case FW_GS_DTV_1080I:
+		gs_env.ffMode = FW_FF_FIELD;
+		gs_env.interlace = 1;
+		gs_env.videoMode = 81;
 		break;
 	case FW_GS_NTSC_FRAME:
 	default:

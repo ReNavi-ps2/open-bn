@@ -69,6 +69,12 @@ static int g_dvdProgBit;             /* DVD progressive flag */
 static unsigned char g_scnf[45];      /* the 45 bytes of /dev/ps2sysconf */
 static SysCnfRaw g_raw;                /* current configuration */
 static SysCnfRaw g_saved;               /* copy saved by the last successful read or write */
+/* Not in Sony's bn: with Component output, 1080i instead of 480p. The NVM has no
+   room for it: the flag is the presence of S_1080I_PATH, read with the device,
+   written by cnfCollect. */
+#define S_1080I_PATH "/opt0/bn/sysconf/1080i"
+static int g_1080i;
+static int g_1080iSaved;
 /* indexed by city code: { offset from GMT in minutes, city code } */
 /* clang-format off */
 static short kTzCityTable[129][2] = {
@@ -385,6 +391,7 @@ static int cnfReadSysconfDevice(int, void **)
 	g_raw.rmGA = (g_scnf[19] >> 6) & 1;
 	g_raw.rmMenuCmd = g_scnf[19] >> 7;
 	g_dvdProgFirst = 0;
+	g_1080i = g_1080iSaved = access(S_1080I_PATH, F_OK) == 0;
 	if (g_scnf[17] & 0x80)
 		return 0;
 	if ((g_scnf[16] >> 5) != 0)
@@ -452,6 +459,17 @@ static int cnfCollect(int, void **)
 		return -1;
 	}
 	close(fd);
+	if (g_1080i != g_1080iSaved) {
+		if (g_1080i) {
+			int f = open(S_1080I_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+			if (f >= 0)
+				close(f);
+		} else {
+			unlink(S_1080I_PATH);
+		}
+		g_1080iSaved = g_1080i;
+		fwGsUpdateStatus();
+	}
 	if (g_raw.video != g_saved.video)
 		fwGsUpdateStatus();
 	cnf_clipClock();
@@ -987,6 +1005,10 @@ static cell AMX_NATIVE_CALL n_scnfGetVideo(AMX *, cell *)
 {
 	return g_raw.video;
 }
+static cell AMX_NATIVE_CALL n_scnfGet1080i(AMX *, cell *)
+{
+	return g_1080i;
+}
 static cell AMX_NATIVE_CALL n_scnfGetLang(AMX *, cell *)
 {
 	return g_raw.language;
@@ -1077,6 +1099,12 @@ static cell AMX_NATIVE_CALL n_scnfGetRmSysMenu(AMX *, cell *)
 	return g_raw.rmSysMenu;
 }
 
+/* 1080i chosen for the Component output (S_1080I_PATH). */
+int syscnf_get1080i()
+{
+	return g_1080i;
+}
+
 /* Screen format of the console: 0 4:3, 1 full, 2 16:9. */
 int syscnf_getAspect()
 {
@@ -1152,6 +1180,13 @@ static cell AMX_NATIVE_CALL n_scnfSetVideo(AMX *, cell *params)
 	/* Component output is progressive: applied at the next start of the graphics chain. */
 	SysOption.m_video = v;
 	SysOption.m_xgaMode = v;
+	return 0;
+}
+
+/* 1080i for the Component output: applied at the next start of the graphics chain. */
+static cell AMX_NATIVE_CALL n_scnfSet1080i(AMX *, cell *params)
+{
+	g_1080i = params[1] != 0;
 	return 0;
 }
 
@@ -2096,6 +2131,7 @@ AMX_NATIVE_INFO smallext_syscnf[] = {
 	{ "scnfGetSpdif", n_scnfGetSpdif },
 	{ "scnfGetAspect", n_scnfGetAspect },
 	{ "scnfGetVideo", n_scnfGetVideo },
+	{ "scnfGet1080i", n_scnfGet1080i },
 	{ "scnfGetLang", n_scnfGetLang },
 	{ "scnfGetCurVer", n_scnfGetCurVer },
 	{ "scnfGetMaxVer", n_scnfGetMaxVer },
@@ -2119,6 +2155,7 @@ AMX_NATIVE_INFO smallext_syscnf[] = {
 	{ "scnfSetSpdif", n_scnfSetSpdif },
 	{ "scnfSetAspect", n_scnfSetAspect },
 	{ "scnfSetVideo", n_scnfSetVideo },
+	{ "scnfSet1080i", n_scnfSet1080i },
 	{ "scnfSetLang", n_scnfSetLang },
 	{ "scnfSetCurVer", n_scnfSetCurVer },
 	{ "scnfSetMaxVer", n_scnfSetMaxVer },

@@ -10,6 +10,7 @@
 #include "scene.h"
 #include "scene/optid.h"
 #include "app/syscnf.h"
+#include "fw/fw_gsdev.h"
 
 static mat4 s_unitMatrix(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
     1.0f);
@@ -213,8 +214,12 @@ void Camera::ViewSetup(gm_graph &g)
 	tan_half_fov_y = vscreen_h * 0.5f / vscreen_z;
 	aspect = vscreen_w / vscreen_h;
 	/* On a 16:9 TV the 640x448 frame is anamorphic: the scene is seen 4/3 wider
-	   and the 2D layer, placed on the 640-wide screen, ends up in the middle. */
-	if (syscnf_getAspect() == 2)
+	   and the 2D layer, placed on the 640-wide screen, ends up in the middle.
+	   In 1080i (square points) the frame is shown 1280x896 or 1920x896 instead
+	   of 4:3: the scene is widened by the ratio of the two. */
+	if (fwGs1080iWidth())
+		aspect *= (float)fwGs1080iWidth() / 896.0f * 0.75f;
+	else if (syscnf_getAspect() == 2)
 		aspect *= 4.0f / 3.0f;
 	g.LoadMatrix(cam_perspective_tan(tan_half_fov_y, aspect, clip_near, clip_far));
 	g.SetEnableBits(g.fFlagsE | 0x10);

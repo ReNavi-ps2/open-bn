@@ -579,6 +579,7 @@ native scnfGetSummerTime();
 native scnfGetTimeNotation();
 native scnfGetTimeZoneCity();
 native scnfGetVideo();
+native scnfGet1080i();
 native scnfRead();
 native scnfSetAspect(aspect);
 native scnfSetATOKBind(key_bind);
@@ -603,6 +604,7 @@ native scnfSetTimeNotation(notation);
 /* Sets the city of the time zone, and its time zone. */
 native scnfSetTZCityAndVal(city);
 native scnfSetVideo(video);
+native scnfSet1080i(on);
 native scnfSync();
 native scnfWrite();
 native scnfwriteDVDProgBit();

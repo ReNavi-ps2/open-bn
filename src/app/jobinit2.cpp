@@ -110,6 +110,8 @@ static int s_bootRetry;
 /* Result of the appSysconfRead of appStartup: the startup job reads the
    configuration again only if it failed. */
 static int s_sysconfRead;
+/* --1080i: 1080i whatever the settings of the console */
+static int s_force1080i;
 
 /* Pad-to-key binding tables: zero-terminated lists of key codes. */
 /* clang-format off */
@@ -277,12 +279,18 @@ static void appStartup()
 	bootTrace("sysconf");
 	/* The menu is laid out on 640x448 in every mode and -s is ignored. -x or the
 	   Component setting of the console (Y Cb/Pb Cr/Pr) select 480p (DTV, 60 Hz
-	   on a PAL console too), the 640x448 centred in 720x480; otherwise the TV
-	   standard of the console (NTSC or PAL), interlaced. */
+	   on a PAL console too), the 640x448 centred in 720x480; --1080i or the
+	   Component setting with 1080i chosen select 1080i, the 640x448 magnified to
+	   1280x896 (4:3) or 1920x896 (16:9) and centred; otherwise the TV standard
+	   of the console (NTSC or PAL), interlaced. */
 	SysOption.m_specialMode = 0;
 	SysOption.m_resWidth = 640;
 	SysOption.m_resHeight = 448;
-	if (SysOption.getXGAMode() || SysOption.m_video) {
+	if (s_force1080i || (SysOption.m_video && syscnf_get1080i())) {
+		SysOption.setXGAMode();
+		fwGsSet1080iWidth(syscnf_getAspect() == 2 ? 1920 : 1280);
+		fwGsInitAll(FW_GS_DTV_1080I);
+	} else if (SysOption.getXGAMode() || SysOption.m_video) {
 		SysOption.setXGAMode();
 		fwGsInitAll(FW_GS_DTV_480P);
 	} else if (gs_crtc_mode == 0) {
@@ -616,13 +624,14 @@ static void appGraphRun()
 static struct option long_options[] = {
 	{ "help", 0, 0, 'h' },
 	{ "xga", 0, 0, 'x' },
+	{ "1080i", 0, 0, 'i' },
 	{ "special", 0, 0, 's' },
 	{ "newconsole", 0, 0, 'n' },
 	{ "clear", 0, 0, 'c' },
 	{ 0, 0, 0, 0 },
 };
 
-/* getopt_long on "xdsnhc" plus five long options; any other option prints
+/* getopt_long on "xdsnhc" plus six long options (--1080i has no short form); any other option prints
    the usage and exits. */
 static void appParseArgs(int argc, char **argv)
 {
@@ -633,6 +642,9 @@ static void appParseArgs(int argc, char **argv)
 		switch (c) {
 		case 'x':
 			SysOption.setXGAMode();
+			break;
+		case 'i':
+			s_force1080i = 1;
 			break;
 		case 's':
 			SysOption.setSPECIALMode();
@@ -649,6 +661,7 @@ static void appParseArgs(int argc, char **argv)
 			fprintf(stderr, " USAGE : sample [option]\n");
 			fprintf(stderr, "   --debug or -d   ScriptDebugger on\n");
 			fprintf(stderr, "   --xga or -x   XGA mode\n");
+			fprintf(stderr, "   --1080i   1080i mode\n");
 			fprintf(stderr, "   --newconsole or -n   New Console mode\n");
 			exit(0);
 		}

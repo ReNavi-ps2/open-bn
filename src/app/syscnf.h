@@ -12,6 +12,7 @@ int syscnf_getRMSysMenu_C();
 int syscnf_getRMGA_C();
 int syscnf_getRMMenuCMD_C();
 int syscnf_getAspect();
+int syscnf_get1080i();
 int writeDVDProgBit();
 void syscnf_initInitMode();
 void syscnf_setSysOpt(bool flag);

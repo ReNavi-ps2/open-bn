@@ -12,6 +12,7 @@
 #define FW_GS_DTV_720P 3
 #define FW_GS_PAL_FIELD 4
 #define FW_GS_DTV_480P 5   /* not in Sony's bn: 480p, progressive at 60 Hz */
+#define FW_GS_DTV_1080I 6  /* not in Sony's bn: 1080i, see fwGsSet1080iWidth */
 #define FW_GS_RESET_GIF 0x8000  /* reset only the GIF, not the whole GS */
 
 #ifdef __cplusplus
@@ -38,6 +39,11 @@ int fwVcInitEnable(int enable);
 int fwGsStartDisplay(int disp, int draw, int flag);
 int fwGsInitDevice(int mode, int inter, int scrmode, int ffmode);
 int fwGsInitAll(int mode);
+/* 1080i: width on the screen of the 640-wide menu, 1280 (4:3) or 1920 (16:9),
+   set before fwGsInitAll(FW_GS_DTV_1080I). fwGs1080iWidth returns it while the
+   output is 1080i, else 0. */
+void fwGsSet1080iWidth(int w);
+int fwGs1080iWidth(void);
 int fwGsReleaseDevice(void);
 int fwGsReleaseAll(void);
 int fwGsStoreImage(const char *file);

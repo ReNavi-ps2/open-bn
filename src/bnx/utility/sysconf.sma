@@ -610,7 +610,10 @@ get_sysconf_item(group, sub, item)
                 }
                 case SCREEN_COMPONENT_OUT:
                 {
-                    return 1 - scnfGetVideo();
+                    /* 0 Y Cb/Pb Cr/Pr (480p), 1 RGB, 2 Y Cb/Pb Cr/Pr 1080i */
+                    if (0 == scnfGetVideo())
+                        return 1;
+                    return scnfGet1080i() ? 2 : 0;
                 }
             }
         }
@@ -783,7 +786,8 @@ set_sysconf_item(group, sub, item, value)
                 }
                 case SCREEN_COMPONENT_OUT:
                 {
-                    return scnfSetVideo(1 - value);
+                    scnfSet1080i(2 == value);
+                    return scnfSetVideo(1 == value ? 0 : 1);
                 }
             }
         }
