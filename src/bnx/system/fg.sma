@@ -110,11 +110,11 @@ new Float:g_screen_w = 640.0;
 new Float:g_screen_h = 480.0;
 new Float:g_center_x = 320.0;
 /*
- * The width of the bars and their lines: wider than 640 * 4 / 3, so that they reach the edges of the screen when bn
- * widens the camera for 16:9 (the 2D layer stays 640 wide in the middle); in 4:3 the screen cuts off what is beyond.
- * g_screen_w still places the pad help on the right.
+ * The width of the bars and their lines: wider than the 640 * 4 / 3 of 16:9 and the 640 * 1920 / 896 * 3 / 4 of 1080i at
+ * 16:9, so that they reach the edges of the screen when bn widens the camera (the 2D layer stays 640 wide in the
+ * middle); in 4:3 the screen cuts off what is beyond. g_screen_w still places the pad help on the right.
  */
-new Float:g_bar_w = 860.0;
+new Float:g_bar_w = 1100.0;
 
 is_lr_button(index)
 {
