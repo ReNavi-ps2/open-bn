@@ -963,6 +963,79 @@ hide_versions()
     }
 }
 
+/*
+ * The crystal cubes behind the menu (menu/cubes with menu/camera on the camera): scripts and textures Sony left
+ * in the page but no longer used. They are created only when the page declares the SCRIPT elements "cubes" and
+ * "camera" and the IMG elements "sysconf_crystal0" to "sysconf_crystal3".
+ */
+new g_cubes;
+new g_crystal_tex[4];
+
+create_cubes()
+{
+    if (!domFindTag(domRoot(), "SCRIPT", "cubes", 0) || !domFindTag(domRoot(), "SCRIPT", "camera", 0))
+    {
+        return;
+    }
+    for (new i; i < 4; i++)
+    {
+        new id[32];
+        new url[256];
+        sprintf(id, "sysconf_crystal%d", i);
+        if (!get_tag_attr("IMG", id, "src", url, 256))
+        {
+            return;
+        }
+        imgDecStart(url, 0, 0, -1, 100, 0);
+        new status;
+        while (IMG_BUSY == (status = imgDecSync()))
+        {
+            sleep;
+        }
+        if (IMG_DONE != status)
+        {
+            return;
+        }
+        g_crystal_tex[i] = imgTexID();
+        imgKeepTex(g_crystal_tex[i]);
+    }
+    AttachScript(Camera(0), _, "camera");
+    g_cubes = CreateNull(Scene(0));
+    AttachScript(g_cubes, _, "cubes");
+    SetPubVar(g_cubes, "center_x", 0.6);
+    SetPubVar(g_cubes, "center_y", 0.4);
+    SetPubVar(g_cubes, "texid_0", g_crystal_tex[0]);
+    SetPubVar(g_cubes, "texid_1", g_crystal_tex[1]);
+    SetPubVar(g_cubes, "texid_2", g_crystal_tex[2]);
+    SetPubVar(g_cubes, "texid_3", g_crystal_tex[3]);
+}
+
+/* Sends a message to the cubes, if they are there. */
+cubes_msg(msg[], a, Float:b)
+{
+    if (g_cubes)
+    {
+        SendMessage(g_cubes, TAG(msg), a, b, 0, 0);
+    }
+}
+
+/* Fades the cubes out, stops the camera script and releases the textures. */
+destroy_cubes()
+{
+    if (!g_cubes)
+    {
+        return;
+    }
+    cubes_msg("QUIT", 0, 0.0);
+    SendMessage(Camera(0), TAG("QUIT"), 0, 0, 0, 0);
+    wait_ms(500);
+    for (new i; i < 4; i++)
+    {
+        imgReleaseTex(g_crystal_tex[i]);
+    }
+    g_cubes = 0;
+}
+
 main()
 {
     new scroll_pos = -1;
@@ -1004,6 +1077,7 @@ main()
     SetOptionI(window, TAG("ZSRT"), ZSORT_BACKGROUND);
     SetOptionI(window, TAG("ALPH"), BLEND_ADD);
     AttachScript(window, _, "window");
+    create_cubes();
     new scroll_bar;
     scroll_bar = CreateNull(window);
     SetPos(scroll_bar, -400.0, 25.5, 0.0, 0);
@@ -1066,6 +1140,7 @@ main()
                 new url[256];
                 get_tag_attr("IMG", g_group_images[cursor], "src", url, 256);
                 SendMessageStr(window, TAG("IMAG"), url);
+                cubes_msg("SLCT", cursor, 1.0);
                 shown_group = cursor;
             }
         }
@@ -1095,8 +1170,10 @@ main()
                         send_focus(focus, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
                         SendMessage(menu, TAG("FADE"), 0, float(300), 0, 0);
                         SendMessageStr(title, TAG("UTF8"), "");
+                        cubes_msg("INTO", 0, 0.0);
                         wait_ms(300);
                         run_group(a, scroll_bar, focus, window);
+                        cubes_msg("AWAY", 0, 0.0);
                         SendMessage(menu, TAG("FADE"), 1.0, float(400), 0, 0);
                         {
                             new text[64];
@@ -1123,6 +1200,7 @@ main()
         sleep;
     }
     kill_object(focus);
+    destroy_cubes();
     SendMessage(menu, TAG("FADE"), 0, float(300), 0, 0);
     SendMessage(scroll_bar, TAG("FADE"), 0, float(300), 0, 0);
     SendMessage(title, TAG("FADE"), 0, float(300), 0, 0);
