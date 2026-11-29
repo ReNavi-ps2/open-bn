@@ -1002,8 +1002,9 @@ create_cubes()
     AttachScript(Camera(0), _, "camera");
     g_cubes = CreateNull(Scene(0));
     AttachScript(g_cubes, _, "cubes");
-    SetPubVar(g_cubes, "center_x", 0.6);
-    SetPubVar(g_cubes, "center_y", 0.4);
+    /* As the utility menu of BBN 0.1.0: three cubes, bright when the camera is close to one. */
+    SetPubVar(g_cubes, "cube_num", 3);
+    SetPubVar(g_cubes, "near_fade", 0);
     SetPubVar(g_cubes, "texid_0", g_crystal_tex[0]);
     SetPubVar(g_cubes, "texid_1", g_crystal_tex[1]);
     SetPubVar(g_cubes, "texid_2", g_crystal_tex[2]);
@@ -1026,6 +1027,7 @@ destroy_cubes()
     {
         return;
     }
+    cubes_msg("AWAY", 0, 0.0);
     cubes_msg("QUIT", 0, 0.0);
     SendMessage(Camera(0), TAG("QUIT"), 0, 0, 0, 0);
     wait_ms(500);
@@ -1096,6 +1098,10 @@ main()
         SetOptionI(title, TAG("SX64"), 2 * 64);
         SetOptionI(title, TAG("SY64"), 2 * 64);
         get_list_title_pos(0, 5, 1, x, y);
+        if (g_cubes)
+        {
+            x = 0.45; /* between the crystal on the left and the image of the group */
+        }
         /* raised to make room for the nine groups */
         SetPos(title, screen_w * (x - 0.671875), screen_h * (y - 0.65), 0.0, 0);
         SetOptionI(title, TAG("FONT"), FontID(0));
@@ -1120,6 +1126,9 @@ main()
     }
     wait_ms(400);
     wait_scnf();
+    /* The camera flies to the first cube and stays in front of it while the others fade away. */
+    cubes_msg("SLCT", 0, 0.55);
+    cubes_msg("INTO", 0, 0.0);
     new active = menu; /* the menu while it has the focus, 0 while a group runs */
     SendMessage(active, TAG("FOCS"), TAG("FRST"), 0, 0, 0);
     for (new shown_group = -1; ; )
@@ -1140,7 +1149,6 @@ main()
                 new url[256];
                 get_tag_attr("IMG", g_group_images[cursor], "src", url, 256);
                 SendMessageStr(window, TAG("IMAG"), url);
-                cubes_msg("SLCT", cursor, 1.0);
                 shown_group = cursor;
             }
         }
@@ -1170,7 +1178,7 @@ main()
                         send_focus(focus, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
                         SendMessage(menu, TAG("FADE"), 0, float(300), 0, 0);
                         SendMessageStr(title, TAG("UTF8"), "");
-                        cubes_msg("INTO", 0, 0.0);
+                        cubes_msg("INTO", 1, 0.0); /* into the cube */
                         wait_ms(300);
                         run_group(a, scroll_bar, focus, window);
                         cubes_msg("AWAY", 0, 0.0);

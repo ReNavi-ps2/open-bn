@@ -22,6 +22,7 @@ public texid_0; /* the textures of the faces of a cube; texid_0 is on two faces 
 public texid_1; /* on one face */
 public texid_2; /* on one face */
 public texid_3; /* on one face */
+public near_fade = 1; /* 0: no fading of the cubes close to the camera (as in BBN 0.1.0, bright when the camera is near) */
 new g_kept_cube = -1; /* the cube the fade leaves as it is, -1 for none */
 /* The fade of the cubes goes from g_fade_from to g_fade_to with the timer animation of this object. */
 new Float:g_fade_from;
@@ -94,7 +95,7 @@ main()
         SetOptionF(cubes[i], TAG("FADE"), 0.0);
         SetOptionF(cubes[i], TAG("RFF0"), 0.2);
         SetOptionF(cubes[i], TAG("RFF1"), 0.4);
-        SetOptionF(cubes[i], TAG("NEAR"), 16.0);
+        SetOptionF(cubes[i], TAG("NEAR"), near_fade ? 16.0 : -100000.0);
         new Float:x;
         new Float:y;
         new Float:z;
