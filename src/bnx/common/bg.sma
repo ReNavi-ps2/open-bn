@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/common/bg.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The common background: two layers of space and a cloud, behind a black cover that "STRT" fades out. Linked
+ * The common background: two layers of space (three with the IMG "space2": a far one in the rich arrangements) and a cloud, behind a black cover that "STRT" fades out. Linked
  * to the camera of the main window, its camera follows it by a fraction of its moves.
  */
 
@@ -54,6 +54,28 @@ new g_cloud;
 new Float:g_layer_dist = 500.0; /* the distance at which a layer fills the screen */
 new Float:g_rot_follow = 0.4; /* the fraction of the main camera's rotation that the camera follows */
 new Float:g_pos_follow = 0.4; /* the same for its position */
+new g_far_tex; /* the texture of the far layer (IMG "space2"), 0 for none */
+const Float:FAR_SCALE = 55.0; /* farther than the other two (40 and 25): it moves the least */
+const Float:FAR_ALPHA = 0.5;
+
+/* Creates the far layer when there is its texture. */
+create_far_layer(&plane, Float:alpha, Float:duration)
+{
+    plane = 0;
+    if (g_far_tex)
+    {
+        create_layer(plane, g_far_tex, 0.0, 0.0, -g_layer_dist, FAR_SCALE, alpha, duration);
+    }
+}
+
+/* Fades the far layer, if any, to alpha. */
+fade_far_layer(plane, Float:alpha, Float:duration)
+{
+    if (plane)
+    {
+        AnimColor(plane, 1.0, 1.0, 1.0, alpha, duration, 0.0, ANIM_FUNC_LINEAR);
+    }
+}
 
 main()
 {
@@ -135,14 +157,25 @@ main()
         }
         imgKeepTex(imgTexID());
         textures[1] = imgTexID();
+        if (get_tag_attr("IMG", "space2", "src", url, 128))
+        {
+            start_image_decode2(url);
+            if (IMG_DONE == finish_image_decode())
+            {
+                imgKeepTex(imgTexID());
+                g_far_tex = imgTexID();
+            }
+        }
     }
     new layer0;
     new layer1;
+    new layer2; /* the far layer, 0 in the poor arrangements or without its texture */
     new layout = LAYOUT_RICH1;
     new Float:fade_in_time = 1000.0;
     create_layer(layer0, textures[0], 0.0, 0.0, -g_layer_dist, 40.0 * 1.0, 0.0, 2500.0);
     SetRot(layer0, 0.0, 0.0, 3.141592, 0, 0);
     create_layer(layer1, textures[1], 0.0, 0.0, -g_layer_dist, 25.0 * 1.0, 0.0, 2500.0);
+    create_far_layer(layer2, 0.0, 2500.0);
     new linked;
     new main_scene;
     new main_camera;
@@ -180,6 +213,7 @@ main()
             {
                 AnimColor(layer0, 1.0, 1.0, 1.0, a, c, 0.0, ANIM_FUNC_LINEAR);
                 AnimColor(layer1, 1.0, 1.0, 1.0, b, c, 0.0, ANIM_FUNC_LINEAR);
+                fade_far_layer(layer2, a * FAR_ALPHA, c);
             }
             else if (msg == TAG("POOR"))
             {
@@ -197,6 +231,7 @@ main()
                 }
                 AnimColor(layer0, 1.0, 1.0, 1.0, 0.0, b, 0.0, ANIM_FUNC_LINEAR);
                 AnimColor(layer1, 1.0, 1.0, 1.0, 0.0, b, 0.0, ANIM_FUNC_LINEAR);
+                fade_far_layer(layer2, 0.0, b);
                 fade_in_time = a;
             }
             else if (msg == TAG("RICH"))
@@ -215,6 +250,7 @@ main()
                 }
                 AnimColor(layer0, 1.0, 1.0, 1.0, 0.0, b, 0.0, ANIM_FUNC_LINEAR);
                 AnimColor(layer1, 1.0, 1.0, 1.0, 0.0, b, 0.0, ANIM_FUNC_LINEAR);
+                fade_far_layer(layer2, 0.0, b);
                 fade_in_time = a;
             }
             else if (msg == TAG("CLDR"))
@@ -314,17 +350,28 @@ main()
         {
             Destroy(layer0);
             Destroy(layer1);
+            if (layer2)
+            {
+                Destroy(layer2);
+                layer2 = 0;
+            }
             if (layout == -LAYOUT_RICH1)
             {
                 create_layer(layer0, textures[0], 0.0, 1.0, -g_layer_dist, 40.0 * 1.0, 0.8, fade_in_time);
                 create_layer(layer1, textures[1], 0.0, 1.0, -g_layer_dist, 25.0 * 1.0, 1.0, fade_in_time);
                 SetRot(layer0, 0.0, 0.0, 3.141592, 0, 0);
+                create_far_layer(layer2, FAR_ALPHA, fade_in_time);
             }
             else if (layout == -LAYOUT_RICH2)
             {
                 create_layer(layer0, textures[0], 0.0, 1.0, -g_layer_dist, 40.0 * 1.0, 0.8, fade_in_time);
                 create_layer(layer1, textures[1], 0.0, 1.0, -g_layer_dist, 25.0 * 1.0, 1.0, fade_in_time);
                 SetRot(layer1, 0.0, 0.0, 3.141592, 0, 0);
+                create_far_layer(layer2, FAR_ALPHA, fade_in_time);
+                if (layer2)
+                {
+                    SetRot(layer2, 0.0, 0.0, 3.141592, 0, 0);
+                }
             }
             else if (layout == -LAYOUT_POOR1)
             {
