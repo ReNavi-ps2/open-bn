@@ -144,7 +144,7 @@ static unsigned short g_padKeys[34] = {
 /* clang-format on */
 
 /* key lists in use, set by myUsbKeyboard_Init */
-static unsigned short *myUsbKeyboard_ctrl = g_padKeys;
+static unsigned short *myUsbKeyboard_bindings = g_padKeys;
 
 #define KDGKBTYPE 0x4B33
 #define KB_84  1
@@ -934,16 +934,18 @@ void myUsbKeyboard_Clear(void)
 	myUsbKeyboard_LastPseudoPadData = 0;
 }
 
-void myUsbKeyboard_Init(void *ctrl)
+/* Selects the keyboard bindings of the pad, a table laid out as g_padKeys (the modules pass the gBindKeytable*
+   tables of jobinit2.cpp). */
+void myUsbKeyboard_Init(void *bindings)
 {
-	myUsbKeyboard_ctrl = (unsigned short *)ctrl;
+	myUsbKeyboard_bindings = (unsigned short *)bindings;
 }
 
 void myUsbKeyboard_Terminate(void)
 {}
 
 /* Sets the pad bits of the buttons whose keycode list in
-   *myUsbKeyboard_ctrl contains key. */
+   *myUsbKeyboard_bindings contains key. */
 static int myUsbKeyboard__SetPad(int key)
 {
 	unsigned int i;
@@ -957,7 +959,7 @@ static int myUsbKeyboard__SetPad(int key)
 	if (!key)
 		return 1;
 
-	for (i = 0, j = 0, p = myUsbKeyboard_ctrl; i < 16; i = n) {
+	for (i = 0, j = 0, p = myUsbKeyboard_bindings; i < 16; i = n) {
 		n = i + 1;
 		b = g_padBit + i;
 		m = myUsbKeyboard_LastPseudoPadData;
@@ -966,7 +968,7 @@ static int myUsbKeyboard__SetPad(int key)
 			j++;
 			if (c == key) {
 				m |= *b;
-				break;
+				break; /* NOTE: bug: leaves j inside the list, so the following buttons read shifted lists */
 			}
 		}
 		myUsbKeyboard_LastPseudoPadData = m;

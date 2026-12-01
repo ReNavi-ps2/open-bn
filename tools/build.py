@@ -63,9 +63,11 @@ TOOL = os.environ.get('BN_TOOL') or f'{ROOT}/docker/toolchain/sony'             
 INC = os.environ.get('BN_INC') or f'{ROOT}/docker/toolchain/include'                # its headers (make headers)
 BIN = os.environ.get('BN_BINUTILS') or f'{ROOT}/docker/toolchain/sonybinutils'           # Sony binutils 2.9EE (make sony-binutils)
 AS, LD, STRIP = (f'{BIN}/mipsEEel-linux-{t}' for t in ('as', 'ld', 'strip'))
-# the pins of docker/Dockerfile.sonybinutils: an ld built without
-# docker/patches/ld-compact-rel-relvaddr.patch links, but writes different bytes at every link
-TOOL_SHA1 = {AS: 'e07c3a4602f51e75a321f83963ce302d624c0b43', LD: 'ccaa3d26986fab487abaf619cfde7c33c7fa6bda'}
+# the pins of docker/Dockerfile.sonybinutils: an as built without
+# docker/patches/gas-overlapping-memcpy.patch can turn the lui of a NO_PIC macro into a
+# load/store, an ld built without docker/patches/ld-compact-rel-relvaddr.patch links, but
+# writes different bytes at every link
+TOOL_SHA1 = {AS: 'a7cd60b7f240ac2c387dba861eac6d61ccaab175', LD: 'ccaa3d26986fab487abaf619cfde7c33c7fa6bda'}
 KIT = os.environ.get('BN_KIT') or f'{ROOT}/docker/kit/rootfs'                       # the PS2 Linux Kit (make kit)
 SC = os.environ.get('BN_SC') or f'{ROOT}/docker/toolchain/small/sc'                # Small 2.1.0 (make small)
 # the options of every script (docs/scripts.md); -i and the paths are added per script

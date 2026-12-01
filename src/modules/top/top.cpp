@@ -1,8 +1,6 @@
 /*
- * The Top Menu module. bn dlopens it from /opt0/bn/modules/, calls Init and
- * registers FuncTable, the Small natives "topIsp*" that the pages of the Top
- * Menu call to list the ISP settings files of /opt0/bn/sysconf/ispch and read
- * their key=value pairs.
+ * The Top Menu module (/opt0/bn/modules/top.so): the Small natives "top*" that list the
+ * ISP settings files of /opt0/bn/sysconf/ispch and read their key=value pairs.
  */
 
 #include <stdlib.h>
@@ -32,22 +30,22 @@ static cell AMX_NATIVE_CALL n_topInit(AMX *amx, cell *params);
 static int isp_scan(const char *dir)
 {
 	isp_files.clear();
-	int d = BBopendirCPP(dir);
-	if (d >= 0) {
+	int dir_handle = BBopendirCPP(dir);
+	if (dir_handle >= 0) {
 		struct dirent *ent;
-		while ((ent = BBreaddirCPP(d)) != 0) {
+		while ((ent = BBreaddirCPP(dir_handle)) != 0) {
 			if (strcmp(ent->d_name, ".") == 0)
 				continue;
 			if (strcmp(ent->d_name, "..") == 0)
 				continue;
 			isp_files.push_back(string(dir) + "/" + ent->d_name);
 		}
-		BBclosedirCPP(d);
+		BBclosedirCPP(dir_handle);
 	}
 	return 0;
 }
 
-static void isp_load()
+static void isp_scan_ispch()
 {
 	isp_scan(ispch_dir);
 }
@@ -113,7 +111,7 @@ static cell AMX_NATIVE_CALL n_topIspClose(AMX *amx, cell *params)
 	return 0;
 }
 
-/* topIspGetValue(key[], value[]): copies the value of key from isp_values; 1 if found, else 0. */
+/* topIspGetValue(key[], value[], maxlength): copies the value of key from isp_values; 1 if found, else 0. */
 static cell AMX_NATIVE_CALL n_topIspGetValue(AMX *amx, cell *params)
 {
 	map<string, string>::iterator it;
@@ -122,11 +120,12 @@ static cell AMX_NATIVE_CALL n_topIspGetValue(AMX *amx, cell *params)
 
 	if (amx_GetAddr(amx, params[1], &cstr) != AMX_ERR_NONE)
 		return 0;
-	amx_GetString(key, cstr);
+	amx_GetString(key, cstr); /* NOTE: bug: no limit, a key of 32 characters or more overflows the buffer */
 	if ((it = isp_values.find(key)) != isp_values.end()) {
 		cell *dest;
 		if (amx_GetAddr(amx, params[2], &dest) != AMX_ERR_NONE)
 			return 0;
+		/* NOTE: bug: maxlength is ignored, the whole value is written */
 		amx_SetString(dest, (char *)(*it).second.c_str(), 1);
 		return 1;
 	}
@@ -160,6 +159,6 @@ extern "C" void Exit()
 static cell AMX_NATIVE_CALL n_topInit(AMX *amx, cell *params)
 {
 	NaviMenu::Enable(true);
-	isp_load();
+	isp_scan_ispch();
 	return 0;
 }

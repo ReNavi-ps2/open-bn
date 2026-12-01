@@ -512,6 +512,7 @@ static cell AMX_NATIVE_CALL n_sysUpdateTMStart(AMX *amx, cell *params)
 
 	s_tmMode = params[3] != 0;
 	if (amx_GetAddr(amx, params[1], &cptr) == AMX_ERR_NONE) {
+		/* NOTE: bug: no limit, buf overflows at 256 characters and path sooner (URL directory + buf + "/") */
 		amx_GetString(buf, cptr);
 		if (s_tmMode != 0) {
 			r = MakeTmDir(path, buf, s_conf.url.c_str());
@@ -583,6 +584,7 @@ static cell AMX_NATIVE_CALL n_sysUpdateTMPath(AMX *amx, cell *params)
 	char a[256];
 	cell *cptr;
 
+	/* NOTE: bug: no limit, a or b overflow at 256 characters and out sooner (prefix + file name) */
 	if (amx_GetAddr(amx, params[3], &cptr) == AMX_ERR_NONE)
 		amx_GetString(a, cptr);
 	if (amx_GetAddr(amx, params[2], &cptr) == AMX_ERR_NONE)
@@ -627,16 +629,6 @@ static cell AMX_NATIVE_CALL n_sysUpdateChkFlag(AMX *amx, cell *params)
 static cell AMX_NATIVE_CALL n_sysUpdateClrFlag(AMX *amx, cell *params)
 {
 	return remove(SYSUPDATE_TMP);
-}
-
-/* True when [p,q] lies entirely in the script heap or entirely in its stack. */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
 }
 
 /*
@@ -907,6 +899,7 @@ static cell AMX_NATIVE_CALL n_sysInitBNVersion(AMX *amx, cell *params)
 		close(fd);
 	}
 	if (amx_GetAddr(amx, params[1], &cptr) == AMX_ERR_NONE) {
+		/* NOTE: bug: no limit, a string of 256 characters or more overflows the buffer */
 		amx_GetString(buf, cptr);
 		ClearUpInfo();
 		ReadUpInfoFile(buf);
@@ -943,6 +936,7 @@ static cell AMX_NATIVE_CALL n_sysUpdateGetEura(AMX *amx, cell *params)
 	int ret = -1;
 
 	if (amx_GetAddr(amx, params[1], &cptr) == AMX_ERR_NONE) {
+		/* NOTE: bug: no limit, a string of 256 characters or more overflows the buffer */
 		amx_GetString(path, cptr);
 		scepfsInit();
 		if (scepfsMount("pfs0:", "hdd0:__contents", 0, 0, 0) >= 0) {

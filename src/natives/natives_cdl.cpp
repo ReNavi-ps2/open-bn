@@ -45,16 +45,6 @@ static string s_patName;
 static string s_titleSubId;
 static string s_patSize;
 
-/* True when [p,q] lies entirely in the script heap or entirely in its stack. */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
-}
-
 /* Value of attribute name of an XML element, as a string ("" if absent) or as
    a decimal integer (0 if absent). */
 static string dat_xml_attr_string(NamedNodeMap *attrs, const char *name)

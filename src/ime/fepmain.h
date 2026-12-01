@@ -28,6 +28,10 @@
 #define FEP_KEY_CTRL 0x1000
 #define FEP_KEY_ALT 0x2000
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 int fepmain_init(int mode, int speed);
 int fepmain_setpreedit(int num, unsigned short *chars, unsigned short *attrs);
 int fepmain_recvkey(int code);
@@ -57,5 +61,9 @@ void fepmain_move(int x, int y, FepRect *line, FepRect *field);
 void fepmain_txtchangealpha(int index, int alpha);
 unsigned short fepmain_check_modifierkey(void);
 void fepmain_clearstate_modifierkey(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

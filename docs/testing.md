@@ -59,6 +59,10 @@ programs from the PC on a random TCP port: a firewall on the PC must let it thro
   memory) and for a page from a CD-ROM or the network. A plain program named `.bnx` (or named
   without an extension) is loaded as it is under the same rules, except that a page from the network
   may load it too.
+- **`dnas_ar_test`**: the archive of a download package (`src/dnas/dnas_ar.c`) read from a file on
+  the disk in memory: members stored in plaintext (headers, bodies, skips, zero padding at the end,
+  truncated, personalized or overlong members), and the streams handed to the DNAS2 reader instead:
+  encrypted, truncated, or not starting with a valid member.
 - **`imgcache_test`**: the index of the image cache (`Database`, `src/app/database.cpp`) on files
   written in `/bntmp/test`: an index listing its records newest first is read as it is, a new record
   is appended after an empty line, a removal rewrites the file newest first, a record cut by a power

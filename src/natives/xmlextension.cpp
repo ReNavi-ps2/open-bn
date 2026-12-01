@@ -543,16 +543,6 @@ static cell AMX_NATIVE_CALL n_xmlLoadGetInfo(AMX *amx, cell *params)
 	return 0;
 }
 
-/* True if [p, q] lies entirely in the AMX heap or entirely in the script stack. */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
-}
-
 /* xmlGetURI(dst, size): copies the URI of the current window, truncated to `size` cells. */
 static cell AMX_NATIVE_CALL n_xmlGetURI(AMX *amx, cell *params)
 {

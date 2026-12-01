@@ -2426,7 +2426,6 @@ create_album(count, select)
 load_album(&album, mode, select)
 {
     SetSystemParam(SYS_PADHELP, 0);
-    show_caption2(_, _, 0.0, 400.0, 0.0);
     if (g_active == album)
     {
         unfocus_box();
@@ -2442,19 +2441,28 @@ load_album(&album, mode, select)
     }
     if (ALBUM_DISC != g_album_mode)
     {
-        AnimTimerManager(Self(), 1000.0, 0.0, ANIM_FUNC_LINEAR);
-        wait_ms(200);
+        /* the old album fades out for 1 s before it is destroyed; with no old album there is nothing to wait for */
+        if (album)
+        {
+            AnimTimerManager(Self(), 1000.0, 0.0, ANIM_FUNC_LINEAR);
+        }
+        /* fades out any caption on screen at the same time */
         new text[64];
         get_tag_attr("TEXT", "msggame_reading_data", "value", text, 64);
         show_caption2(text, _, 1.0, 400.0, 0.0);
         SetSystemParam(SYS_PADHELP, 0);
-        wait_ms(400);
+    }
+    else
+    {
+        show_caption2(_, _, 0.0, 400.0, 0.0);
     }
     SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 0);
     SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
     new count = query_album(mode);
     SetSystemParam(SYS_ENABLE_NAVIMENU, 1);
     SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 1);
+    /* "reading data" stays only while the games are read */
+    show_caption2(_, _, 0.0, 400.0, 0.0);
     while (ANIM_DONE != AnimGetState(Self(), ANIM_TIMER))
     {
         sleep;
@@ -2471,17 +2479,14 @@ load_album(&album, mode, select)
             select = count - 1;
         }
         album = create_album(count, select);
-        show_caption2(_, _, 0.0, 400.0, 0.0);
     }
     else if (0 == count)
     {
-        show_caption2(_, _, 0.0, 400.0, 0.0);
         wait_ms(200);
         show_album_error(count);
     }
     else
     {
-        show_caption2(_, _, 0.0, 400.0, 0.0);
         wait_ms(200);
     }
     return count;
@@ -2519,17 +2524,11 @@ create_album_item(path, index, count)
             }
             else if (atoi(jackets) >= 1 && atoi(jackets) <= 999)
             {
+                /* no stat here: it mounts the partition on the main thread at every step of the album. The default
+                   icon is kept for a game without a jacket, where the decoding fails. */
                 append_string(icon_path, "/jkt_001.png", 256);
-                new mode;
-                new size;
-                if (0 == fileLstat(icon_path, mode, size))
-                {
-                    SendMessageStr(item, TAG("DCDE"), icon_path);
-                }
-                else
-                {
-                    SendMessage(item, TAG("TEX"), g_default_icon, 1.0, 0, 0);
-                }
+                SendMessage(item, TAG("TEX"), g_default_icon, 1.0, 1, 0);
+                SendMessageStr(item, TAG("DCDE"), icon_path);
             }
             else
             {

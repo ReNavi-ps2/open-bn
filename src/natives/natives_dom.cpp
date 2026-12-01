@@ -23,15 +23,6 @@
 
 #include "script/script.h"
 
-/* True when [p,q] lies entirely in the script heap or entirely in its stack. */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
-}
 /* domGetTagName(tag, buf, size): tag name of the element, truncated to size cells. */
 static cell AMX_NATIVE_CALL n_domGetTagName(AMX *amx, cell *params)
 {

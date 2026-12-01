@@ -1,6 +1,7 @@
 /*
  * The tables of native functions offered to the Small scripts, one per group
- * of natives (AMX_NATIVE_INFO arrays, ended by a null entry).
+ * of natives (AMX_NATIVE_INFO arrays, ended by a null entry), and the address
+ * check the natives apply to the ranges of script memory they write.
  */
 
 #ifndef SMALLEXT_H
@@ -45,5 +46,15 @@ extern AMX_NATIVE_INFO smallext_sys_p[];
 extern AMX_NATIVE_INFO smallext_play[];
 extern AMX_NATIVE_INFO smallext_shortcut[];
 extern AMX_NATIVE_INFO smallext_initterm_p[];
+
+/* True when [first,last] lies entirely in the script's data and heap (0..hea) or entirely in its stack (stk..stp). */
+static inline int amx_addr_ok(AMX *amx, cell first, cell last)
+{
+	if (first >= 0 && first < amx->hea && last >= 0 && last < amx->hea)
+		return 1;
+	if (first >= amx->stk && first < amx->stp && last >= amx->stk && last < amx->stp)
+		return 1;
+	return 0;
+}
 
 #endif

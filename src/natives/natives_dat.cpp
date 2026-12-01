@@ -87,16 +87,6 @@ public:
 
 int DatData::instance_count = 0;
 
-/* True when [p,q] lies entirely in the script heap or entirely in its stack. */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
-}
-
 /* The data state of a script, user data '_DAT'. */
 static inline DatData *ScriptDatData(Script *owner)
 {

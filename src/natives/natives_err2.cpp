@@ -17,16 +17,6 @@
 /* Album names kept by err20007..err20009, one per line. */
 string albumNameList;
 
-/* True when [p,q] lies entirely in the script heap or entirely in its stack. */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
-}
-
 /*
  * err20001(path, buf): turns a path into a URL. "pfs:" paths become
  * "file://" + the whole path, any other "scheme:rest" becomes "scheme://rest".

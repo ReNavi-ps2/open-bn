@@ -36,6 +36,7 @@ int conkbd_setkanalock_fix(int fix);
 void conkbd_shutdown(void);
 void myUsbKeyboard_Run(void);
 void myUsbKeyboard_Clear(void);
+void myUsbKeyboard_Init(void *bindings);
 
 extern unsigned short myUsbKeyboard_LastPseudoPadData;
 

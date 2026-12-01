@@ -19,6 +19,11 @@ extern int launcher_vt;
 extern char launcher_arg[1024];
 extern gm_graph g_graph;
 
+/* Keyboard bindings of the pad for myUsbKeyboard_Init (conkbd.h), used by the modules. */
+extern unsigned short gBindKeytableDefault[];
+extern unsigned short gBindKeytableDisableLnRn[];
+extern unsigned short gBindKeytableForMailer[];
+
 void jobInit2(thJob *job);
 int exec_binary(char *cmd, char *arg);
 int exec_script(char *cmd, char *arg);

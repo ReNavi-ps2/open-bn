@@ -141,16 +141,6 @@ static int amxFormat(string &out, AMX *amx, const cell *fmt, const cell *args, i
 	return n;
 }
 
-/* True when [p,q] lies entirely in the script heap or entirely in its stack. */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
-}
-
 /* sprintf(dest[], const format[], ...) */
 static cell AMX_NATIVE_CALL n_sprintf(AMX *amx, cell *params)
 {

@@ -1,0 +1,6 @@
+# Compilation units of the module photo.so (/opt0/bn/modules/photo.so: the natives of the photo
+# pages), in link order. Same format as config/units.txt:
+#   <source> | <cflags> | <asflags>
+# The module's own code is in src/modules/photo/; it is built without exceptions and links no
+# libgcc members.
+src/modules/photo/photo.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions -DNDEBUG

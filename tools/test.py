@@ -30,6 +30,7 @@ TESTS = {
     'gettext_test': ['tests/gettext_test.cpp'],
     'uistrings_test': ['tests/uistrings_test.cpp'],
     'amx_loader_test': ['tests/amx_loader_test.cpp'],
+    'dnas_ar_test': ['tests/dnas_ar_test.cpp', 'tests/support/fakepfs.cpp'],
     'imgcache_test': ['tests/imgcache_test.cpp'],
     'httpcache_test': ['tests/httpcache_test.cpp'],
     'imgzoom_test': ['tests/imgzoom_test.cpp'],

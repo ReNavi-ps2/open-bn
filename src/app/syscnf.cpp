@@ -1413,16 +1413,6 @@ static cell AMX_NATIVE_CALL n_scnfSetAutoDiag(AMX *, cell *params)
 
 static int sverLoadTable();
 
-/* Is the range p..q inside the script heap or stack? */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
-}
-
 static cell AMX_NATIVE_CALL n_sverRead(AMX *amx, cell *params)
 {
 	return sverLoadTable();

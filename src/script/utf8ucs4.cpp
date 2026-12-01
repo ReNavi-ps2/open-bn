@@ -173,16 +173,6 @@ static cell AMX_NATIVE_CALL n_skbSync(AMX *amx, cell *params)
 	}
 }
 
-/* The range [p, q] must lie entirely in the heap or entirely in the stack of the script. */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
-}
-
 /* skbGetString(dest[], maxlen): copies the session text into the script, cut to maxlen*4-1 characters. */
 static cell AMX_NATIVE_CALL n_skbGetString(AMX *amx, cell *params)
 {

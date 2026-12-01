@@ -57,16 +57,6 @@ static inline void bn_trim_right(string &t, const char *ws = "\r\n")
 	}
 }
 
-/* Whether both amx addresses lie in the data/heap area or in the stack. */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
-}
-
 static int g_rebootEnabled = 0;
 static char g_ps1DiscPath[64];
 

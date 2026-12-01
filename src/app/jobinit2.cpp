@@ -69,6 +69,7 @@
 #include "script/thxmlloader.h"
 #include "thread/thjob.h"
 #include "ime/conkbd.h"
+#include "ime/fepmain.h"
 #include <signal.h>
 
 class thJob;
@@ -113,30 +114,65 @@ static int s_sysconfRead;
 /* --1080i: 1080i whatever the settings of the console */
 static int s_force1080i;
 
-/* Pad-to-key binding tables: zero-terminated lists of key codes. */
+/* Keyboard bindings of the pad for myUsbKeyboard_Init: per pad button, in the g_padBit order of conkbd.c,
+   a zero-terminated list of the keys that press it. gBindKeytableDefault repeats conkbd.c's g_padKeys;
+   DisableLnRn leaves L1-L3 and R1-R3 unbound; the mailer's adds Page Up to L1 and Page Down to R1. */
 /* clang-format off */
 unsigned short gBindKeytableDefault[] = {
-	0x121, 0, 0x122, 0, 0x123, 0,
-	0x165, 0, 0x168, 0, 0x167, 0, 0x166, 0,
-	0x125, 0, 0x128, 0,
-	0x12c, 0, 0x12b, 0, 0x12a, 0,
-	0x02b, 0x42b, 0, 0x11b, 0, 0x10d, 0x00d, 0, 0x02d, 0,
+	FEP_KEY_F(1), 0,
+	FEP_KEY_F(2), 0,
+	FEP_KEY_F(3), 0,
+	FEP_KEY_UP, 0,
+	FEP_KEY_DOWN, 0,
+	FEP_KEY_RIGHT, 0,
+	FEP_KEY_LEFT, 0,
+	FEP_KEY_F(5), 0,
+	FEP_KEY_F(8), 0,
+	FEP_KEY_F(12), 0,
+	FEP_KEY_F(11), 0,
+	FEP_KEY_F(10), 0,
+	'+', FEP_KEY_SHIFT | '+', 0,
+	FEP_KEY_ESCAPE, 0,
+	FEP_KEY_ENTER, '\r', 0,
+	'-', 0,
 };
 
 unsigned short gBindKeytableDisableLnRn[] = {
-	0, 0, 0,
-	0x165, 0, 0x168, 0, 0x167, 0, 0x166, 0,
-	0x125, 0, 0x128, 0,
-	0, 0, 0,
-	0x02b, 0x42b, 0, 0x11b, 0, 0x10d, 0x00d, 0, 0x02d, 0,
+	0,
+	0,
+	0,
+	FEP_KEY_UP, 0,
+	FEP_KEY_DOWN, 0,
+	FEP_KEY_RIGHT, 0,
+	FEP_KEY_LEFT, 0,
+	FEP_KEY_F(5), 0,
+	FEP_KEY_F(8), 0,
+	0,
+	0,
+	0,
+	'+', FEP_KEY_SHIFT | '+', 0,
+	FEP_KEY_ESCAPE, 0,
+	FEP_KEY_ENTER, '\r', 0,
+	'-', 0,
 };
 
 unsigned short gBindKeytableForMailer[] = {
-	0x121, 0x162, 0, 0x122, 0, 0x123, 0,
-	0x165, 0, 0x168, 0, 0x167, 0, 0x166, 0,
-	0x125, 0, 0x128, 0,
-	0x12c, 0x161, 0, 0x12b, 0, 0x12a, 0,
-	0x02b, 0x42b, 0, 0x11b, 0, 0x10d, 0x00d, 0, 0x02d, 0,
+	FEP_KEY_F(1), FEP_KEY_PAGE_UP, 0,
+	FEP_KEY_F(2), 0,
+	FEP_KEY_F(3), 0,
+	FEP_KEY_UP, 0,
+	FEP_KEY_DOWN, 0,
+	FEP_KEY_RIGHT, 0,
+	FEP_KEY_LEFT, 0,
+	FEP_KEY_F(5), 0,
+	FEP_KEY_F(8), 0,
+	FEP_KEY_F(12), FEP_KEY_PAGE_DOWN, 0,
+	FEP_KEY_F(11), 0,
+	FEP_KEY_F(10), 0,
+	'+', FEP_KEY_SHIFT | '+', 0,
+	FEP_KEY_ESCAPE, 0,
+	FEP_KEY_ENTER, '\r', 0,
+	'-', 0,
 };
 /* clang-format on */
 

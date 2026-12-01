@@ -50,16 +50,6 @@ static pthread_mutex_t s_shortcutMutex;
 
 static void ShortcutSave(int page);
 
-/* True if [p, q] lies entirely in the AMX heap or entirely in the script stack. */
-static inline int amx_addr_ok(AMX *amx, cell p, cell q)
-{
-	if (p >= 0 && p < amx->hea && q >= 0 && q < amx->hea)
-		return 1;
-	if (p >= amx->stk && p < amx->stp && q >= amx->stk && q < amx->stp)
-		return 1;
-	return 0;
-}
-
 /* Helpers of shortcutSet: add a new entry at the front, or move an existing one there. */
 static inline void ShortcutAdd(vector<Shortcut> *sc, const string &a, const string &b, const string &c)
 {

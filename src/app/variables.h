@@ -31,14 +31,13 @@ public:
 	static void AddVariable(const string &name, const string &value);
 	static void AddVariable(const string &name, const list<string> &values);
 	static int GetVariable(const string &name, list<string> &values);
-	/* Like GetVariable, but if the variable is missing `values` receives `def`
-		   (the returned count is still the real one). */
-	static int GetVariable(const string &name, list<string> &values, const string &def)
+	/* The first value of `name`, or `def` when the variable is missing;
+	   `values` receives all of them, as with the overload above. */
+	static string GetVariable(const string &name, list<string> &values, const string &def)
 	{
-		int n = GetVariable(name, values);
-		if (n <= 0)
-			values.push_back(def);
-		return n;
+		if (GetVariable(name, values) <= 0)
+			return def;
+		return values.front();
 	}
 
 	static int Sub2Main();
