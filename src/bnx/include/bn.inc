@@ -492,6 +492,8 @@ native iconLoad(index, const url[], &handle, load_normal, load_copy, load_delete
 native iconSync(handle, &status, &damaged, title1[], title2[], size1, size2);
 /* Starts decoding an image for the calling script; an http: or https: URL is downloaded first. */
 native imgDecStart(const url[], req_width, req_height, image_mode, priority, flags);
+/* Flag of imgDecStart (not in Sony's bn): recolor a local TIM2 for the color theme of the settings (the crystals). */
+const IMG_THEME_TINT = 8;
 /* Starts rendering str into a texture. */
 native imgDecStringStart(const str[], char_size, half_width, full_width, width_limit);
 native imgDecSync();
@@ -580,6 +582,8 @@ native scnfGetTimeNotation();
 native scnfGetTimeZoneCity();
 native scnfGetVideo();
 native scnfGet1080i();
+/* Color theme of the menus (not in Sony's bn): 0 Classic Blue, 1 Midnight Violet, 2 Amber, 3 Green, 4 Red. */
+native scnfGetTheme();
 native scnfRead();
 native scnfSetAspect(aspect);
 native scnfSetATOKBind(key_bind);
@@ -605,6 +609,7 @@ native scnfSetTimeNotation(notation);
 native scnfSetTZCityAndVal(city);
 native scnfSetVideo(video);
 native scnfSet1080i(on);
+native scnfSetTheme(theme);
 native scnfSync();
 native scnfWrite();
 native scnfwriteDVDProgBit();

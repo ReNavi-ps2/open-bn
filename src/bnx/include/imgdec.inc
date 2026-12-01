@@ -42,6 +42,12 @@ stock start_image_decode2(url[])
     return imgDecStart(url, 0, 0, -1, 100, 0);
 }
 
+/* As start_image_decode2, the TIM2 recolored for the color theme (the crystals). */
+stock start_image_decode_tinted(url[])
+{
+    return imgDecStart(url, 0, 0, -1, 100, IMG_THEME_TINT);
+}
+
 stock poll_image_decode()
 {
     return imgDecSync();

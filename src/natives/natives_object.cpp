@@ -46,6 +46,7 @@
 #include "ui/multilinelabel.h"
 #include "ui/textfield.h"
 #include "ui/simpletextedit.h"
+#include "app/theme.h"
 
 class Object;
 class gm_graph;
@@ -1443,6 +1444,7 @@ static cell AMX_NATIVE_CALL n_SetColor(AMX *amx, cell *params)
 	g = amx_ctof(params[3]);
 	b = amx_ctof(params[4]);
 	a = amx_ctof(params[5]);
+	theme_map_color(r, g, b);
 	o->SetColor(r, g, b, a);
 	delete DelAnimation(o, TAG_ANMC);
 	return 0;
@@ -2065,6 +2067,7 @@ static cell AMX_NATIVE_CALL n_AnimColor(AMX *amx, cell *params)
 	float duration = amx_ctof(params[6]);
 	float delay = amx_ctof(params[7]);
 	int mode = params[8];
+	theme_map_color(r, g, b);
 	AnimColor *a = new AnimColor(o->GetColor(), vec4(r, g, b, al), duration, delay, mode);
 	delete SetAnimation(o, TAG_ANMC, a);
 	return 0;

@@ -36,6 +36,7 @@
 #include "image/thimagedecoder.h"
 #include "gfx/texture.h"
 #include "xml/xml_filedescriptor.h"
+#include "app/theme.h"
 
 static const long TAG_PSCR = 0x52435350;   /* 'PSCR' */
 static const long TAG_IMG = 0x474d495f;   /* '_IMG' */
@@ -48,8 +49,12 @@ static const int HANDLE_XOR = 0x89f974c3;
 enum {
 	IMG_FETCH_CACHE_ONLY = 0, /* fetch job: nonzero = cache only */
 	IMG_FETCH_STATUS = 1, /* fetch job: HTTP status */
-	IMG_TIM2_SIZE = 0 /* Tim2 job: size */
+	IMG_TIM2_SIZE = 0, /* Tim2 job: size */
+	IMG_TIM2_TINT = 1 /* Tim2 job: nonzero = recolor for the color theme (IMG_THEME_TINT) */
 };
+
+/* imgDecStart flag (not in Sony's bn): recolor a local TIM2 for the color theme, for the crystals. */
+static const int IMG_THEME_TINT = 8;
 
 
 /* Per-script state of the module, user data '_IMG' of the Script. */
@@ -280,6 +285,7 @@ static cell AMX_NATIVE_CALL n_imgDecStart(AMX *amx, cell *params)
 			    new thJob(amx, Tim2LoadFile, (bool (*)(thJob *, void *))ImgPublishTim2, Tim2LoadFree);
 			j->m_name = "imgDecStart";
 			j->m_str[0] = url;
+			j->m_int[IMG_TIM2_TINT] = img->flags & IMG_THEME_TINT;
 			img->thread = j;
 			j->addThreadIdleList(1, 10000);
 			img->decState = 0;
@@ -1131,6 +1137,8 @@ static void Tim2LoadFile(thJob *t)
 		return;
 	}
 	BBcloseCPP(fd);
+	if (t->m_int[IMG_TIM2_TINT])
+		theme_tint_tim2(buf, size);
 	t->m_ptr[0] = buf;
 	t->m_int[IMG_TIM2_SIZE] = size;
 }
