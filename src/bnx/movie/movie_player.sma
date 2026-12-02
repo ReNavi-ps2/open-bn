@@ -984,7 +984,11 @@ play_sms(uri[])
     args[0] = "BootElf";
     copy_string(args[1], g_sms_elf, BOOT_ARG_MAX / 4 + 1);
     sprintf(args[2], "-file=%s", uri);
-    if (1 == scnfGetVideo())
+    if (1 == scnfGetVideo() && scnfGet1080i())
+    {
+        args[3] = "-video=1080i";
+    }
+    else if (1 == scnfGetVideo())
     {
         args[3] = "-video=480p";
     }
