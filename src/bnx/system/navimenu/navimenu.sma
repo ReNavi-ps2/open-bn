@@ -285,11 +285,23 @@ main()
                         {
                             SetSystemParam(SYS_PADHELP, 0);
                             close_menu(focus, list, defocus, earth, title);
-                            new url[256];
-                            get_tag_attr("LINK", "mailer", "href", url, 256);
-                            xmlLoadSetOptionI(10100, 1);
-                            xmlLoadStart(url, _, _, XMLLOAD_MODAL);
-                            wait_xml_load();
+                            hisClear();
+                            SystemCommand(SYSCMD_FADEOUT_MAIN);
+                            if (!is_common_bg())
+                            {
+                                SystemCommand(SYSCMD_FADEOUT_BG);
+                            }
+                            if (GetSystemParam(SYS_XML_BUSY))
+                            {
+                                xmlLoadAbortAll();
+                            }
+                            else
+                            {
+                                new url[256];
+                                get_tag_attr("LINK", "home", "href", url, 256);
+                                xmlLoadStart(url, _, "menu_id=GROUP-POWER", XMLLOAD_MAIN);
+                                wait_xml_load();
+                            }
                             Destroy(Scene(0));
                             return;
                         }

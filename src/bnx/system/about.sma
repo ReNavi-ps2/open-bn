@@ -146,7 +146,7 @@ main()
     get_screen_size2(screen_w, screen_h);
     g_black = CreatePlane(Disp2D(0));
     SetPos(g_black, 0.5 * screen_w, 0.5 * screen_h, 0.0, 0);
-    SetLocalScale(g_black, screen_w, screen_h, 1.0);
+    SetLocalScale(g_black, 1100.0, screen_h, 1.0);
     SetColor(g_black, 0.0, 0.0, 0.0, 0.0);
     AnimColor(g_black, 0.0, 0.0, 0.0, 1.0, float(1000), 0.0, ANIM_FUNC_LINEAR);
     SetOptionI(g_black, TAG("ZSRT"), ZSORT_BACKGROUND);

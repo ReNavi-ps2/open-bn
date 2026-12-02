@@ -2334,7 +2334,8 @@ boot_image_game()
         }
         sprintf(args[4], "-dvd=%s", g_game_uri);
         count = 5;
-        if (progressive)
+        /* HD/GSM mode temporarily disabled for Neutrino */
+        if (0 && progressive)
         {
             args[count++] = "-gsm=fp2";
         }

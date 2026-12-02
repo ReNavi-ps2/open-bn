@@ -1064,6 +1064,9 @@ leave_icon_menu()
     AnimTimerManager(Self(), 1000.0, 0.0, ANIM_FUNC_LINEAR);
 }
 
+new g_icon_repeating;
+new g_icon_repeat_delay;
+
 /*
  * One frame of the icon menu: the pad help, left and right, circle (open the item) and cross (go back); keeps the
  * icons within 8 slots of the selection. Returns an ICON_*.
@@ -1099,8 +1102,25 @@ update_icon_menu()
         new released;
         new repeated;
         PadState(held, pressed, released, repeated, -1);
-        if (pressed & PAD_RIGHT)
+        if (g_icon_repeat_delay > 0)
         {
+            g_icon_repeat_delay--;
+        }
+        if (!(held & (PAD_LEFT | PAD_RIGHT)))
+        {
+            g_icon_repeating = 0;
+            g_icon_repeat_delay = 0;
+        }
+        new dir = held & (PAD_LEFT | PAD_RIGHT);
+        if (g_icon_repeat_delay > 0 && !(pressed & (PAD_LEFT | PAD_RIGHT)))
+        {
+            dir = 0;
+        }
+        if (dir & PAD_RIGHT)
+        {
+            new Float:delay_ms = (!g_icon_repeating || (pressed & PAD_RIGHT)) ? 200.0 : 100.0;
+            g_icon_repeating = 1;
+            g_icon_repeat_delay = floatround(0.001 * (float(FrameRate()) * delay_ms), 0);
             if (g_slot + 1 <= g_item_count - 1)
             {
                 g_slot++;
@@ -1108,8 +1128,11 @@ update_icon_menu()
                 sndSePlay(SE_ICON_MOVE);
             }
         }
-        else if (pressed & PAD_LEFT)
+        else if (dir & PAD_LEFT)
         {
+            new Float:delay_ms = (!g_icon_repeating || (pressed & PAD_LEFT)) ? 200.0 : 100.0;
+            g_icon_repeating = 1;
+            g_icon_repeat_delay = floatround(0.001 * (float(FrameRate()) * delay_ms), 0);
             if (g_slot - 1 >= 0)
             {
                 g_slot--;

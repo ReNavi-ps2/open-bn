@@ -116,7 +116,7 @@ main()
         cover = CreatePlane(Disp2D(0));
         SetColor(cover, 0.0, 0.0, 0.0, 1.0);
         SetPos(cover, 0.5 * screen_w, 0.5 * screen_h, 0.0, 0);
-        SetLocalScale(cover, screen_w, screen_h, 1.0);
+        SetLocalScale(cover, 1100.0, screen_h, 1.0);
         SetOptionI(cover, TAG("ZSRT"), ZSORT_OVERLAY);
     }
     g_cloud = CreateCloud(Scene(0));

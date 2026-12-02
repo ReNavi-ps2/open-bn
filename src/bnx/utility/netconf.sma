@@ -1218,6 +1218,14 @@ main()
                 netConfGetDevCount();
                 netConfOpen(g_config);
                 g_status = wait_netconf();
+                if (g_status < 0 || (!netConfGetValue(NETCONF_DHCP) && !netConfGetValue(NETCONF_IP_ADDRESS)))
+                {
+                    netConfSetValue(NETCONF_DHCP, 1);
+                }
+                if (g_status < 0 || (!netConfGetValue(NETCONF_AUTO_DNS) && !netConfGetValue(NETCONF_DNS1)))
+                {
+                    netConfSetValue(NETCONF_AUTO_DNS, 1);
+                }
                 netConfSetValue(NETCONF_DEVICE, g_device);
                 if (run_pages(g_status == NETCONF_BAD_SETTINGS ? PAGE_OTHER_PS2 : PAGE_START))
                 {
