@@ -8,6 +8,7 @@
 #include <list>
 #include "app/systemoptions.h"
 #include "syscnf.h"
+#include "app/theme.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -75,6 +76,37 @@ static SysCnfRaw g_saved;               /* copy saved by the last successful rea
 #define S_1080I_PATH "/opt0/bn/sysconf/1080i"
 static int g_1080i;
 static int g_1080iSaved;
+/* Not in Sony's bn: the color theme of the menus (app/theme.h), the digit in S_THEME_PATH (no file: Classic
+   Blue). Read with the device, written by cnfCollect; theme_set applies it at once. */
+#define S_THEME_PATH "/opt0/bn/sysconf/theme"
+static int g_theme;
+static int g_themeSaved;
+
+static int cnfReadTheme()
+{
+	char c = 0;
+	int f = open(S_THEME_PATH, O_RDONLY);
+	if (f < 0)
+		return THEME_CLASSIC;
+	if (read(f, &c, 1) != 1)
+		c = 0;
+	close(f);
+	return c > '0' && c < '0' + THEME_COUNT ? c - '0' : THEME_CLASSIC;
+}
+
+static void cnfWriteTheme(int theme)
+{
+	if (theme == THEME_CLASSIC) {
+		unlink(S_THEME_PATH);
+		return;
+	}
+	int f = open(S_THEME_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if (f >= 0) {
+		char c = '0' + theme;
+		write(f, &c, 1);
+		close(f);
+	}
+}
 /* indexed by city code: { offset from GMT in minutes, city code } */
 /* clang-format off */
 static short kTzCityTable[129][2] = {
@@ -392,6 +424,8 @@ static int cnfReadSysconfDevice(int, void **)
 	g_raw.rmMenuCmd = g_scnf[19] >> 7;
 	g_dvdProgFirst = 0;
 	g_1080i = g_1080iSaved = access(S_1080I_PATH, F_OK) == 0;
+	g_theme = g_themeSaved = cnfReadTheme();
+	theme_set(g_theme);
 	if (g_scnf[17] & 0x80)
 		return 0;
 	if ((g_scnf[16] >> 5) != 0)
@@ -469,6 +503,10 @@ static int cnfCollect(int, void **)
 		}
 		g_1080iSaved = g_1080i;
 		fwGsUpdateStatus();
+	}
+	if (g_theme != g_themeSaved) {
+		cnfWriteTheme(g_theme);
+		g_themeSaved = g_theme;
 	}
 	if (g_raw.video != g_saved.video)
 		fwGsUpdateStatus();
@@ -1009,6 +1047,11 @@ static cell AMX_NATIVE_CALL n_scnfGet1080i(AMX *, cell *)
 {
 	return g_1080i;
 }
+
+static cell AMX_NATIVE_CALL n_scnfGetTheme(AMX *, cell *)
+{
+	return g_theme;
+}
 static cell AMX_NATIVE_CALL n_scnfGetLang(AMX *, cell *)
 {
 	return g_raw.language;
@@ -1187,6 +1230,15 @@ static cell AMX_NATIVE_CALL n_scnfSetVideo(AMX *, cell *params)
 static cell AMX_NATIVE_CALL n_scnfSet1080i(AMX *, cell *params)
 {
 	g_1080i = params[1] != 0;
+	return 0;
+}
+
+/* Color theme of the menus: applied at once to the colors set from now on and to the crystals loaded next,
+   written by scnfWrite. */
+static cell AMX_NATIVE_CALL n_scnfSetTheme(AMX *, cell *params)
+{
+	theme_set(params[1]);
+	g_theme = theme_get();
 	return 0;
 }
 
@@ -2122,6 +2174,7 @@ AMX_NATIVE_INFO smallext_syscnf[] = {
 	{ "scnfGetAspect", n_scnfGetAspect },
 	{ "scnfGetVideo", n_scnfGetVideo },
 	{ "scnfGet1080i", n_scnfGet1080i },
+	{ "scnfGetTheme", n_scnfGetTheme },
 	{ "scnfGetLang", n_scnfGetLang },
 	{ "scnfGetCurVer", n_scnfGetCurVer },
 	{ "scnfGetMaxVer", n_scnfGetMaxVer },
@@ -2146,6 +2199,7 @@ AMX_NATIVE_INFO smallext_syscnf[] = {
 	{ "scnfSetAspect", n_scnfSetAspect },
 	{ "scnfSetVideo", n_scnfSetVideo },
 	{ "scnfSet1080i", n_scnfSet1080i },
+	{ "scnfSetTheme", n_scnfSetTheme },
 	{ "scnfSetLang", n_scnfSetLang },
 	{ "scnfSetCurVer", n_scnfSetCurVer },
 	{ "scnfSetMaxVer", n_scnfSetMaxVer },

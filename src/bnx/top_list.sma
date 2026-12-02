@@ -2333,7 +2333,7 @@ load_crystal_textures()
         new url[64];
         sprintf(id, "tex_crystal%d", i);
         get_tag_attr("IMG", id, "src", url, 64);
-        start_image_decode2(url);
+        start_image_decode_tinted(url);
         if (finish_image_decode() == IMG_DONE)
         {
             imgKeepTex(imgTexID());

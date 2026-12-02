@@ -406,6 +406,8 @@ const CLOCK_SUMMER_TIME = 3;
 const CLOCK_TIME_ZONE = 4;
 const SCREEN_SIZE = 0;
 const SCREEN_COMPONENT_OUT = 1;
+/* Not in Sony's bn: the color theme of the menus (sysconf_value_2_2). */
+const SCREEN_THEME = 2;
 const SOUND_OPTICAL_OUT = 0;
 const LANGUAGE_DISPLAY = 0;
 const INPUT_KANA_MODE = 0;
@@ -615,6 +617,10 @@ get_sysconf_item(group, sub, item)
                         return 1;
                     return scnfGet1080i() ? 2 : 0;
                 }
+                case SCREEN_THEME:
+                {
+                    return scnfGetTheme();
+                }
             }
         }
         case GROUP_SOUND:
@@ -788,6 +794,10 @@ set_sysconf_item(group, sub, item, value)
                 {
                     scnfSet1080i(2 == value);
                     return scnfSetVideo(1 == value ? 0 : 1);
+                }
+                case SCREEN_THEME:
+                {
+                    return scnfSetTheme(value);
                 }
             }
         }
@@ -990,7 +1000,7 @@ create_cubes()
         {
             return;
         }
-        imgDecStart(url, 0, 0, -1, 100, 0);
+        imgDecStart(url, 0, 0, -1, 100, IMG_THEME_TINT);
         new status;
         while (IMG_BUSY == (status = imgDecSync()))
         {

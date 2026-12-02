@@ -11,6 +11,7 @@ src/app/command.cpp | -fno-exceptions -DNDEBUG
 src/script/script_abort_entry.cpp | -fno-exceptions -DNDEBUG
 src/script/scriptabort.cpp | -fno-exceptions -DNDEBUG
 src/app/syscnf.cpp | -DSN_TARGET_PS2 -fno-exceptions -DNDEBUG
+src/app/theme.cpp | -fno-exceptions -DNDEBUG
 src/app/systemoptions.cpp | -fno-exceptions
 src/app/systemparam.cpp | -fno-exceptions -DNDEBUG
 src/app/variables.cpp | -fno-exceptions -DNDEBUG
