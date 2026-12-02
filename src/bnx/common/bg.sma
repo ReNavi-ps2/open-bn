@@ -118,12 +118,6 @@ main()
         SetPos(cover, 0.5 * screen_w, 0.5 * screen_h, 0.0, 0);
         SetLocalScale(cover, screen_w, screen_h, 1.0);
         SetOptionI(cover, TAG("ZSRT"), ZSORT_OVERLAY);
-        new edge;
-        edge = CreatePlane(Disp2D(0));
-        SetPos(edge, 0.5 * screen_w, 0.5 * screen_h, 0.0, 0);
-        SetLocalScale(edge, screen_w, screen_h, 1.0);
-        SetOptionI(edge, TAG("COL4"), 0, 0, 0xFF000000, 0xFF000000);
-        SetOptionF(edge, TAG("CLIP"), 0.995, 0, 0.005, 1.0);
     }
     g_cloud = CreateCloud(Scene(0));
     SetPos(g_cloud, 0.0, 0.0, -20000.0 * 1.0, 0);
@@ -366,12 +360,10 @@ main()
             {
                 create_layer(layer0, textures[0], 0.0, 1.0, -g_layer_dist, 40.0 * 1.0, 0.8, fade_in_time);
                 create_layer(layer1, textures[1], 0.0, 1.0, -g_layer_dist, 25.0 * 1.0, 1.0, fade_in_time);
-                SetRot(layer1, 0.0, 0.0, 3.141592, 0, 0);
+                /* Not in Sony's bn: the layers keep the orientation of LAYOUT_RICH1 (a picture on a layer
+                   would be seen upside down every other page) */
+                SetRot(layer0, 0.0, 0.0, 3.141592, 0, 0);
                 create_far_layer(layer2, FAR_ALPHA, fade_in_time);
-                if (layer2)
-                {
-                    SetRot(layer2, 0.0, 0.0, 3.141592, 0, 0);
-                }
             }
             else if (layout == -LAYOUT_POOR1)
             {
@@ -383,7 +375,7 @@ main()
             {
                 create_layer(layer0, textures[1], -80.0, 32.0, -g_layer_dist, 40.0 * 1.0, 0.7, fade_in_time);
                 create_layer(layer1, textures[1], 50.0, -38.0, -g_layer_dist, 25.0 * 1.0, 1.0, fade_in_time);
-                SetRot(layer1, 0.0, 0.0, 3.141592, 0, 0);
+                SetRot(layer0, 0.0, 0.0, 3.141592, 0, 0);
             }
             layout = -layout;
         }
