@@ -135,6 +135,7 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 new g_black;
 new g_image;
 new g_version_label;
+new g_credit_label;
 
 main()
 {
@@ -179,6 +180,18 @@ main()
         SetOptionI(g_version_label, TAG("VALN"), ALIGN_CENTER);
         SetOptionI(g_version_label, TAG("FSIZ"), 18);
         SetOptionF(g_version_label, TAG("ZOFS"), 1.0);
+        new credit[32];
+        if (get_tag_attr("TEXT", "credit", "value", credit, 32) > 0 && credit[0])
+        {
+            g_credit_label = CreateLabel(Disp2D(0));
+            SetPos(g_credit_label, x, y + 26.0, 0.0, 0);
+            SetColor(g_credit_label, 0.5, 0.5, 0.5, 0.0);
+            SetOptionS(g_credit_label, TAG("UTF8"), credit);
+            SetOptionI(g_credit_label, TAG("HALN"), ALIGN_CENTER);
+            SetOptionI(g_credit_label, TAG("VALN"), ALIGN_CENTER);
+            SetOptionI(g_credit_label, TAG("FSIZ"), 14);
+            SetOptionF(g_credit_label, TAG("ZOFS"), 1.0);
+        }
     }
     new url[64];
     get_tag_attr("IMG", "image", "src", url, 64);
@@ -194,10 +207,18 @@ main()
     show_image_rect(0, 0, view_w, 448, 0, (floatround(screen_h, 0) - 448) / 2, 0.0);
     fade_image(1.0, float(2000));
     AnimColor(g_version_label, 0.5, 0.5, 0.5, 1.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
+    if (g_credit_label)
+    {
+        AnimColor(g_credit_label, 0.5, 0.5, 0.5, 1.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
+    }
     wait_ms(2000);
     wait_unless_cross(2000);
     fade_image(0.0, float(2000));
     AnimColor(g_version_label, 0.5, 0.5, 0.5, 0.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
+    if (g_credit_label)
+    {
+        AnimColor(g_credit_label, 0.5, 0.5, 0.5, 0.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
+    }
     wait_unless_cross(2000);
     new src_x;
     new src_y = 260;
@@ -293,17 +314,22 @@ get_smaller(a, b)
 /*
  * Closes the page and goes back to the top menu (the home link), focused on the item of the page. The page is
  * opened from the top menu, which it replaces: without this its end would leave an empty screen. The top menu
- * gets back the window and the foreground the page hid.
+ * gets back the window and the foreground the page hid. Not in Sony's bn: opened from the main coverflow
+ * (linkargs "from=top"), it goes back there, to the BB Navigator item, instead of System Configuration.
  */
 close_page()
 {
     new url[64];
+    new from[16];
     get_tag_attr("LINK", "home", "href", url, 64);
     if (url[0])
     {
         SystemCommand(SYSCMD_HIDE_WINDOW, 0);
         SetSystemParam(SYS_FG_ALPHA, 255);
-        xmlLoadStart(url, "", "channel_id = UTILITY-ABOUT ;", XMLLOAD_MAIN);
+        if (GetArg("from", from, 16) && !strcmp(from, "top"))
+            xmlLoadStart(url, "", "channel_id = BNCH-NAVI ;", XMLLOAD_MAIN);
+        else
+            xmlLoadStart(url, "", "channel_id = UTILITY-ABOUT ;", XMLLOAD_MAIN);
         wait_xml_load();
     }
     Destroy(Self());
