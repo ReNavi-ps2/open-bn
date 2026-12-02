@@ -400,6 +400,33 @@ static bool isAmxName(const string &src)
 	return src.length() >= 4 && strcasecmp(src.c_str() + src.length() - 4, ".amx") == 0;
 }
 
+/* Not in Sony's bn: the module path of a page. A local module named without an
+   extension or "<path>.bnx" is "<path>.amx" when that file exists: the scripts
+   of bn are installed as plain "<path>.amx" only, while the pages of Sony, the
+   translations and the network channels still name them "<path>" or
+   "<path>.bnx". Otherwise, as in Sony's bn, ".bnx" is added to a name without
+   it (".amx" is kept). Network modules are not probed. */
+static string modulePath(const string &src)
+{
+	size_t n = src.length();
+	bool bnx = n >= 4 && strcasecmp(src.c_str() + n - 4, ".bnx") == 0;
+	string base;
+
+	if (isAmxName(src))
+		return src;
+	base = bnx ? src.substr(0, n - 4) : src;
+	if (!isNetworkUri(src.c_str())) {
+		string amx = base + ".amx";
+		const char *path = amx.c_str();
+
+		if (strncasecmp(path, "file:", 5) == 0)
+			path += 5;
+		if (access(path, R_OK) == 0)
+			return amx;
+	}
+	return bnx ? src : src + ".bnx";
+}
+
 /* The real path of a plain module path for the page pageUri, in real (PATH_MAX
    + 1 bytes): 1 when it is trusted, 0 when it is not. A trusted module is then
    read from real, the path that was checked. */
@@ -877,15 +904,6 @@ static int read_screen_params(const Document &doc, int *w, int *h, int *d)
 }
 
 /* Case-insensitive comparison of two strings. */
-static inline int same_text_nocase(const StringUtil &s, StringUtil pat)
-{
-	StringUtil head(s);
-
-	head.MakeUpper();
-	pat.MakeUpper();
-	return head.compare(pat);
-}
-
 /* Thread body: downloads or reads the PSML document (asking for the
    credentials when the server wants them), parses it, checks its version,
    then walks the <SCRIPT> elements loading the script modules into
@@ -1050,12 +1068,7 @@ int thXmlLoader::threadProc()
 
 					if (s != 0 && s.get_nodeType() != 0) {
 						string src = (const char *)s.get_nodeValue().GetBufferPointer();
-						int bnx;
-
-						src = GetFullPath(m_dir, src, m_clientPsmlVersion);
-						bnx = same_text_nocase(StrRight(src, 4), ".bnx");
-						if (bnx != 0 && !isAmxName(src))
-							src += ".bnx";
+						src = modulePath(GetFullPath(m_dir, src, m_clientPsmlVersion));
 						/* Fetch of the module: a single pass. */
 						for (;;) {  /* redundant as written */
 							if (isNetworkUri(src.c_str())) {
