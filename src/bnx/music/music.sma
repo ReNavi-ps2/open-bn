@@ -2512,7 +2512,7 @@ load_album(&album, mode, select)
             get_tag_attr("TEXT", "msgmusic_usb_connect_confirm", "value", caption, 64);
         }
         show_caption2(caption, _, 1.0, 400.0, 0.0);
-        wait_ms(400.0);
+        wait_ms(400); /* Sony: 400.0, its float bits as ms: no wait at 60 Hz, hours at 50 Hz */
     }
     new count = query_album(mode);
     printf("new db opened %d = %d\n", mode, count);

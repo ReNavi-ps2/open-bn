@@ -2622,7 +2622,7 @@ load_album(&album, mode, select)
         new text[64];
         get_tag_attr("TEXT", "msgmovie_hdd_reading", "value", text, 64);
         show_caption2(text, _, 1.0, 400.0, 0.0);
-        wait_ms(400.0);
+        wait_ms(400); /* Sony: 400.0, its float bits as ms: no wait at 60 Hz, hours at 50 Hz */
     }
     new count = query_album(mode);
     while (ANIM_DONE != AnimGetState(Self(), ANIM_TIMER))
