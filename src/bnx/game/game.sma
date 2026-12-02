@@ -2594,11 +2594,11 @@ set_album_query(mode)
     {
         case ALBUM_FAVORITE:
         {
-            g_sql = "select *, rowid from sce_game where content_attr in (0, 2, 4, 5, 6) and uri in (select uri from sce_game where content_attr = 1) order by lower(title)";
+            g_sql = "select *, rowid from sce_game where content_attr in (0, 2, 4, 5, 6, 7) and uri in (select uri from sce_game where content_attr = 1) order by lower(title)";
         }
         case ALBUM_RECENT:
         {
-            g_sql = "select a.*, a.rowid from sce_game a, sce_game b where b.content_attr = 3 and a.uri = b.uri and a.content_attr in (0, 2, 4, 5, 6) order by b.rowid desc limit 5";
+            g_sql = "select a.*, a.rowid from sce_game a, sce_game b where b.content_attr = 3 and a.uri = b.uri and a.content_attr in (0, 2, 4, 5, 6, 7) order by b.rowid desc limit 5";
         }
         case ALBUM_USB:
         {
@@ -2614,7 +2614,7 @@ set_album_query(mode)
         }
         default:
         {
-            g_sql = "select *, rowid from sce_game where content_attr in (0, 5) order by lower(title)";
+            g_sql = "select *, rowid from sce_game where content_attr in (0, 5, 7) order by lower(title)";
         }
     }
 }
