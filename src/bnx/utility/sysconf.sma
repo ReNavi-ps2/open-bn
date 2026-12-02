@@ -348,13 +348,18 @@ get_value_text(group, sub, item, value, text[], maxlen)
         sprintf(menu_id, "sysconf_value_%d_%d_%d", group, sub, item);
     }
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
-    if (node)
+    text[0] = 0;
+    /* An item unknown to get_sysconf_item (-1) or a value past the menu must not reach domGetData(0). */
+    if (node && value >= 0)
     {
         node = domFirstChild(node, "item");
         for (; node && value; node = domNext(node, "item"), value--)
         {
         }
-        domGetData(node, "value", text, maxlen);
+        if (node)
+        {
+            domGetData(node, "value", text, maxlen);
+        }
     }
 }
 
