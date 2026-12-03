@@ -6,6 +6,10 @@ orig/
 # Generated output
 assets/
 build/
+build-ps2sdk/
+
+# OS files
+.DS_Store
 
 # Tooling
 .venv/
