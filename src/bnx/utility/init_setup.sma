@@ -625,20 +625,16 @@ check_sysupdate()
 {
     avalDelete("UpdateErrorFlag");
 #if ENABLE_STARTUP_SYSUPDATE
-    new mode;
-    new size;
-    if (0 == fileLstat("file:/etc/ps2net.conf", mode, size) && 1 == GetSystemParam(SYS_NETWORK_UP))
-    {
-        new url[256];
-        get_tag_attr("LINK", "SysUpdate", "href", url, 256);
-        xmlLoadStart(url, _, "mode=Init", XMLLOAD_MAIN);
-        wait_xml_load();
-        Destroy(Self());
-        return;
-    }
-#endif
+    new url[256];
+    get_tag_attr("LINK", "SysUpdate", "href", url, 256);
+    xmlLoadStart(url, _, "mode=Init", XMLLOAD_MAIN);
+    wait_xml_load();
+    Destroy(Self());
+    return;
+#else
     avalSet("UpdateErrorFlag", "SysupOK002");
     return;
+#endif
 }
 
 /* Marks the setup as running and goes to the top page, without booting the disc if disc_boot is 0. */

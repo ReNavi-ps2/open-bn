@@ -388,7 +388,10 @@ get_version_info()
     }
     if (HTTP_OK != status)
     {
-        show_message_dialog(g_focus, "msgutil_sysupdate_error_notgetver", PADHELP_CROSS);
+        if (MODE_INIT != g_mode)
+        {
+            show_message_dialog(g_focus, "msgutil_sysupdate_error_notgetver", PADHELP_CROSS);
+        }
         g_url = "";
         return;
     }
@@ -698,7 +701,7 @@ main()
     get_version_info();
     if (0 == strcmp(g_url, ""))
     {
-        g_result = "SysupNG003";
+        g_result = (MODE_INIT == g_mode) ? "SysupOK002" : "SysupNG003";
         goto done;
     }
     sysUpdateInit();
