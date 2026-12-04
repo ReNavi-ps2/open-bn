@@ -25,12 +25,13 @@ The libraries are listed in alphabetical order of their directory.
   `L_<section>` and include them, as the libgcc build does (`L_moddi3` at `-g` with asflags `-g2`, `L_floatdisf`, `L_df_to_si`,
   `L_df_to_usi`, `L_si_to_df`), with `-Iref/gcc-2.95.2`. The libgcc members linked into the
   modules (`docs/building.md`) are units of the module: `frame.c`, `cp/exception.cc`,
-  `cp/tinfo.cc`, `cp/tinfo2.cc` directly, `L_eh` of `libgcc2.c` and `L_op_delete` of `cp/new2.cc`
-  through `src/modules/libgcc/`, with the flags of the libgcc build (`config/modules/top/units.txt`).
+  `cp/tinfo.cc`, `cp/tinfo2.cc` and `cp/new.cc` directly, `L_eh` of `libgcc2.c`, `L_op_delete` of
+  `cp/new2.cc` and `L_op_new` of `cp/new1.cc` through `src/modules/libgcc/`, with the flags of the
+  libgcc build (`config/modules/top/units.txt`, `config/modules/moviedata/units.txt`).
 - **Same as upstream**: `libgcc2.c`, `longlong.h`, `fp-bit.c` (from `gcc/config/fp-bit.c`). They are
   the vanilla files: the Sony patch of `libgcc2.c` (applied in the toolchain build) only touches
   the `L_bb` section, which is not compiled here. For the modules: `frame.c`, `frame.h`, `eh-common.h`,
-  `dwarf2.h`, `gthr.h`, `gthr-posix.h`, `gansidecl.h`, `cp/exception.cc`, `cp/new2.cc`,
+  `dwarf2.h`, `gthr.h`, `gthr-posix.h`, `gansidecl.h`, `cp/exception.cc`, `cp/new.cc`, `cp/new1.cc`, `cp/new2.cc`,
   `cp/tinfo.cc`, `cp/tinfo.h`, `cp/tinfo2.cc` (from `gcc/`) and `ansidecl.h` (from `include/`).
 - **Deviations**:
   - `defaults.h`, `machmode.h`: empty placeholders; the compiled sections need nothing from them.
