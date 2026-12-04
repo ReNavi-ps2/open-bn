@@ -920,7 +920,7 @@ new g_secret_keys; /* the part of SECRET_KEYS still held */
 new g_version_labels[3];
 new g_versions_shown;
 
-/* Shows the three versions of the system, the last one followed by " D" if the default ISP settings are there. */
+/* Shows the three versions of the system. */
 show_versions(parent, Float:x, Float:y)
 {
     new version[32];
@@ -929,15 +929,6 @@ show_versions(parent, Float:x, Float:y)
     {
         if (sysGetBNVersion(i, version))
         {
-            if (i == 2)
-            {
-                new mode;
-                new size;
-                if (0 == fileLstat("pfs:/__contents/bn.conf/default_isp.dat", mode, size))
-                {
-                    append_string(version, " D", 32);
-                }
-            }
             g_version_labels[i] = CreateLabelShadow(parent);
             SetOptionP(g_version_labels[i], TAG("SCL4"), g_shadow_colors, 4);
             SetOptionI(g_version_labels[i], TAG("SX64"), 2 * 64);

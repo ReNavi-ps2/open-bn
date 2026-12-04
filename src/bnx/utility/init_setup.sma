@@ -18,7 +18,6 @@ enum
     STEP_SYSCONF,   /* "InitialSetup" */
     STEP_DBCONVERT, /* "DBConvert" */
     STEP_NETCONF,   /* "NetworkSetup" */
-    STEP_ISP,       /* "GetIspChannel" */
     STEP_SYSUPDATE  /* "SystemUpdate" */
 };
 
@@ -511,10 +510,6 @@ main()
         {
             mode = STEP_NETCONF;
         }
-        else if (!strcmp(arg, "GetIspChannel"))
-        {
-            mode = STEP_ISP;
-        }
         else if (!strcmp(arg, "SystemUpdate"))
         {
             mode = STEP_SYSUPDATE;
@@ -537,10 +532,6 @@ main()
         if (mode < STEP_NETCONF)
         {
             check_netconf();
-        }
-        if (mode < STEP_ISP)
-        {
-            check_isp();
         }
         if (mode < STEP_SYSUPDATE)
         {
@@ -621,32 +612,31 @@ check_netconf()
     return;
 }
 
-/* Goes to the ISP settings if their file is on the hard disk and the network is set and up. */
-check_isp()
-{
-    new mode;
-    new size;
-    if (0 == fileLstat("pfs:/__contents/bn.conf/default_isp.dat", mode, size)
-            && 0 == fileLstat("file:/etc/ps2net.conf", mode, size) && GetSystemParam(SYS_NETWORK_UP) == 1)
-    {
-        new url[256];
-        get_tag_attr("LINK", "GetISP", "href", url, 256);
-        xmlLoadStart(url, _, _, XMLLOAD_MAIN);
-        wait_xml_load();
-        Destroy(Self());
-    }
-    return;
-}
+/* Set to 1 to check for system updates automatically on startup. */
+#define ENABLE_STARTUP_SYSUPDATE 0
 
 /*
  * Records in UpdateErrorFlag that the system is up to date ("SysupOK002", what the system update writes when there
- * is nothing to install), without asking the update server: Sony's server is gone, and bn refuses the pages from
- * the network (-90008, "Please update") while the flag does not start with "SysupOK". The system update is still
- * in the menu of the settings.
+ * is nothing to install), without asking the update server when ENABLE_STARTUP_SYSUPDATE is 0: Sony's server is gone,
+ * and bn refuses the pages from the network (-90008, "Please update") while the flag does not start with "SysupOK".
+ * The system update is still in the menu of the settings.
  */
 check_sysupdate()
 {
     avalDelete("UpdateErrorFlag");
+#if ENABLE_STARTUP_SYSUPDATE
+    new mode;
+    new size;
+    if (0 == fileLstat("file:/etc/ps2net.conf", mode, size) && 1 == GetSystemParam(SYS_NETWORK_UP))
+    {
+        new url[256];
+        get_tag_attr("LINK", "SysUpdate", "href", url, 256);
+        xmlLoadStart(url, _, "mode=Init", XMLLOAD_MAIN);
+        wait_xml_load();
+        Destroy(Self());
+        return;
+    }
+#endif
     avalSet("UpdateErrorFlag", "SysupOK002");
     return;
 }

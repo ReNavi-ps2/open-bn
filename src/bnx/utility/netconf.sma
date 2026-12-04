@@ -257,7 +257,6 @@ new g_on_first_page; /* the cross on the first page leaves without asking */
 new g_format; /* the backup formats an unformatted memory card */
 new g_overwrite; /* the backup replaces the one on the memory card */
 new g_backup; /* the operation is a backup, not a restore */
-new g_has_isp_file; /* the ISP settings come next (ispconf) */
 new g_tested; /* the connection has been tried after saving */
 new Float:g_center_x;
 new Float:g_center_y;
@@ -472,7 +471,7 @@ poll_page(obj, page)
         {
             if (!netConfSync(g_status))
             {
-                if (g_status >= 0 && !g_first_setup && !g_router && !g_has_isp_file && !g_tested)
+                if (g_status >= 0 && !g_first_setup && !g_router && !g_tested)
                 {
                     SystemCommand(SYSCMD_BUSY, 1);
                     netConfTest(-1);
@@ -1109,14 +1108,6 @@ run_pages(page)
     return ok;
 }
 
-/* Returns 1 if the file of the default ISP settings is on the hard disk. */
-has_default_isp()
-{
-    new mode;
-    new size;
-    return 0 == fileLstat("pfs:/__contents/bn.conf/default_isp.dat", mode, size);
-}
-
 main()
 {
     start_top_page(0);
@@ -1234,11 +1225,6 @@ main()
                         if (netConfGetValue(NETCONF_PPPOE))
                         {
                             g_router = 0;
-                            g_has_isp_file = has_default_isp();
-                        }
-                        else if (!g_first_setup && !g_router)
-                        {
-                            g_has_isp_file = has_default_isp();
                         }
                         netConfClose();
                         wait_netconf();
@@ -1366,9 +1352,8 @@ main()
                         g_mode = MODE_ERROR;
                     }
                     g_router = 0;
-                    g_has_isp_file = 0;
                 }
-                else if (!g_first_setup && !g_router && !g_has_isp_file)
+                else if (!g_first_setup && !g_router)
                 {
                     run_pages(PAGE_CONNECTED);
                 }
@@ -1464,10 +1449,6 @@ main()
         if (g_first_setup)
         {
             get_tag_attr("LINK", "Init", "href", url, 64);
-        }
-        else if (g_has_isp_file)
-        {
-            get_tag_attr("LINK", "Ispconf", "href", url, 64);
         }
         else
         {

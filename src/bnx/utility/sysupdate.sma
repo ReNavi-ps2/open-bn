@@ -19,7 +19,6 @@
 const MODE_MENU = 0; /* the utility menu */
 const MODE_INIT = 1; /* the initial setup */
 const MODE_FROM_TOP = 2;
-const MODE_RETRY = 3; /* the ISP settings, after an update */
 
 /* The results of a download: the HTTP status, or an error of the HTTP library. */
 const HTTP_OK = 200;
@@ -220,8 +219,8 @@ new g_url[256]; /* of the server, then of the version list, then of the update (
 new g_result[16]; /* the outcome for UpdateErrorFlag */
 new g_mode;
 new g_tm_updated; /* the packages of the top menu have been installed */
-/* Where the packages of the top menu go: the scripts, and the settings (with the ISP settings). */
-new g_tm_dirs[2][32] = {"/opt0/bn/script/", "pfs:__contents/bn.conf/"};
+/* Where the packages of the top menu go: the scripts. */
+new g_tm_dirs[1][32] = {"/opt0/bn/script/"};
 
 /* Shows the text of the TEXT element msg_id in a dialog and waits until it is closed. */
 show_message_dialog(focus, msg_id[], pad_help)
@@ -242,26 +241,12 @@ show_message_dialog(focus, msg_id[], pad_help)
 count_tm_packages()
 {
     new count;
-    for (new i; i < 2; i++)
+    new url[64];
+    if (!sysUpdateTMUrl(0, url))
     {
-        new url[64];
-        if (!sysUpdateTMUrl(i, url))
-        {
-            count++;
-        }
+        count++;
     }
     return count;
-}
-
-/* Returns 1 if the packages installed include the ISP settings. */
-has_isp_package()
-{
-    if (g_tm_updated)
-    {
-        new url[64];
-        return 0 == sysUpdateTMUrl(1, url);
-    }
-    return 0;
 }
 
 /* Downloads and installs the packages of the top menu; returns 0, ERR_CANCELED or ERR_UPDATE. */
@@ -273,7 +258,7 @@ update_top_menu()
     wait_ms(500);
     new total = count_tm_packages();
     new done;
-    for (new i; i < 2; i++)
+    for (new i; i < 1; i++)
     {
         new url[64];
         if (!sysUpdateTMUrl(i, url))
@@ -331,7 +316,7 @@ update_top_menu()
     if (status == HTTP_OK)
     {
         g_tm_updated = 1;
-        if (MODE_INIT != g_mode && !has_isp_package())
+        if (MODE_INIT != g_mode)
         {
             show_message_dialog(g_focus, "msgutil_sysupdate_complete", PADHELP_CROSS);
         }
@@ -685,10 +670,6 @@ main()
     {
         g_mode = MODE_FROM_TOP;
     }
-    else if (!strcmp(mode, "Retry"))
-    {
-        g_mode = MODE_RETRY;
-    }
     else
     {
         g_mode = MODE_MENU;
@@ -700,7 +681,7 @@ main()
     SetOptionI(g_focus, TAG("ZSRT"), ZSORT_OVERLAY);
     SetOptionF(g_focus, TAG("ZOFS"), -1.0);
     SendMessage(g_focus, TAG("FOCS"), TAG("FRST"), 0, 0, 0);
-    if (MODE_INIT != g_mode && MODE_RETRY != g_mode)
+    if (MODE_INIT != g_mode)
     {
         if (ask_id_dialog(g_focus, "sysupdate_start", 1, 0))
         {
@@ -731,19 +712,11 @@ main()
     }
     if (strlen(g_url) <= 0 && !count_tm_packages())
     {
-        if (g_mode == MODE_RETRY)
+        if (MODE_INIT != g_mode)
         {
-            show_message_dialog(g_focus, "msgutil_sysupdate_complete", PADHELP_CROSS);
-            g_result = "SysupOK001";
+            show_message_dialog(g_focus, "msgutil_sysupdate_latestver", PADHELP_CROSS);
         }
-        else
-        {
-            if (MODE_INIT != g_mode)
-            {
-                show_message_dialog(g_focus, "msgutil_sysupdate_latestver", PADHELP_CROSS);
-            }
-            g_result = "SysupOK002";
-        }
+        g_result = "SysupOK002";
         goto done;
     }
     if (ask_id_dialog(g_focus, "sysupdate_ask", 1, 1))
@@ -795,28 +768,15 @@ main()
     SetSystemParam(SYS_ENABLE_NAVIMENU, 1);
     fade_background(0, 0, 600.0);
     new url[256];
-    if (g_mode == MODE_INIT || g_mode == MODE_RETRY)
+    if (g_mode == MODE_INIT)
     {
-        if (has_isp_package())
-        {
-            get_tag_attr("LINK", "ispconf", "href", url, 256);
-            xmlLoadStart(url, _, _, XMLLOAD_MAIN);
-        }
-        else
-        {
-            get_tag_attr("LINK", "init_setup", "href", url, 256);
-            xmlLoadStart(url, _, "mode=SystemUpdate", XMLLOAD_MAIN);
-        }
+        get_tag_attr("LINK", "init_setup", "href", url, 256);
+        xmlLoadStart(url, _, "mode=SystemUpdate", XMLLOAD_MAIN);
     }
     else if (g_mode == MODE_FROM_TOP)
     {
         get_tag_attr("LINK", "top", "href", url, 256);
         xmlLoadStart(url, _, _, XMLLOAD_MAIN);
-    }
-    else if (has_isp_package())
-    {
-        get_tag_attr("LINK", "ispconf", "href", url, 256);
-        xmlLoadStart(url, _, "resume=update", XMLLOAD_MAIN);
     }
     else
     {
