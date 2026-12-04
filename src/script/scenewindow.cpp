@@ -5,6 +5,9 @@
  */
 
 #pragma implementation "scenewindow.h"
+#include <fcntl.h>
+#include <string.h>
+#include <unistd.h>
 #include <vector>
 #include "app/buffer.h"
 #include "xml/xml_filedescriptor.h"
@@ -33,6 +36,23 @@ std::vector<SceneWindow *> SceneWindow::modal_window_list;
 std::vector<SceneWindow *> SceneWindow::fadeout_window_list;
 
 int FileImage::instance_count = 0;
+
+static int s_bnReadySignaled = 0;
+static int s_topReadyFrames = 0;
+
+/* Creates /var/run/bn.ready once the first interactive page can take pad input. */
+static void signalBnReady()
+{
+	int fd;
+
+	if (s_bnReadySignaled)
+		return;
+	s_bnReadySignaled = 1;
+	fd = open("/var/run/bn.ready", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if (fd >= 0)
+		close(fd);
+	bootTrace("bn.ready");
+}
 
 /* Inline copy of ModalWindow(). */
 static inline SceneWindow *TopModalWindow()
@@ -476,6 +496,12 @@ void SceneWindow::Anim()
 			if (r)
 				r->flags &= ~1;
 		}
+	}
+
+	if (!s_bnReadySignaled && start_delay == 0 && mode == MODE_MAIN && strstr(uri.c_str(), "init_setup.xml") == 0) {
+		if (strstr(uri.c_str(), "/top.xml") == 0 || SystemParam::padhelp_onoff != 0
+		    || ++s_topReadyFrames >= 150)
+			signalBnReady();
 	}
 
 	scene->Anim();

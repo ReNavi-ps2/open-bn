@@ -292,6 +292,7 @@ static void appStartup()
 	FILE *fp;
 
 	InitInterupt();
+	unlink("/var/run/bn.ready");
 	fp = fopen("/var/run/bn.pid", "wb");
 	if (fp) {
 		fprintf(fp, "%d", getpid());
