@@ -35,6 +35,7 @@ const ATTR_HDL = 5;    /* a game of an HD Loader partition, listed with the hard
 const ATTR_PS1 = 6;
 const ATTR_ATA = 7;    /* a disc image on an internal HDD exFAT partition, listed with the hard disk */
 const ATTR_SETTINGS = 256; /* the row that keeps the sort order, in content_type */
+const ATTR_NEUTRINO_CFG = 257; /* per-game and global ("__default__") Neutrino settings in content_type */
 
 /* The sort orders of the games, kept in the content_type of the ATTR_SETTINGS row. */
 const SORT_NEWEST = 0; /* by install_date, newest first */

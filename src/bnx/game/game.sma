@@ -10,7 +10,7 @@
 #include <core>
 #include <bn>
 
-#pragma dynamic 1280
+#pragma dynamic 2048
 
 /* Indexes of g_option_groups. */
 const OPTIONS_GAME = 0;            /* a game of the hard disk */
@@ -22,6 +22,11 @@ const OPTIONS_DISC_SPEED = 6;
 const OPTIONS_TEXTURE_MAPPING = 7;
 const OPTIONS_IMAGE = 8;           /* a disc image */
 const OPTIONS_FAVORITE_IMAGE = 9;  /* a favorite disc image */
+const OPTIONS_PS1_IMAGE = 10;      /* a PS1 disc image */
+const OPTIONS_PS1_FAV_IMAGE = 11;  /* a favorite PS1 disc image */
+const OPTIONS_NEUTRINO = 12;       /* Neutrino per-game / global settings */
+const OPTIONS_NEUTRINO_VMODE = 13; /* Neutrino video mode submenu */
+const OPTIONS_NEUTRINO_LOGO = 14;  /* Neutrino PS2 logo submenu */
 
 /* PS1DiscSpeed and PS1TextureMapping (aval), the options of the PS1 driver, in the order of their menu items. */
 const DISC_SPEED_STANDARD = 0;
@@ -33,7 +38,8 @@ const TEXTURE_SMOOTH = 1;
  * The items of the option menu of a game (optmenu1, optmenu4 and on the favorites optmenu3, optmenu_sort, which the
  * page gives these items) and of the PS1 settings (optmenu_ps1drv). Sony's first item added the game to the
  * navigation menu; ours adds it to the favorites, or removes it there. The menus of a disc image (optmenu_usb,
- * optmenu_usbfav) have the first item and the information, second: a disc image cannot be deleted from here.
+ * optmenu_usbfav) have favorites, information and Neutrino settings; PS1 images (optmenu_ps1, optmenu_ps1fav) omit
+ * Neutrino settings.
  */
 const ITEM_FAVORITE = 0;
 const ITEM_DELETE = 1;
@@ -41,6 +47,24 @@ const ITEM_INFORMATION = 2;
 const ITEM_MANUAL = 3;
 const ITEM_DISC_SPEED = 0;
 const ITEM_TEXTURE_MAPPING = 1;
+const ITEM_IMG_FAVORITE = 0;
+const ITEM_IMG_INFORMATION = 1;
+const ITEM_IMG_NEUTRINO = 2;
+
+/* Neutrino per-game / global config bitfield stored in sce_game.content_type (content_attr = ATTR_NEUTRINO_CFG). */
+const NCFG_M0 = 0x0001;            /* Fast reads (-gc=0) */
+const NCFG_M2 = 0x0004;            /* Synchronous reads (-gc=2) */
+const NCFG_M3 = 0x0008;            /* Unhook syscalls (-gc=3) */
+const NCFG_M5 = 0x0020;            /* Emulate DVD-DL (-gc=5) */
+const NCFG_M7 = 0x0080;            /* Fix game buffer overrun (-gc=7) */
+const NCFG_COMPAT_MASK = 0x00AD;
+const NCFG_COMPAT_CUSTOM = 0x0100; /* per-game overrides global compat modes */
+const NCFG_GSM_SHIFT = 9;          /* 0=Default, 1=Off, 2=fp1, 3=fp2, 4=1080ix1, 5=1080ix2, 6=1080ix3 */
+const NCFG_GSM_MASK = 0x7;
+const NCFG_LOGO_SHIFT = 12;        /* 0=Default, 1=Off, 2=On */
+const NCFG_LOGO_MASK = 0x3;
+
+new NCFG_GLOBAL_URI[] = "__default__";
 
 #include "gamedb.inc"
 
@@ -1009,10 +1033,16 @@ show_caption2(line1[] = "", line2[] = "", Float:target_a, Float:duration, Float:
 }
 
 /* The option menus: OPTIONS_*. */
-new g_option_groups[10][] = {
+new g_option_groups[15][] = {
     "optmenu1", "optmenu2", "optmenu3", "optmenu_sort", "optmenu4", "optmenu_ps1drv",
-    "optmenu_discspd", "optmenu_texmap", "optmenu_usb", "optmenu_usbfav"
+    "optmenu_discspd", "optmenu_texmap", "optmenu_usb", "optmenu_usbfav",
+    "optmenu_ps1", "optmenu_ps1fav",
+    "optmenu_neutrino", "optmenu_neutrino_vmode", "optmenu_neutrino_logo"
 };
+new g_ncfg_uri[64];
+new g_ncfg_val;
+new g_ncfg_def_val;
+new g_ncfg_global;
 
 /* The albums (ALBUM_*): the TEXT of the label of their radio button and its default, their device image. */
 new g_album_label_ids[ALBUM_COUNT][] = {
@@ -1373,6 +1403,21 @@ handle_messages()
         if (msg == TAG("DISC"))
         {
             on_disc_change(a);
+        }
+    }
+    if (g_active == g_album && g_album_count > 1 && g_album_mode != ALBUM_DISC && g_album_mode != ALBUM_RECENT
+            && 0 == g_album_busy)
+    {
+        new held;
+        new pressed;
+        PadState(held, pressed, _, _, -1);
+        if (pressed & PAD_R1)
+        {
+            open_letter_jump();
+        }
+        else if (pressed & PAD_L1)
+        {
+            quick_jump_prev_letter();
         }
     }
     update_album_info();
@@ -1786,7 +1831,14 @@ on_album_push(button)
             new options;
             if (select_game())
             {
-                options = ALBUM_FAVORITE == g_album_mode ? OPTIONS_FAVORITE_IMAGE : OPTIONS_IMAGE;
+                if (starts_with(g_game_uri, "ps1:"))
+                {
+                    options = ALBUM_FAVORITE == g_album_mode ? OPTIONS_PS1_FAV_IMAGE : OPTIONS_PS1_IMAGE;
+                }
+                else
+                {
+                    options = ALBUM_FAVORITE == g_album_mode ? OPTIONS_FAVORITE_IMAGE : OPTIONS_IMAGE;
+                }
             }
             else
             {
@@ -2013,6 +2065,28 @@ run_game_option(result)
     {
         case ALBUM_FAVORITE, ALBUM_RECENT, ALBUM_HDD, ALBUM_USB, ALBUM_MMCE, ALBUM_PS1:
         {
+            if (select_game())
+            {
+                switch (result)
+                {
+                    case ITEM_IMG_FAVORITE:
+                    {
+                        return toggle_favorite();
+                    }
+                    case ITEM_IMG_INFORMATION:
+                    {
+                        show_information();
+                    }
+                    case ITEM_IMG_NEUTRINO:
+                    {
+                        if (!starts_with(g_game_uri, "ps1:"))
+                        {
+                            edit_neutrino_settings(g_game_uri, 0);
+                        }
+                    }
+                }
+                return 0;
+            }
             switch (result)
             {
                 case ITEM_FAVORITE:
@@ -2021,11 +2095,6 @@ run_game_option(result)
                 }
                 case ITEM_DELETE:
                 {
-                    if (select_game())
-                    {
-                        show_information();
-                        return 0;
-                    }
                     return delete_game();
                 }
                 case ITEM_INFORMATION:
@@ -2290,15 +2359,391 @@ start_selected_game()
 /* The partition of our launcher, which boots the disc images with Neutrino (PS2) or its PS1 loader. */
 new g_launcher_partition[] = "pfs:/PP.LAUNCHER";
 
+/* Loads Neutrino config bitfield for uri (or NCFG_GLOBAL_URI), then restores g_sql. */
+load_neutrino_cfg(uri[])
+{
+    new sql[256];
+    new val[16];
+    new cfg = 0;
+    sprintf(sql, "select * from sce_game where content_attr = %d and uri = '%s'", ATTR_NEUTRINO_CFG, uri);
+    if (exec_sql(sql) && datGetNum() > 0)
+    {
+        datGetData(0, COL_CONTENT_TYPE, val, 16);
+        cfg = atoi(val);
+    }
+    exec_sql(g_sql);
+    return cfg;
+}
+
+/* Saves Neutrino config bitfield for uri (deletes row when 0), then restores g_sql. */
+save_neutrino_cfg(uri[], cfg)
+{
+    new sql[256];
+    sprintf(sql, "delete from sce_game where content_attr = %d and uri = '%s'", ATTR_NEUTRINO_CFG, uri);
+    exec_sql(sql);
+    if (0 != cfg)
+    {
+        sprintf(sql, "insert into sce_game (uri,content_type,content_attr) values('%s',%d,%d)",
+                uri, cfg, ATTR_NEUTRINO_CFG);
+        exec_sql(sql);
+    }
+    exec_sql(g_sql);
+}
+
+/* Opens the per-game or global Neutrino settings menu for uri. */
+edit_neutrino_settings(uri[], is_global)
+{
+    new saved_uri[64];
+    new saved_global = g_ncfg_global;
+    copy_string(saved_uri, g_ncfg_uri, 64);
+    copy_string(g_ncfg_uri, uri, 64);
+    g_ncfg_global = is_global;
+    g_ncfg_def_val = load_neutrino_cfg(NCFG_GLOBAL_URI);
+    g_ncfg_val = is_global ? g_ncfg_def_val : load_neutrino_cfg(g_ncfg_uri);
+
+    new sel = 0;
+    for (; ; )
+    {
+        new r = pop_std_menu("optmenu", g_option_groups[OPTIONS_NEUTRINO], MENU_SIDE_RIGHT, sel);
+        if (r == MENU_CLOSED)
+        {
+            break;
+        }
+        sel = r - MENU_ITEM;
+        if (sel == 0)
+        {
+            new cur = (g_ncfg_val >> NCFG_GSM_SHIFT) & NCFG_GSM_MASK;
+            new vr = pop_std_menu("optmenu", g_option_groups[OPTIONS_NEUTRINO_VMODE], MENU_SIDE_RIGHT, cur);
+            if (vr != MENU_CLOSED)
+            {
+                new nv = vr - MENU_ITEM;
+                if (is_global && nv == 0)
+                {
+                    nv = 1;
+                }
+                g_ncfg_val = (g_ncfg_val & ~(NCFG_GSM_MASK << NCFG_GSM_SHIFT)) | ((nv & NCFG_GSM_MASK) << NCFG_GSM_SHIFT);
+                save_neutrino_cfg(g_ncfg_uri, g_ncfg_val);
+            }
+        }
+        else if (sel >= 1 && sel <= 5)
+        {
+            new bit = NCFG_M0;
+            if (sel == 2) bit = NCFG_M2;
+            else if (sel == 3) bit = NCFG_M3;
+            else if (sel == 4) bit = NCFG_M5;
+            else if (sel == 5) bit = NCFG_M7;
+            if (!is_global && 0 == (g_ncfg_val & NCFG_COMPAT_CUSTOM))
+            {
+                g_ncfg_val = (g_ncfg_val & ~NCFG_COMPAT_MASK) | (g_ncfg_def_val & NCFG_COMPAT_MASK) | NCFG_COMPAT_CUSTOM;
+            }
+            g_ncfg_val = g_ncfg_val ^ bit;
+            save_neutrino_cfg(g_ncfg_uri, g_ncfg_val);
+        }
+        else if (sel == 6)
+        {
+            new cur = (g_ncfg_val >> NCFG_LOGO_SHIFT) & NCFG_LOGO_MASK;
+            new lr = pop_std_menu("optmenu", g_option_groups[OPTIONS_NEUTRINO_LOGO], MENU_SIDE_RIGHT, cur);
+            if (lr != MENU_CLOSED)
+            {
+                new nl = lr - MENU_ITEM;
+                if (is_global && nl == 0)
+                {
+                    nl = 1;
+                }
+                g_ncfg_val = (g_ncfg_val & ~(NCFG_LOGO_MASK << NCFG_LOGO_SHIFT)) | ((nl & NCFG_LOGO_MASK) << NCFG_LOGO_SHIFT);
+                save_neutrino_cfg(g_ncfg_uri, g_ncfg_val);
+            }
+        }
+        else if (sel == 7)
+        {
+            g_ncfg_val = 0;
+            save_neutrino_cfg(g_ncfg_uri, 0);
+            sndSePlay(SE_DECIDE);
+        }
+        else if (sel == 8 && !is_global)
+        {
+            new cur_val = g_ncfg_val;
+            edit_neutrino_settings(NCFG_GLOBAL_URI, 1);
+            copy_string(g_ncfg_uri, uri, 64);
+            g_ncfg_global = 0;
+            g_ncfg_def_val = load_neutrino_cfg(NCFG_GLOBAL_URI);
+            g_ncfg_val = cur_val;
+        }
+    }
+    copy_string(g_ncfg_uri, saved_uri, 64);
+    g_ncfg_global = saved_global;
+}
+
+/* Maps a game title to group 0..25 ('A'..'Z') or 26 ('#'), skipping leading spaces and [TAG] prefixes. */
+title_letter_group(title[])
+{
+    new i = 0;
+    while (title{i} == ' ' || title{i} == '\t')
+    {
+        i++;
+    }
+    if (title{i} == '[')
+    {
+        new j = i + 1;
+        while (title{j} && title{j} != ']')
+        {
+            j++;
+        }
+        if (title{j} == ']')
+        {
+            i = j + 1;
+            while (title{i} == ' ' || title{i} == '\t')
+            {
+                i++;
+            }
+        }
+    }
+    new c = title{i};
+    if (c >= 'a' && c <= 'z')
+    {
+        c = c - ('a' - 'A');
+    }
+    if (c >= 'A' && c <= 'Z')
+    {
+        return c - 'A';
+    }
+    return 26;
+}
+
+/* Builds first_row[0..26] for the current album query. */
+build_letter_index(first_row[27])
+{
+    new i;
+    new title[64];
+    for (i = 0; i < 27; i++)
+    {
+        first_row[i] = -1;
+    }
+    for (i = 0; i < g_album_count; i++)
+    {
+        title = "";
+        datGetData(i, COL_TITLE, title, 64);
+        new g = title_letter_group(title);
+        if (first_row[g] < 0)
+        {
+            first_row[g] = i;
+        }
+    }
+}
+
+/* L1 quick jump: steps to the first game of the previous populated letter group (wrapping around). */
+quick_jump_prev_letter()
+{
+    new first_row[27];
+    build_letter_index(first_row);
+    new cur_sel = GetPubVar(g_album, "select");
+    new title[64];
+    title = "";
+    datGetData(cur_sel, COL_TITLE, title, 64);
+    new cur_g = title_letter_group(title);
+    new g = cur_g;
+    for (new step = 0; step < 27; step++)
+    {
+        g = (g + 26) % 27;
+        if (first_row[g] >= 0)
+        {
+            SendMessage(g_album, TAG("SLCT"), first_row[g], 0, 0, 0);
+            sndSePlay(SE_CURSOR);
+            return;
+        }
+    }
+}
+
+/* Draws one cell of the A-Z overlay. */
+draw_letter_cell(lbl, group, selected, has_items)
+{
+    new text[4];
+    new ch = group < 26 ? 'A' + group : '#';
+    if (selected)
+    {
+        sprintf(text, "[%c]", ch);
+        SetColor(lbl, 1.0, 1.0, 1.0, 1.0);
+    }
+    else
+    {
+        sprintf(text, "%c", ch);
+        if (has_items)
+        {
+            SetColor(lbl, 0.75, 0.85, 0.98, 1.0);
+        }
+        else
+        {
+            SetColor(lbl, 0.35, 0.40, 0.48, 1.0);
+        }
+    }
+    SetOptionS(lbl, TAG("UTF8"), text);
+}
+
+/* R1 alphabetical jump overlay (A-Z, # in 9x3 grid). */
+open_letter_jump()
+{
+    new first_row[27];
+    build_letter_index(first_row);
+    new cur_sel = GetPubVar(g_album, "select");
+    new title[64];
+    title = "";
+    datGetData(cur_sel, COL_TITLE, title, 64);
+    new cursor = title_letter_group(title);
+    if (first_row[cursor] < 0)
+    {
+        for (new i = 0; i < 27; i++)
+        {
+            if (first_row[i] >= 0)
+            {
+                cursor = i;
+                break;
+            }
+        }
+    }
+
+    SendMessage(g_album, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
+    sndSePlay(SE_OPEN);
+
+    new backdrop = CreatePlane(Disp2D(0));
+    SetPos(backdrop, 0.5 * g_screen_w, 0.5 * g_screen_h, 0.0, 0);
+    SetLocalScale(backdrop, 320.0, 170.0, 1.0);
+    SetColor(backdrop, 0.04, 0.08, 0.16, 0.88);
+    SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
+    SetOptionF(backdrop, TAG("ZOFS"), -2.0);
+
+    new heading = CreateLabel(Disp2D(0));
+    SetPos(heading, 0.5 * g_screen_w, 0.5 * g_screen_h - 66.0, 0.0, 0);
+    SetColor(heading, 0.902, 0.902, 0.215, 1.0);
+    SetOptionI(heading, TAG("FONT"), FontID(0));
+    SetOptionI(heading, TAG("FSIZ"), 18);
+    SetOptionI(heading, TAG("ZSRT"), ZSORT_OVERLAY);
+    SetOptionF(heading, TAG("ZOFS"), 1.0);
+    SetOptionI(heading, TAG("HALN"), ALIGN_CENTER);
+    SetOptionI(heading, TAG("VALN"), ALIGN_CENTER);
+    SetOptionS(heading, TAG("UTF8"), "A - Z");
+
+    new labels[27];
+    new Float:base_x = 0.5 * g_screen_w - 120.0;
+    new Float:base_y = 0.5 * g_screen_h - 28.0;
+    for (new g = 0; g < 27; g++)
+    {
+        new lbl = CreateLabel(Disp2D(0));
+        SetPos(lbl, base_x + 30.0 * float(g % 9), base_y + 32.0 * float(g / 9), 0.0, 0);
+        SetOptionI(lbl, TAG("FONT"), FontID(0));
+        SetOptionI(lbl, TAG("FSIZ"), 16);
+        SetOptionI(lbl, TAG("ZSRT"), ZSORT_OVERLAY);
+        SetOptionF(lbl, TAG("ZOFS"), 1.0);
+        SetOptionI(lbl, TAG("HALN"), ALIGN_CENTER);
+        SetOptionI(lbl, TAG("VALN"), ALIGN_CENTER);
+        draw_letter_cell(lbl, g, g == cursor, first_row[g] >= 0);
+        labels[g] = lbl;
+    }
+
+    new held;
+    new pressed;
+    new repeated;
+    sleep;
+    for (; ; )
+    {
+        PadState(held, pressed, _, repeated, -1);
+        new prev = cursor;
+        if (pressed & (PAD_LEFT | PAD_L1) || repeated & PAD_LEFT)
+        {
+            for (new step = 0; step < 27; step++)
+            {
+                new cand = (cursor + 26 - step) % 27;
+                if (first_row[cand] >= 0)
+                {
+                    cursor = cand;
+                    break;
+                }
+            }
+        }
+        else if (pressed & (PAD_RIGHT | PAD_R1) || repeated & PAD_RIGHT)
+        {
+            for (new step = 1; step <= 27; step++)
+            {
+                new cand = (cursor + step) % 27;
+                if (first_row[cand] >= 0)
+                {
+                    cursor = cand;
+                    break;
+                }
+            }
+        }
+        else if (pressed & PAD_UP || repeated & PAD_UP)
+        {
+            new cand = (cursor + 27 - 9) % 27;
+            for (new step = 0; step < 27; step++)
+            {
+                new probe = (cand + 27 - step) % 27;
+                if (first_row[probe] >= 0)
+                {
+                    cursor = probe;
+                    break;
+                }
+            }
+        }
+        else if (pressed & PAD_DOWN || repeated & PAD_DOWN)
+        {
+            new cand = (cursor + 9) % 27;
+            for (new step = 0; step < 27; step++)
+            {
+                new probe = (cand + step) % 27;
+                if (first_row[probe] >= 0)
+                {
+                    cursor = probe;
+                    break;
+                }
+            }
+        }
+        else if (pressed & PAD_CIRCLE)
+        {
+            if (first_row[cursor] >= 0)
+            {
+                SendMessage(g_album, TAG("SLCT"), first_row[cursor], 0, 0, 0);
+                sndSePlay(SE_DECIDE);
+            }
+            break;
+        }
+        else if (pressed & PAD_CROSS)
+        {
+            sndSePlay(SE_CANCEL);
+            break;
+        }
+        if (cursor != prev)
+        {
+            draw_letter_cell(labels[prev], prev, 0, first_row[prev] >= 0);
+            draw_letter_cell(labels[cursor], cursor, 1, first_row[cursor] >= 0);
+            sndSePlay(SE_CURSOR);
+        }
+        sleep;
+    }
+
+    for (new g = 0; g < 27; g++)
+    {
+        Destroy(labels[g]);
+    }
+    Destroy(heading);
+    Destroy(backdrop);
+    do
+    {
+        sleep;
+        PadState(held, _, _, _, -1);
+    }
+    while (held & (PAD_CIRCLE | PAD_CROSS));
+    SendMessage(g_album, TAG("FOCS"), TAG("RTRN"), 0, 0, 0);
+}
+
 /*
  * Reboots into the disc image g_game_uri with our launcher: "BootHddApp hdd0:PP.LAUNCHER:<BOOT2> <arguments>",
  * which the MBR passes on to it. A PS2 image goes to Neutrino from pfs1:/neutrino with the device of the image (-bsd)
- * and the image (-dvd), forced to 480p (-gsm=fp2) when the navigator outputs 480p; a PS1 image goes with its path
- * (the uri without "ps1:"), and -480p likewise.
+ * and the image (-dvd), plus per-game/global Neutrino settings (-gc=, -gsm=, -logo, and -bsdfs=hdl for HDL);
+ * a PS1 image goes with its path (the uri without "ps1:"), and -480p when progressive.
  */
 boot_image_game()
 {
-    new args[6][BOOT_ARG_MAX / 4 + 1];
+    new args[9][BOOT_ARG_MAX / 4 + 1];
     new boot[64];
     new count;
     new progressive = 1 == scnfGetVideo();
@@ -2318,6 +2763,20 @@ boot_image_game()
     }
     else
     {
+        new def_cfg = load_neutrino_cfg(NCFG_GLOBAL_URI);
+        new game_cfg = load_neutrino_cfg(g_game_uri);
+        new compat = (game_cfg & NCFG_COMPAT_CUSTOM) ? (game_cfg & NCFG_COMPAT_MASK) : (def_cfg & NCFG_COMPAT_MASK);
+        new gsm = (game_cfg >> NCFG_GSM_SHIFT) & NCFG_GSM_MASK;
+        if (0 == gsm)
+        {
+            gsm = (def_cfg >> NCFG_GSM_SHIFT) & NCFG_GSM_MASK;
+        }
+        new logo = (game_cfg >> NCFG_LOGO_SHIFT) & NCFG_LOGO_MASK;
+        if (0 == logo)
+        {
+            logo = (def_cfg >> NCFG_LOGO_SHIFT) & NCFG_LOGO_MASK;
+        }
+
         args[2] = "-cwd=pfs1:/neutrino";
         if (starts_with(g_game_uri, "mmce"))
         {
@@ -2334,10 +2793,37 @@ boot_image_game()
         }
         sprintf(args[4], "-dvd=%s", g_game_uri);
         count = 5;
-        /* HD/GSM mode temporarily disabled for Neutrino */
-        if (0 && progressive)
+        if (starts_with(g_game_uri, "hdl:") && count < 9)
         {
-            args[count++] = "-gsm=fp2";
+            args[count++] = "-bsdfs=hdl";
+        }
+        if (0 != compat && count < 9)
+        {
+            new gc[16];
+            new p = 4;
+            gc = "-gc=";
+            if (compat & NCFG_M0) gc{p++} = '0';
+            if (compat & NCFG_M2) gc{p++} = '2';
+            if (compat & NCFG_M3) gc{p++} = '3';
+            if (compat & NCFG_M5) gc{p++} = '5';
+            if (compat & NCFG_M7) gc{p++} = '7';
+            gc{p} = 0;
+            copy_string(args[count++], gc, BOOT_ARG_MAX / 4 + 1);
+        }
+        if (gsm >= 2 && gsm <= 6 && count < 9)
+        {
+            switch (gsm)
+            {
+                case 2: args[count++] = "-gsm=fp1";
+                case 3: args[count++] = "-gsm=fp2";
+                case 4: args[count++] = "-gsm=1080ix1";
+                case 5: args[count++] = "-gsm=1080ix2";
+                case 6: args[count++] = "-gsm=1080ix3";
+            }
+        }
+        if (2 == logo && count < 9)
+        {
+            args[count++] = "-logo";
         }
     }
     /* the BOOT2 of the launcher, as Sony boots a partition; this also unmounts it */
@@ -2996,7 +3482,7 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
     return MENU_REOPEN;
 }
 
-/* Returns the number of items an option menu has besides those of its MENUGROUP: none. */
+/* Returns the number of items an option menu has besides those of its MENUGROUP. */
 count_extra_items(side, result, mode, title[], group[], id[], &selected)
 {
     new unused; /* takes the parameters the function does not use */
@@ -3006,22 +3492,109 @@ count_extra_items(side, result, mode, title[], group[], id[], &selected)
     unused = selected;
     unused = 64;
     copy_string(g_msg, title, unused);
-    copy_string(g_msg, group, unused);
     copy_string(g_msg, id, unused);
-    return;
+    if (0 == strcmp(group, "optmenu_neutrino"))
+    {
+        if (g_ncfg_global)
+        {
+            get_tag_attr("TEXT", "msggame_ncfg_global", "value", title, 64);
+            return 0;
+        }
+        return 1;
+    }
+    return 0;
 }
 
-/* Leaves the label of an option menu item as it is. */
+/* Appends ": <value>" to Neutrino option menu labels and supplies the extra Global Defaults item. */
 fill_menu_item(side, mode, index, group[], label[])
 {
-    new unused; /* takes the parameters the function does not use */
-    new buffer[64];
+    new unused;
     unused = side;
     unused = mode;
-    unused = index;
-    unused = 64;
-    copy_string(buffer, group, unused);
-    copy_string(buffer, label, unused);
+    if (0 == strcmp(group, "optmenu_neutrino"))
+    {
+        new val[32];
+        new on_lbl[16];
+        new off_lbl[16];
+        new def_lbl[16];
+        get_tag_attr("TEXT", "msggame_ncfg_on", "value", on_lbl, 16);
+        get_tag_attr("TEXT", "msggame_ncfg_off", "value", off_lbl, 16);
+        get_tag_attr("TEXT", "msggame_ncfg_default", "value", def_lbl, 16);
+        if (index == 0)
+        {
+            new gsm = (g_ncfg_val >> NCFG_GSM_SHIFT) & NCFG_GSM_MASK;
+            if (0 == gsm)
+            {
+                copy_string(val, g_ncfg_global ? off_lbl : def_lbl, 32);
+            }
+            else if (1 == gsm)
+            {
+                copy_string(val, off_lbl, 32);
+            }
+            else if (2 == gsm)
+            {
+                val = "240p/288p";
+            }
+            else if (3 == gsm)
+            {
+                val = "480p/576p";
+            }
+            else if (4 == gsm)
+            {
+                val = "1080i 1x";
+            }
+            else if (5 == gsm)
+            {
+                val = "1080i 2x";
+            }
+            else
+            {
+                val = "1080i 3x";
+            }
+            append_string(label, ": ", 64);
+            append_string(label, val, 64);
+        }
+        else if (index >= 1 && index <= 5)
+        {
+            new bit = NCFG_M0;
+            if (index == 2) bit = NCFG_M2;
+            else if (index == 3) bit = NCFG_M3;
+            else if (index == 4) bit = NCFG_M5;
+            else if (index == 5) bit = NCFG_M7;
+            if (!g_ncfg_global && 0 == (g_ncfg_val & NCFG_COMPAT_CUSTOM))
+            {
+                copy_string(val, def_lbl, 32);
+            }
+            else
+            {
+                copy_string(val, (g_ncfg_val & bit) ? on_lbl : off_lbl, 32);
+            }
+            append_string(label, ": ", 64);
+            append_string(label, val, 64);
+        }
+        else if (index == 6)
+        {
+            new logo = (g_ncfg_val >> NCFG_LOGO_SHIFT) & NCFG_LOGO_MASK;
+            if (0 == logo)
+            {
+                copy_string(val, g_ncfg_global ? off_lbl : def_lbl, 32);
+            }
+            else if (1 == logo)
+            {
+                copy_string(val, off_lbl, 32);
+            }
+            else
+            {
+                copy_string(val, on_lbl, 32);
+            }
+            append_string(label, ": ", 64);
+            append_string(label, val, 64);
+        }
+        else if (index == 8)
+        {
+            get_tag_attr("TEXT", "msggame_ncfg_global", "value", label, 64);
+        }
+    }
 }
 
 /* Reboots into the PlayStation or PlayStation 2 disc in the drive; returns -1 if there is none. */
