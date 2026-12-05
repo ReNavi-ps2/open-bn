@@ -65,6 +65,10 @@ const NCFG_LOGO_SHIFT = 12;        /* 0=Default, 1=Off, 2=On */
 const NCFG_LOGO_MASK = 0x3;
 
 new NCFG_GLOBAL_URI[] = "__default__";
+new g_ncfg_uri[64];
+public g_ncfg_val;
+new g_ncfg_def_val;
+public g_ncfg_global;
 
 #include "gamedb.inc"
 
@@ -406,6 +410,8 @@ public std_menu_core()
         side = init_side;
         result = init_result;
         mode = init_mode;
+        g_ncfg_val = GetPubVar(manager, "g_ncfg_val");
+        g_ncfg_global = GetPubVar(manager, "g_ncfg_global");
     }
     find_menu_group(group);
     if (MENU_MODE_GROUP == mode)
@@ -1039,10 +1045,6 @@ new g_option_groups[15][] = {
     "optmenu_ps1", "optmenu_ps1fav",
     "optmenu_neutrino", "optmenu_neutrino_vmode", "optmenu_neutrino_logo"
 };
-new g_ncfg_uri[64];
-new g_ncfg_val;
-new g_ncfg_def_val;
-new g_ncfg_global;
 
 /* The albums (ALBUM_*): the TEXT of the label of their radio button and its default, their device image. */
 new g_album_label_ids[ALBUM_COUNT][] = {
