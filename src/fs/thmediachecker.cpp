@@ -825,6 +825,13 @@ int thMediaChecker::mounter()
 			for (i = 0; i < 20; i++) {
 				sprintf(dev, "%s", kDevSdPart[PORT]);
 				r = mount(dev, "/mnt/storage0", "vfat", flags, "codepage=932,iocharset=utf8");
+				/* The game scanners (usbgames.sh, ps1games.sh) may already hold the
+				 * partition read-only; Linux 2.4 refuses a second read-write mount
+				 * of it with EBUSY, so share it read-only (photo import only reads). */
+				if (r != 0 && errno == EBUSY && !(flags & MS_RDONLY)) {
+					flags |= MS_RDONLY;
+					r = mount(dev, "/mnt/storage0", "vfat", flags, "codepage=932,iocharset=utf8");
+				}
 				if (r == 0) {
 					mount_dev_no = (*it)->dev;
 					usb_status = 1;
