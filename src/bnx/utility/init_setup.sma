@@ -596,12 +596,17 @@ check_dbconvert()
     return;
 }
 
-/* Goes to the network settings if there are none. */
+/* Goes to the network settings only when rc.bn flagged a MAC change (never on GameStar / no eth0). */
 check_netconf()
 {
+    new mac[32];
+    if (sverGetMACAddr(mac) < 0)
+    {
+        return;
+    }
     new mode;
     new size;
-    if (0 != fileLstat("file:/etc/ps2net.conf", mode, size))
+    if (0 == fileLstat("file:/var/run/netconf_needed", mode, size))
     {
         new url[256];
         get_tag_attr("LINK", "NetConf", "href", url, 256);

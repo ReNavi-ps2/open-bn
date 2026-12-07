@@ -1789,8 +1789,10 @@ static cell AMX_NATIVE_CALL n_sverGetMACAddr(AMX *amx, cell *params)
 		return -1;
 	}
 	strcpy(ifr.ifr_name, "eth0");
-	if (ioctl(fd, SIOCGIFHWADDR, &ifr) < 0)
+	if (ioctl(fd, SIOCGIFHWADDR, &ifr) < 0) {
+		close(fd);
 		return -1;
+	}
 	sprintf(buf, "%02X:%02X:%02X:%02X:%02X:%02X", ifr.sa_data[0], ifr.sa_data[1], ifr.sa_data[2], ifr.sa_data[3],
 	    ifr.sa_data[4], ifr.sa_data[5]);
 	len = strlen(buf);
