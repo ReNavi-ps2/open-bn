@@ -30,9 +30,7 @@
 #include "app/systemparam.h"
 #include "ui/navimenu.h"
 #include "fs/bbfile.h"
-#include "http/httpfile.h"
 #include "lib/resuid.h"
-#include "script/script_abort_entry.h"
 #include "modules/netconf/netconf_file.h"
 
 /* The items of netConfGetValue, netConfSetValue, netConfGetString and netConfSetString. */
@@ -81,8 +79,6 @@ static const char *_str_devname[2] = { "hdd", "mc" };
 
 /* The settings being edited by the natives. */
 static NET_CONFIG netconf;
-/* The host of the system update server, read from the BNUPDATE file: the server of the connection test. */
-static string update_url;
 static int cnf_count; /* the number of saved settings, 0 or 1 */
 
 /* The thread of the module, which runs one operation (cmd_func) at a time. */
@@ -324,99 +320,6 @@ static int _send_command(int (*func)(int), int arg)
 	cmd_kill = 0;
 	sem_post(&cmd_sem);
 	return 0;
-}
-
-/* Returns the index of key in the table of n keys, -1 if it is not there. */
-static int _find_id(const char *key, const char **tbl, int n)
-{
-	int i;
-
-	for (i = 0; i < n; i++) {
-		if (strcmp(key, tbl[i]) == 0)
-			return i;
-	}
-	return -1;
-}
-
-/*
- * Parses the lines "key=value" of buf: for each key of the table of n keys, calls its function on the value. Stops
- * at the first function that fails, and returns its result.
- */
-static int _parse_main(char *buf, const char **tbl, int (**func)(const char *), int n)
-{
-	char *line;
-	char *key;
-	int id, ret;
-
-	while ((line = strsep(&buf, "\r\n")) != NULL) {
-		key = strsep(&line, "=");
-		if (key == NULL || line == NULL)
-			continue;
-		id = _find_id(key, tbl, n);
-		if (id < 0)
-			continue;
-		ret = func[id](line);
-		if (ret < 0)
-			return ret;
-	}
-	return 0;
-}
-
-/* URL=: keeps the host of the URL in update_url. */
-static int _func_bnupdate_url(const char *value)
-{
-	sceHTTPParsedURI *uri;
-	int ret;
-
-	uri = sceHTTPParseURI(value, 96);
-	ret = 0;
-	if (uri != NULL) {
-		update_url = uri->host;
-		sceHTTPFreeURI(uri);
-	} else {
-		ret = SCE_HTTP_ERR_NOMEM;
-	}
-	return ret;
-}
-
-/* Parses the contents of the BNUPDATE file. */
-static int _parse_bnupdate(char *buf)
-{
-	static const char *tbl[] = { "URL" };
-	static int (*func[])(const char *) = { _func_bnupdate_url };
-
-	return _parse_main(buf, tbl, func, 1);
-}
-
-/* Reads the BNUPDATE file path, decodes it with Script__Abort and parses it. */
-static int _read_bnupdate(const char *path)
-{
-	struct stat st;
-	int fd, ret, size;
-	char *buf;
-
-	if (BBlstatCPP(path, &st) >= 0 && (fd = BBopenCPP(path, O_RDONLY)) >= 0) {
-		buf = (char *)malloc(st.st_size + 1);
-		if (buf != NULL) {
-			size = BBreadCPP(fd, buf, st.st_size);
-			if (size == st.st_size) {
-				ret = Script__Abort(size, buf, &size);
-				if (ret >= 0) {
-					buf[size] = '\0';
-					ret = _parse_bnupdate(buf);
-				}
-			} else {
-				ret = SCE_HTTP_ERR_IO;
-			}
-			free(buf);
-		} else {
-			ret = SCE_HTTP_ERR_NOMEM;
-		}
-		BBcloseCPP(fd);
-	} else {
-		ret = SCE_HTTP_ERR_IO;
-	}
-	return ret;
 }
 
 /* Cleanup handler of _connect_test: closes the socket. */
@@ -899,12 +802,14 @@ static cell AMX_NATIVE_CALL _netConfDetect(AMX *amx, cell *params)
 	return _send_command(_netConfDetect_async, 0);
 }
 
+/* Host used by netConfTest instead of /opt0/bn/sysconf/BNUPDATE (bbn01 points to 127.0.0.1 without Apache). */
+static const char *TEST_HOST = "google.com";
 /* Times gethostbyname_r is retried while the name server answers TRY_AGAIN, three seconds apart. */
 #define TEST_LOOKUP_RETRIES 4
 /* Times the connection is tried. */
 #define TEST_CONNECT_TRIES 3
 
-/* Looks up the server of the system update and connects to its http port; both steps may be canceled. */
+/* Looks up TEST_HOST and connects to its http port; both steps may be canceled. */
 static int _netConfTest_async(int)
 {
 	struct hostent hostbuf;
@@ -916,13 +821,10 @@ static int _netConfTest_async(int)
 	int retry, tries;
 	struct servent *serv;
 
-	rslt = _read_bnupdate("/opt0/bn/sysconf/BNUPDATE");
-	if (rslt < 0)
-		return NETCONF_NO_SERVER;
 	pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, &oldstate);
 	retry = 0;
 lookup:
-	if (gethostbyname_r(update_url.c_str(), &hostbuf, buf, sizeof(buf), &host, &rslt) != 0) {
+	if (gethostbyname_r(TEST_HOST, &hostbuf, buf, sizeof(buf), &host, &rslt) != 0) {
 		/* rslt holds the h_errno of the lookup */
 		if (rslt == HOST_NOT_FOUND) {
 			rslt = NETCONF_HOST_NOT_FOUND;
