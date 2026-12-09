@@ -947,7 +947,7 @@ static cell AMX_NATIVE_CALL n_err10022(AMX *amx, cell *params)
 
 /* Writes to out "-vhdd=<image>" with the disk image the system runs from
  * (first line of /proc/mmcehd, "image\t<path>", such as
- * "mmce0:/PSBBN/psbbn.img" or "mass0:/PSBBN/psbbn.img") and returns 1;
+ * "mmce0:/PSBBN/psbbn.img"; "mass0:/..." becomes "usb0:/...") and returns 1;
  * returns 0 when the system runs from a real HDD (no /proc/mmcehd). */
 static int bn_get_vhdd_arg(char *out, int out_size)
 {
@@ -970,6 +970,12 @@ static int bn_get_vhdd_arg(char *out, int out_size)
 	p[strcspn(p, "\r\n")] = 0;
 	if (*p == 0 || (int)strlen(p) + 7 > out_size)
 		return 0;
+	/* USB drives are usbN: in ReNavi; the kernel keeps the IOP name
+	   massN: of bdmfs_fatfs */
+	if (strncmp(p, "mass", 4) == 0 && p[4] >= '0' && p[4] <= '9') {
+		sprintf(out, "-vhdd=usb%s", p + 4);
+		return 1;
+	}
 	sprintf(out, "-vhdd=%s", p);
 	return 1;
 }
