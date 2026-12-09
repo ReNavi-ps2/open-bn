@@ -124,9 +124,12 @@ static BnBootEnt g_bootTable[32] = {
 };
 
 static char g_ps1DiscVer[64];
+/* Download slots: Sony's scripts use up to 10; one more may be added by
+   bn_add_vhdd_slot. */
+#define BN_DL_SLOTS 16
 static int g_dlSlotCount;
-static char *g_dlSlotPtr[10];
-static char g_dlSlotBuf[10][256];
+static char *g_dlSlotPtr[BN_DL_SLOTS];
+static char g_dlSlotBuf[BN_DL_SLOTS][256];
 static char g_iconSysBuf[0x10000];
 static char g_e26Boot[256];
 static BnBootEnt g_curBoot;
@@ -523,7 +526,7 @@ static void bn_log_boot(void)
 	}
 	n = sprintf(line, "--- %d argc=%d\n", (int)time(0), g_dlSlotCount);
 	write(fd, line, n);
-	for (i = 0; i < g_dlSlotCount && i < 10; i++) {
+	for (i = 0; i < g_dlSlotCount && i < BN_DL_SLOTS; i++) {
 		n = sprintf(line, "  [%d] %.255s\n", i, g_dlSlotBuf[i]);
 		write(fd, line, n);
 	}
@@ -942,12 +945,100 @@ static cell AMX_NATIVE_CALL n_err10022(AMX *amx, cell *params)
 	return 0;
 }
 
+/* Writes to out "-vhdd=<image>" with the disk image the system runs from
+ * (first line of /proc/mmcehd, "image\t<path>", such as
+ * "mmce0:/PSBBN/psbbn.img" or "mass0:/PSBBN/psbbn.img") and returns 1;
+ * returns 0 when the system runs from a real HDD (no /proc/mmcehd). */
+static int bn_get_vhdd_arg(char *out, int out_size)
+{
+	char buf[512];
+	char *p;
+	int fd;
+	int n;
+
+	fd = open("/proc/mmcehd", O_RDONLY);
+	if (fd < 0)
+		return 0;
+	n = read(fd, buf, sizeof(buf) - 1);
+	close(fd);
+	if (n <= 6)
+		return 0;
+	buf[n] = 0;
+	if (strncmp(buf, "image\t", 6) != 0)
+		return 0;
+	p = buf + 6;
+	p[strcspn(p, "\r\n")] = 0;
+	if (*p == 0 || (int)strlen(p) + 7 > out_size)
+		return 0;
+	sprintf(out, "-vhdd=%s", p);
+	return 1;
+}
+
+/* Encodes arg as the scripts encode a BootNative argument (bootnative.inc):
+ * bnBootDes, continuing its CBC chain, then Base64 and ROT13. bnBootDes
+ * returns each 32-bit word byte-swapped for the packed strings of the script;
+ * the swap is undone first, so the Base64 is of the cipher bytes in order. */
+static void bn_encode_boot_arg(const char *arg, char *slot)
+{
+	static const char b64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+	char cipher[256];
+	unsigned char raw[256];
+	int len;
+	int i;
+	int o = 0;
+
+	len = bnBootDes(arg, cipher);
+	for (i = 0; i < len; i++)
+		raw[i] = cipher[(i & ~3) | (3 - (i & 3))];
+	for (i = 0; i < len; i += 3) {
+		unsigned int v = raw[i] << 16;
+
+		if (i + 1 < len)
+			v |= raw[i + 1] << 8;
+		if (i + 2 < len)
+			v |= raw[i + 2];
+		slot[o++] = b64[(v >> 18) & 63];
+		slot[o++] = b64[(v >> 12) & 63];
+		slot[o++] = i + 1 < len ? b64[(v >> 6) & 63] : '=';
+		slot[o++] = i + 2 < len ? b64[v & 63] : '=';
+	}
+	slot[o] = 0;
+	for (i = 0; i < o; i++) {
+		char c = slot[i];
+
+		if (c >= 'a' && c <= 'z')
+			slot[i] = 'a' + (c - 'a' + 13) % 26;
+		else if (c >= 'A' && c <= 'Z')
+			slot[i] = 'A' + (c - 'A' + 13) % 26;
+	}
+}
+
+/* When the system runs from a disk image (MMCE or USB), adds "-vhdd=<image>"
+ * as the last BootNative argument of the n armed slots (slot 0 the keys, then
+ * the arguments the script encrypted in order) and returns the new count.
+ * OSDMenu MBR then mounts that image as hdd0: instead of probing the ATA
+ * disk: on a console without an HDD, and on one whose HDD is not the system
+ * disk. Other MBRs get one argument more. */
+static int bn_add_vhdd_slot(int n)
+{
+	char arg[200];
+
+	if (n < 2 || n >= BN_DL_SLOTS || !bn_get_vhdd_arg(arg, sizeof(arg)))
+		return n;
+	memset(g_dlSlotBuf[n], 0, 256);
+	bn_encode_boot_arg(arg, g_dlSlotBuf[n]);
+	return n + 1;
+}
+
 /* Arms params[1] download slots for the reboot (g_dlSlotPtr[i] points to
  * slot i), then raises AMX error 1. */
 static cell AMX_NATIVE_CALL n_err10023(AMX *amx, cell *params)
 {
 	int n = params[1];
 
+	if (n > BN_DL_SLOTS)
+		n = BN_DL_SLOTS;
+	n = bn_add_vhdd_slot(n);
 	g_dlSlotCount = n;
 	if (n > 0) {
 		char **p = g_dlSlotPtr;
