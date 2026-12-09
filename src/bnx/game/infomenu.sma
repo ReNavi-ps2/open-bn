@@ -243,7 +243,7 @@ public info_menu_core()
                 if (a == menu && IsValidObject(b))
                 {
                     new index = c;
-                    new label[64];
+                    new label[128];
                     new edit[16];
                     if (INFOMENU_MODE_GROUP == mode)
                     {
@@ -520,7 +520,7 @@ public db_status; /* -1 if there is no game */
 public thumb; /* the icon of the game, an info_thumb plane */
 new g_sql[128];
 /* Scratch text: the fields of the database and the TEXT formats the items are built from. */
-new g_text[64];
+new g_text[128];
 new g_text2[32];
 new g_sort_order; /* SORT_* */
 
@@ -792,6 +792,16 @@ fill_info_item(manager, item, side, mode, index, group[], text[])
             get_tag_attr("TEXT", "msggame_info_size_mega2", "value", g_text2, 32);
             sprintf(text, g_text2, size_mb / 1000, size_mb % 1000);
         }
+        SendMessageStr(item, TAG("INFO"), text);
+    }
+    else if (!strcmp("INFO_PATH", item_id))
+    {
+        datGetData(row, COL_URI, g_text, 128);
+        if (strlen(g_text) <= 0)
+        {
+            get_tag_attr("TEXT", "msggame_unknown", "value", g_text, 64);
+        }
+        sprintf(text, "%s", g_text);
         SendMessageStr(item, TAG("INFO"), text);
     }
     else
