@@ -66,6 +66,13 @@ struct ThirdNode {
 	/* 0x0C */ ThirdNode *next;
 }; /* size = 0x10 */
 
+/* Own (not Sony): a raw APA password to stamp after the install. */
+struct RawPwdNode {
+	char part[36];          /* APA partition name */
+	unsigned char pwd[16];  /* rpwd[8]@0x30 + fpwd[8]@0x38, already encrypted */
+	RawPwdNode *next;
+};
+
 /* TRYInstManager::m_state: the version of content.dat. */
 enum {
 	TRYINST_CONTENT_V100 = 100, /* "1.00": the totals come from the archive */
@@ -92,7 +99,12 @@ enum {
 	TRYINST_ENTRY_PFSINSTALL = 305,
 	TRYINST_ENTRY_FILE = 306,
 	TRYINST_ENTRY_NOP = 307,
-	TRYINST_ENTRY_ALL = 308
+	TRYINST_ENTRY_ALL = 308,
+	/* Own extension (not Sony): write a raw, already-encrypted APA password into
+	   the partition header after the install, bypassing the pfsd plaintext->DES
+	   path. Emitted last by make_pkg for custom packages; handled by
+	   applyRawPasswords(). Real Sony packages never carry it. */
+	TRYINST_ENTRY_SETRAWPWD = 310
 };
 
 /* Commands of TRYInstManager::SetStatus. */
@@ -139,6 +151,10 @@ public:
 	/* 0x18D8 */ int m_cmdCount;  // command queue (addInstCommand)
 	/* 0x18DC */ CmdNode *m_cmdHead;
 	/* 0x18E0 */ CmdNode *m_cmdTail;
+	/* Own (not Sony): raw APA passwords from TRYINST_ENTRY_SETRAWPWD commands. */
+	int m_rawPwdCount;
+	RawPwdNode *m_rawPwdHead;
+	RawPwdNode *m_rawPwdTail;
 
 	TRYInstManager();
 	~TRYInstManager();
@@ -153,6 +169,8 @@ public:
 	int GetStatus(sceTRYInstStatus *out);
 	void createAndAddCommandList(int type, void *data, int size);
 	void addMkPartitionList(int type, void *data);
+	void addRawPwd(void *data, int size);
+	int applyRawPasswords();
 	int Initdnas_ar();
 	int makePartition();
 	int LoadInstInfo();

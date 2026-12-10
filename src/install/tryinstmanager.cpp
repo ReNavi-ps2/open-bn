@@ -4,6 +4,10 @@
  * thread with its status.
  */
 
+/* 64-bit disk offsets for /dev/hda in applyRawPasswords (same as tools/ps2hdd):
+   lseek64 reaches partition headers past 2 GiB. Must precede every include. */
+#define _LARGEFILE64_SOURCE 1
+
 #include "tryinstmanager.h"
 #include "tryinstaller.h"
 
@@ -11,6 +15,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/time.h>
+#include <sys/types.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include "trycreatefs.h"
 
 TRYInstManager::TRYInstManager()
@@ -38,6 +45,9 @@ TRYInstManager::TRYInstManager()
 	m_cmdCount = 0;
 	m_cmdHead = 0;
 	m_cmdTail = 0;
+	m_rawPwdCount = 0;
+	m_rawPwdHead = 0;
+	m_rawPwdTail = 0;
 }
 
 TRYInstManager::~TRYInstManager()
@@ -134,6 +144,12 @@ void TRYInstManager::FreeResource()
 		free(c->data);
 		free(c);
 		c = cn;
+	}
+	RawPwdNode *rp = m_rawPwdHead;
+	while (rp) {
+		RawPwdNode *rn = rp->next;
+		free(rp);
+		rp = rn;
 	}
 }
 
@@ -266,6 +282,7 @@ int TRYInstManager::StartInstall()
 	r = inst->WritePatInfo();
 	if (r < 0)
 		goto fail;
+	applyRawPasswords();  /* own: stamp raw APA passwords after all pfsd writes */
 	delete inst;
 	pthread_mutex_lock(&m_mutex);
 	SetStatus(TRYINST_SET_STATE, TRYINST_STATE_DONE);
@@ -405,6 +422,9 @@ void TRYInstManager::createAndAddCommandList(int type, void *data, int size)
 	case TRYINST_ENTRY_MKPARTITION:
 		addMkPartitionList(1, data);
 		break;
+	case TRYINST_ENTRY_SETRAWPWD:
+		addRawPwd(data, size);
+		break;
 	default:
 		addInstCommand(type, data);
 		break;
@@ -444,6 +464,101 @@ void TRYInstManager::addInstCommand(int type, void *data)
 		m_cmdTail = node;
 	}
 	m_cmdCount++;
+}
+
+/* Own (not Sony): queues a raw APA password from a SETRAWPWD command payload
+   (part[36] + pwd[16]). The data buffer is freed here (unlike command nodes, it
+   is not kept on a queue that FreeResource frees). */
+void TRYInstManager::addRawPwd(void *data, int size)
+{
+	RawPwdNode *node = (RawPwdNode *)malloc(sizeof(RawPwdNode));
+	if (node == 0) {
+		free(data);
+		return;
+	}
+	memset(node, 0, sizeof(RawPwdNode));
+	if (size >= 52) {
+		memcpy(node->part, (char *)data, 36);
+		node->part[35] = 0;
+		memcpy(node->pwd, (unsigned char *)data + 36, 16);
+	}
+	node->next = 0;
+	if (m_rawPwdHead == 0) {
+		m_rawPwdHead = node;
+		m_rawPwdTail = node;
+	} else {
+		m_rawPwdTail->next = node;
+		m_rawPwdTail = node;
+	}
+	m_rawPwdCount++;
+	free(data);
+}
+
+/*
+ * Own (not Sony): write every queued raw, already-encrypted APA password into
+ * its partition header on /dev/hda and recompute the APA header checksum (the
+ * sum of u32 words 1..255, stored in word 0) -- the same bytes pfsd would store
+ * had the plaintext been known, but copied verbatim so no DES round-trip is
+ * needed. bn runs as root (rc.bn: su -l root), so the raw disk is writable.
+ * Runs after every pfsd operation of the install, so pfsd does not flush an
+ * empty header over it; the game reads the header from disk on its own boot.
+ * Best-effort: errors are logged, not fatal -- a completed install is not
+ * discarded if the stamp fails (the host apa_pwd.py can redo it).
+ */
+int TRYInstManager::applyRawPasswords()
+{
+	if (m_rawPwdHead == 0)
+		return 0;
+	int fd = open("/dev/hda", O_RDWR);
+	if (fd < 0) {
+		printf("applyRawPasswords: cannot open /dev/hda\n");
+		return -1;
+	}
+	for (RawPwdNode *node = m_rawPwdHead; node; node = node->next) {
+		/* 4-byte aligned: MIPS faults on unaligned u32 access, and the checksum
+		   reads the header as u32 words. */
+		unsigned int w[256];
+		unsigned char *hdr = (unsigned char *)w;
+		char want[36];
+		unsigned int lba = 0;
+		int found = 0;
+
+		memset(want, 0, sizeof(want));
+		strncpy(want, node->part, 32);
+		for (;;) {
+			if (lseek64(fd, (off64_t)lba * 512, SEEK_SET) < 0)
+				break;
+			if (read(fd, hdr, 1024) != 1024)
+				break;
+			if (memcmp(hdr + 4, "APA\0", 4) != 0)
+				break;
+			if (memcmp(hdr + 0x10, want, 32) == 0) {
+				found = 1;
+				break;
+			}
+			if (w[2] == 0)  /* header.next (offset 8) */
+				break;
+			lba = w[2];
+		}
+		if (!found) {
+			printf("applyRawPasswords: partition %s not found\n", node->part);
+			continue;
+		}
+		memcpy(hdr + 0x30, node->pwd, 16);
+		{
+			unsigned int sum = 0;
+			for (int i = 1; i < 256; i++)
+				sum += w[i];
+			w[0] = sum;
+		}
+		if (lseek64(fd, (off64_t)lba * 512, SEEK_SET) < 0 || write(fd, hdr, 1024) != 1024)
+			printf("applyRawPasswords: write failed for %s\n", node->part);
+		else
+			printf("applyRawPasswords: stamped %s\n", node->part);
+	}
+	fsync(fd);
+	close(fd);
+	return 0;
 }
 
 /* Creates and mounts the partition of every type 1 node of the queue. */
