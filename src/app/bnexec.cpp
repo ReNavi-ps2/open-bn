@@ -4,6 +4,10 @@
  * reboot through the Chloe chain; also bnReboot and ExecutePs1GameDisc.
  */
 
+/* lseek64 on /dev/hda in bn_dnas_netload: the APA headers may lie past 2 GiB.
+   Must precede every include. */
+#define _LARGEFILE64_SOURCE 1
+
 #include "amx.h"
 #include "natives/smallext.h"
 #include "script/scenewindow.h"
@@ -394,8 +398,10 @@ static cell AMX_NATIVE_CALL n_err10030(AMX *amx, cell *params)
 #define BOOT_LOG_LIMIT 0x8000
 
 /* Own (not Sony): DNAS netfile of the disk. The DNAS loaders of HDD titles
-   check the 1 KB netfile at this byte offset of the disk (inside __net). */
-#define DNAS_NET_OFFSET 0x8202000
+   check the 1 KB netfile at this byte offset from the start of __net
+   (0x8202000 of the disk with the usual __net at sector 0x40000). */
+#define DNAS_NET_PART "__net"
+#define DNAS_NET_OFFSET 0x202000
 #define DNAS_NET_SIZE 1024
 /* Mount point of the game partition while its files are read: bbfileaccess
    uses pfs0..pfs3, TRYPFSProxy pfs10..pfs19. */
@@ -435,10 +441,34 @@ static int bn_pfs_read_exact(const char *path, char *buf, int size)
 	return r == size ? 0 : -1;
 }
 
+/* Byte offset of the start of the APA partition name on the disk fd (its
+   header, the first sector of the partition), found along the chain of
+   headers from sector 0; -1 if it is not there. */
+static long long bn_apa_part_start(int fd, const char *name)
+{
+	/* u32 words: the header is read as little-endian words (MIPS EL) */
+	unsigned int w[128];
+	char *hdr = (char *)w;
+	unsigned int lba = 0;
+
+	for (int n = 0; n < 0x10000; n++) {
+		if (lseek64(fd, (off64_t)lba * 512, SEEK_SET) < 0 || read(fd, hdr, 512) != 512)
+			return -1;
+		if (memcmp(hdr + 4, "APA", 4) != 0) /* magic, NUL included */
+			return -1;
+		if (strncmp(hdr + 0x10, name, 32) == 0) /* id[32] */
+			return (long long)w[16] * 512; /* start, sectors */
+		lba = w[2]; /* next */
+		if (lba == 0)
+			return -1;
+	}
+	return -1;
+}
+
 /*
  * Own (not Sony): before a title whose SYSTEM.CNF has "DNASBOOT2 = ..." is
  * booted, copy netload.bin (exactly 1 KB) from the root of its partition to
- * DNAS_NET_OFFSET of /dev/hda (raw write; a disk image booted from MMCE/USB
+ * DNAS_NET_OFFSET of __net on /dev/hda (raw write; a disk image booted from MMCE/USB
  * is /dev/hda too). The first time, the 1 KB that was on the disk is kept as
  * netload.bak in the same partition; an existing netload.bak is never
  * overwritten. Without a saved backup nothing is written. Best-effort: the
@@ -452,6 +482,8 @@ static void bn_dnas_netload(const string &part)
 	iox_stat_t st;
 	string dev = "hdd0:" + part;
 	int hda = -1;
+	long long net = -1;
+	char msg[64];
 	int fd;
 
 	BBpfsDisableMounter(part);
@@ -471,8 +503,16 @@ static void bn_dnas_netload(const string &part)
 		goto out;
 	}
 	hda = open("/dev/hda", O_RDWR);
-	if (hda < 0 || lseek(hda, DNAS_NET_OFFSET, SEEK_SET) != DNAS_NET_OFFSET
-	    || read(hda, cur, DNAS_NET_SIZE) != DNAS_NET_SIZE) {
+	if (hda >= 0)
+		net = bn_apa_part_start(hda, DNAS_NET_PART);
+	if (net < 0) {
+		bn_dnas_log(part, "no " DNAS_NET_PART " on /dev/hda, disk left as is");
+		goto out;
+	}
+	net += DNAS_NET_OFFSET;
+	snprintf(msg, sizeof(msg), "netfile at 0x%llx", net);
+	bn_dnas_log(part, msg);
+	if (lseek64(hda, net, SEEK_SET) != net || read(hda, cur, DNAS_NET_SIZE) != DNAS_NET_SIZE) {
 		bn_dnas_log(part, "cannot read the netfile of /dev/hda");
 		goto out;
 	}
@@ -496,9 +536,9 @@ static void bn_dnas_netload(const string &part)
 		bn_dnas_log(part, "netfile already in place");
 		goto out;
 	}
-	if (lseek(hda, DNAS_NET_OFFSET, SEEK_SET) != DNAS_NET_OFFSET || write(hda, want, DNAS_NET_SIZE) != DNAS_NET_SIZE
-	    || fsync(hda) < 0 || lseek(hda, DNAS_NET_OFFSET, SEEK_SET) != DNAS_NET_OFFSET
-	    || read(hda, cur, DNAS_NET_SIZE) != DNAS_NET_SIZE || memcmp(cur, want, DNAS_NET_SIZE) != 0)
+	if (lseek64(hda, net, SEEK_SET) != net || write(hda, want, DNAS_NET_SIZE) != DNAS_NET_SIZE || fsync(hda) < 0
+	    || lseek64(hda, net, SEEK_SET) != net || read(hda, cur, DNAS_NET_SIZE) != DNAS_NET_SIZE
+	    || memcmp(cur, want, DNAS_NET_SIZE) != 0)
 		bn_dnas_log(part, "netfile write FAILED");
 	else
 		bn_dnas_log(part, "netload.bin written to the netfile");
