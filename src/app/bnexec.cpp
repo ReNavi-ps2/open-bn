@@ -388,10 +388,133 @@ static cell AMX_NATIVE_CALL n_err10030(AMX *amx, cell *params)
 	return 0;
 }
 
+#define BOOT_LOG "/opt0/bn/bootnative.log"
+/* Size past which the log is renamed to BOOT_LOG ".1" (the previous one is
+   lost) before the next record: at most two files of about 32 KB. */
+#define BOOT_LOG_LIMIT 0x8000
+
+/* Own (not Sony): DNAS netfile of the disk. The DNAS loaders of HDD titles
+   check the 1 KB netfile at this byte offset of the disk (inside __net). */
+#define DNAS_NET_OFFSET 0x8202000
+#define DNAS_NET_SIZE 1024
+/* Mount point of the game partition while its files are read: bbfileaccess
+   uses pfs0..pfs3, TRYPFSProxy pfs10..pfs19. */
+#define DNAS_MNT "pfs9:"
+#define DNAS_NETLOAD DNAS_MNT "/netload.bin"
+#define DNAS_BACKUP DNAS_MNT "/netload.bak"
+
+/* Appends "dnas <partition>: <msg>" to BOOT_LOG (and stdout). */
+static void bn_dnas_log(const string &part, const char *msg)
+{
+	char line[160];
+	int fd;
+
+	snprintf(line, sizeof(line), "dnas %s: %s\n", part.c_str(), msg);
+	printf("%s", line);
+	fd = open(BOOT_LOG, O_WRONLY | O_APPEND | O_CREAT, 0644);
+	if (fd < 0)
+		return;
+	write(fd, line, strlen(line));
+	close(fd);
+}
+
+/* Reads the whole file path of exactly size bytes into buf; 0 or -1. */
+static int bn_pfs_read_exact(const char *path, char *buf, int size)
+{
+	iox_stat_t st;
+	int fd;
+	int r;
+
+	if (scepfsGetstat(path, &st) < 0 || st.hisize != 0 || (int)st.size != size)
+		return -1;
+	fd = scepfsOpen(path, 1);
+	if (fd < 0)
+		return -1;
+	r = scepfsRead(fd, buf, size);
+	scepfsClose(fd);
+	return r == size ? 0 : -1;
+}
+
+/*
+ * Own (not Sony): before a title whose SYSTEM.CNF has "DNASBOOT2 = ..." is
+ * booted, copy netload.bin (exactly 1 KB) from the root of its partition to
+ * DNAS_NET_OFFSET of /dev/hda (raw write; a disk image booted from MMCE/USB
+ * is /dev/hda too). The first time, the 1 KB that was on the disk is kept as
+ * netload.bak in the same partition; an existing netload.bak is never
+ * overwritten. Without a saved backup nothing is written. Best-effort: the
+ * title is booted whatever happens here; the outcome goes to BOOT_LOG.
+ */
+static void bn_dnas_netload(const string &part)
+{
+	/* 64-byte aligned: the pfsd transfers */
+	static char want[DNAS_NET_SIZE] __attribute__((aligned(64)));
+	static char cur[DNAS_NET_SIZE] __attribute__((aligned(64)));
+	iox_stat_t st;
+	string dev = "hdd0:" + part;
+	int hda = -1;
+	int fd;
+
+	BBpfsDisableMounter(part);
+	for (int i = 0; i < 50; i++) {
+		int r = BBpfsUnMount(part);
+		if (r == 0 || r == 2)
+			break;
+		usleep(100000);
+	}
+	if (scepfsMount(DNAS_MNT, dev.c_str(), 0, 0, 0) < 0) {
+		bn_dnas_log(part, "cannot mount the partition");
+		BBpfsClearDisableMounter();
+		return;
+	}
+	if (bn_pfs_read_exact(DNAS_NETLOAD, want, DNAS_NET_SIZE) < 0) {
+		bn_dnas_log(part, "no 1024-byte netload.bin, disk left as is");
+		goto out;
+	}
+	hda = open("/dev/hda", O_RDWR);
+	if (hda < 0 || lseek(hda, DNAS_NET_OFFSET, SEEK_SET) != DNAS_NET_OFFSET
+	    || read(hda, cur, DNAS_NET_SIZE) != DNAS_NET_SIZE) {
+		bn_dnas_log(part, "cannot read the netfile of /dev/hda");
+		goto out;
+	}
+	if (scepfsGetstat(DNAS_BACKUP, &st) < 0) {
+		int ok = 0;
+
+		fd = scepfsOpen(DNAS_BACKUP, 0x602, 0666);
+		if (fd >= 0) {
+			ok = scepfsWrite(fd, cur, DNAS_NET_SIZE) == DNAS_NET_SIZE;
+			scepfsClose(fd);
+			if (!ok)
+				scepfsRemove(DNAS_BACKUP);
+		}
+		if (!ok) {
+			bn_dnas_log(part, "cannot save netload.bak, disk left as is");
+			goto out;
+		}
+		bn_dnas_log(part, "saved netload.bak");
+	}
+	if (memcmp(cur, want, DNAS_NET_SIZE) == 0) {
+		bn_dnas_log(part, "netfile already in place");
+		goto out;
+	}
+	if (lseek(hda, DNAS_NET_OFFSET, SEEK_SET) != DNAS_NET_OFFSET || write(hda, want, DNAS_NET_SIZE) != DNAS_NET_SIZE
+	    || fsync(hda) < 0 || lseek(hda, DNAS_NET_OFFSET, SEEK_SET) != DNAS_NET_OFFSET
+	    || read(hda, cur, DNAS_NET_SIZE) != DNAS_NET_SIZE || memcmp(cur, want, DNAS_NET_SIZE) != 0)
+		bn_dnas_log(part, "netfile write FAILED");
+	else
+		bn_dnas_log(part, "netload.bin written to the netfile");
+out:
+	if (hda >= 0)
+		close(hda);
+	scepfsUmount(DNAS_MNT);
+	BBpfsClearDisableMounter();
+}
+
 /* Reads the BOOT2 value of SYSTEM.CNF from the PFS partition params[1]
  * ("pfsN:/..."): stores it in g_e26Boot and params[3], and
  * "hdd0:<partition>:<value>" in params[2]. Returns the boot type (0 cdrom0:,
- * 1 pfs:, 2 PATINFO, 3 NOBOOT, -8 other) or an error -1..-7. */
+ * 1 pfs:, 2 PATINFO, 3 NOBOOT, -8 other) or an error -1..-7. Own (not Sony):
+ * the keys are matched whole ("DNASBOOT2" is not "BOOT2"), and a "DNASBOOT2"
+ * key of a pfs:/PATINFO title runs bn_dnas_netload before the boot. */
 static cell AMX_NATIVE_CALL n_err10026(AMX *amx, cell *params)
 {
 	cell *cptr;
@@ -437,28 +560,43 @@ static cell AMX_NATIVE_CALL n_err10026(AMX *amx, cell *params)
 		BBpfsClearDisableMounter();
 		return -4;
 	}
-	/* NOTE: bug: reads the size of icon.sys instead of SYSTEM.CNF */
-	int size = (hdr.iconSys.size + 511) / 512 * 512;
+	/* Sony read the size of icon.sys here; read at least SYSTEM.CNF whole and
+	   end the text there, so the bytes after it are not parsed. */
+	int cnf = hdr.systemCnf.size;
+	int size = hdr.iconSys.size > cnf ? hdr.iconSys.size : cnf;
+	size = (size + 511) / 512 * 512;
+	if (size > (int)sizeof(g_iconSysBuf) - 1)
+		size = sizeof(g_iconSysBuf) - 1;
 	scepfsLseek(fd, hdr.systemCnf.offset, 0);
 	r = scepfsRead(fd, g_iconSysBuf, size);
 	scepfsClose(fd);
 	BBpfsClearDisableMounter();
 	if (r < 0)
 		return -6;
+	g_iconSysBuf[cnf < r ? cnf : r] = 0;
 
 	char *cur = g_iconSysBuf;
 	char *line;
 	char *p = 0;
 	int found = 0;
-	while ((line = strsep(&cur, "\n")) != 0 && strlen(line) != 0) {
-		p = strstr(line, "BOOT2");
-		if (p == 0)
+	int dnas = 0;
+	while ((line = strsep(&cur, "\n")) != 0) {
+		char *key = line + strspn(line, " \t");
+		char *eq = strchr(key, '=');
+		if (eq == 0)
 			continue;
-		p = strstr(p, "=");
-		if (p == 0)
-			continue;
-		found = 1;
-		break;
+		int klen = eq - key;
+		while (klen > 0 && (key[klen - 1] == ' ' || key[klen - 1] == '\t'))
+			klen--;
+		if (klen == 5 && strncmp(key, "BOOT2", 5) == 0) {
+			if (!found)
+				p = eq;
+			found = 1;
+		} else if (klen == 9 && strncmp(key, "DNASBOOT2", 9) == 0) {
+			char *v = eq + 1 + strspn(eq + 1, " \t");
+			if (*v > ' ')
+				dnas = 1;
+		}
 	}
 	if (!found)
 		return -7;
@@ -479,6 +617,8 @@ static cell AMX_NATIVE_CALL n_err10026(AMX *amx, cell *params)
 		type = 2;
 	else if (strncmp(p, "NOBOOT", 6) == 0)
 		type = 3;
+	if (dnas && (type == 1 || type == 2))
+		bn_dnas_netload(s);
 	dev += ":";
 	dev += p;
 	char *path = (char *)dev.c_str();
@@ -496,11 +636,6 @@ static cell AMX_NATIVE_CALL n_err10026(AMX *amx, cell *params)
 	amx_SetString(cptr, g_e26Boot, 1);
 	return type;
 }
-
-#define BOOT_LOG "/opt0/bn/bootnative.log"
-/* Size past which the log is renamed to BOOT_LOG ".1" (the previous one is
-   lost) before the next record: at most two files of about 32 KB. */
-#define BOOT_LOG_LIMIT 0x8000
 
 /* Appends the arguments of the coming native boot (the download slots armed by
  * err10023) to BOOT_LOG, one record per boot:
