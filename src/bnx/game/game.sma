@@ -1052,6 +1052,11 @@ new g_album_label_ids[ALBUM_COUNT][] = {
     "msggame_tab_disc"
 };
 new g_album_labels[ALBUM_COUNT][] = {"Favorites", "Recent", "Hard Disk", "USB", "MMCE", "PS1", "Disc"};
+/*
+ * The system runs from a disk image on an MX4SIO (the kernel makes /proc/mx4sio): the MMCE album is that of the
+ * MX4SIO then, since the MX4SIO in memory card slot 2 rules out mmceman; mmcegames.sh lists its "mx4sio:" images.
+ */
+new g_mx4sio;
 new g_album_device[ALBUM_COUNT] = {
     DEVICE_HDD, DEVICE_HDD, DEVICE_HDD, DEVICE_USB, DEVICE_MC, DEVICE_DISC, DEVICE_DISC
 };
@@ -2276,13 +2281,13 @@ starts_with(str[], prefix[])
 /*
  * Whether uri is that of a disc image rather than of a partition of the hard disk: the uris that our daemons write
  * for USB storage (usb0:, usb:), the exFAT partition of the hard disk (ata0:, ata:, atabd), memory card emulators
- * (mmce), HD Loader partitions (hdl:) and PS1 images (ps1:).
+ * (mmce), the MX4SIO (mx4sio:), HD Loader partitions (hdl:) and PS1 images (ps1:).
  */
 is_image_uri(uri[])
 {
     return starts_with(uri, "usb0") || starts_with(uri, "usb:") || starts_with(uri, "ata0") || starts_with(uri, "ata:")
-            || starts_with(uri, "atab") || starts_with(uri, "mmce") || starts_with(uri, "hdl:")
-            || starts_with(uri, "ps1:");
+            || starts_with(uri, "atab") || starts_with(uri, "mmce") || starts_with(uri, "mx4sio")
+            || starts_with(uri, "hdl:") || starts_with(uri, "ps1:");
 }
 
 /*
@@ -2784,6 +2789,10 @@ boot_image_game()
         {
             args[3] = "-bsd=mmce";
         }
+        else if (starts_with(g_game_uri, "mx4sio"))
+        {
+            args[3] = "-bsd=mx4sio";
+        }
         else if (starts_with(g_game_uri, "hdl:") || starts_with(g_game_uri, "ata0") || starts_with(g_game_uri, "ata:")
                 || starts_with(g_game_uri, "atab"))
         {
@@ -2850,8 +2859,15 @@ create_mode_buttons()
     new buttons;
     buttons = CreateNull(Disp2D(0));
     new labels[ALBUM_COUNT][32];
+    new st_mode, st_size;
+    g_mx4sio = 0 == fileLstat("file:/proc/mx4sio", st_mode, st_size);
     for (new i = 0; i < ALBUM_COUNT; i++)
     {
+        if (ALBUM_MMCE == i && g_mx4sio)
+        {
+            copy_string(labels[i], "MX4SIO", 32);
+            continue;
+        }
         if (g_album_label_ids[i][0])
         {
             get_tag_attr("TEXT", g_album_label_ids[i], "value", labels[i], 32);
