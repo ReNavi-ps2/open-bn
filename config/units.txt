@@ -169,6 +169,7 @@ src/install/tryinstmanager.cpp | -g -pg | -g2
 src/install/tryinstaller.cpp | -g -pg | -g2
 src/install/trypfsproxy.cpp | -g -pg | -g2
 src/dnas/dnas_ar.c | -pg -fexceptions -g
+src/dnas/dnas_inflate.c | -fno-exceptions
 src/dnas/dnas1core.c | -g | -g2
 src/dnas/dnas1msg.c | -g | -g2
 src/dnas/dnas1recv.c | -g | -g2

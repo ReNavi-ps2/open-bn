@@ -2,13 +2,20 @@
  * DNAS1 "AR nokey" layer: archive open, header and body reads and
  * personalization, mostly thin wrappers over DNAS2 functions.
  * Archives whose members are stored in plaintext are read directly from the file.
+ * Own (not Sony): a plaintext file member with attr 3 is compressed (make_pkg.py --compress):
+ * its body is a run of blocks {u32 ulen, u32 clen, clen bytes of raw deflate, or ulen bytes
+ * stored when clen is 0}, ulen <= AR_Z_BLOCK, summing to the member size. read_format reports
+ * such a member as a plain one (attr 0) and the body reads return the decoded bytes, so the
+ * installer copies it like any other file.
  */
 
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 #include "lib/scepfsd.h"
 #include "dnas_ar.h"
+#include "dnas_inflate.h"
 #include "dnas2read.h"
 
 static int g_ar_fd = -1; /* -1: no file open */
@@ -19,6 +26,71 @@ static const char g_ar_key_title[] = "title";
 static const char g_ar_key_subtitle[] = "sub_title";
 
 static int ar_nokey_read_raw(void *buf, int len, int flag);
+static int ar_plain_read(void *buf, int len);
+
+#define AR_ATTR_ZLIB 3
+#define AR_Z_BLOCK 0x40000
+#define AR_Z_INMAX (AR_Z_BLOCK + AR_Z_BLOCK / 8 + 1024)
+
+static int g_z_on;                  /* inside the body of a compressed member */
+static unsigned long long g_z_left; /* decoded bytes of the member not yet returned */
+static unsigned char *g_z_out;      /* the decoded block */
+static unsigned char *g_z_in;       /* the compressed block */
+static unsigned int g_z_pos;
+static unsigned int g_z_len;
+
+/* Reads and decodes the next block of the compressed member into g_z_out. */
+static int ar_z_block(void)
+{
+	unsigned int hdr[2];
+	unsigned int ulen, clen;
+
+	if (ar_plain_read(hdr, 8) != 8)
+		return -2;
+	ulen = hdr[0];
+	clen = hdr[1];
+	if (ulen == 0 || ulen > AR_Z_BLOCK || ulen > g_z_left || clen > AR_Z_INMAX)
+		return -2;
+	if (g_z_out == 0)
+		g_z_out = (unsigned char *)malloc(AR_Z_BLOCK);
+	if (g_z_in == 0)
+		g_z_in = (unsigned char *)malloc(AR_Z_INMAX);
+	if (g_z_out == 0 || g_z_in == 0)
+		return -2;
+	if (clen == 0) {
+		if (ar_plain_read(g_z_out, (int)ulen) != (int)ulen)
+			return -2;
+	} else if (ar_plain_read(g_z_in, (int)clen) != (int)clen
+	    || dnas_inflate(g_z_out, ulen, g_z_in, clen) != (int)ulen) {
+		return -2;
+	}
+	g_z_pos = 0;
+	g_z_len = ulen;
+	return 0;
+}
+
+/* Returns up to len decoded bytes of the compressed member; the member ends with its size. */
+static int ar_z_read(void *buf, int len)
+{
+	unsigned char *p = (unsigned char *)buf;
+	int done = 0;
+	unsigned int n;
+
+	while (done < len && g_z_left != 0) {
+		if (g_z_pos == g_z_len && ar_z_block() < 0)
+			return -2;
+		n = g_z_len - g_z_pos;
+		if (n > (unsigned int)(len - done))
+			n = (unsigned int)(len - done);
+		memcpy(p + done, g_z_out + g_z_pos, n);
+		g_z_pos += n;
+		done += (int)n;
+		g_z_left -= n;
+	}
+	if (g_z_left == 0)
+		g_z_on = 0;
+	return done;
+}
 
 /* Returns nonzero if the n bytes read at the start of the stream are the header of a
  * plaintext member: a directory or a file, not personalized, with a name. An encrypted
@@ -44,6 +116,7 @@ int _sce_dnas_ar_nokey_init(int fd, unsigned char *hdr, void *hdrArg, unsigned c
 
 	g_ar_fd = fd;
 	g_ar_plain = 0;
+	g_z_on = 0;
 	memset(g_ar_buf, 0, 16);
 	if (scepfsRead(g_ar_fd, g_ar_buf, 16) != 16)
 		return -2;
@@ -80,8 +153,13 @@ static int ar_is_zero(const void *p, int n)
  * may end with zero padding, which also ends it; its members cannot be personalized. */
 int _sce_dnas_ar_nokey_read_format(char *name, struct dnas_archive_format *fmt)
 {
+	unsigned char skip[1024];
 	int n;
 
+	while (g_z_on) {  /* the rest of a compressed body nobody read */
+		if (ar_z_read(skip, sizeof(skip)) <= 0)
+			return -2;
+	}
 	n = ar_nokey_read_raw(fmt, 24, 0);
 	if (n == 0)
 		return -10000;
@@ -91,12 +169,18 @@ int _sce_dnas_ar_nokey_read_format(char *name, struct dnas_archive_format *fmt)
 		return -2;
 	if (fmt->namelen < 0 || fmt->namelen >= 1024)
 		return -2;
-	if (g_ar_plain && fmt->attr != 0)
+	if (g_ar_plain && fmt->attr != 0 && !(fmt->attr == AR_ATTR_ZLIB && fmt->type == 2))
 		return -2;
 	n = ar_nokey_read_raw(name, fmt->namelen, 0);
 	if (n != fmt->namelen)
 		return -2;
 	name[n] = 0;
+	if (g_ar_plain && fmt->attr == AR_ATTR_ZLIB) {
+		fmt->attr = 0;
+		g_z_on = fmt->size != 0;
+		g_z_left = (unsigned long long)fmt->size;
+		g_z_pos = g_z_len = 0;
+	}
 	return 0;
 }
 
@@ -147,6 +231,8 @@ static int ar_plain_read(void *buf, int len)
  * for a plaintext archive. */
 static int ar_nokey_read_raw(void *buf, int len, int flag)
 {
+	if (g_z_on)
+		return ar_z_read(buf, len);
 	if (g_ar_plain)
 		return ar_plain_read(buf, len);
 	return __sce_dnas2_symbol65039(buf, len);
