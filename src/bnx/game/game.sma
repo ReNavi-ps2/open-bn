@@ -3118,7 +3118,8 @@ set_album_query(mode)
         }
         default:
         {
-            g_sql = "select *, rowid from sce_game where content_attr in (0, 5, 7) order by lower(title)";
+            /* without the row bn's own scan makes for an HDL partition (no PFS: "Corrupt Data"), shown as hdl: */
+            g_sql = "select *, rowid from sce_game where content_attr in (0, 5, 7) and not (content_attr = 0 and 'hdl:' || substr(uri, 6, 64) in (select uri from sce_game where content_attr = 5)) order by lower(title)";
         }
     }
 }
