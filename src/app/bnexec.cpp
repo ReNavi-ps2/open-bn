@@ -1121,9 +1121,10 @@ static cell AMX_NATIVE_CALL n_err10022(AMX *amx, cell *params)
 }
 
 /* Writes to out "-vhdd=<image>" with the disk image the system runs from
- * (first line of /proc/mmcehd, "image\t<path>", such as
+ * (first line of /proc/vhdd, "image\t<path>", such as
  * "mmce0:/PSBBN/psbbn.img"; "mass0:/..." becomes "usb0:/...") and returns 1;
- * returns 0 when the system runs from a real HDD (no /proc/mmcehd). */
+ * returns 0 when the system runs from a real HDD (no /proc/vhdd). Kernels
+ * before 2026-12-11 call the file /proc/mmcehd. */
 static int bn_get_vhdd_arg(char *out, int out_size)
 {
 	char buf[512];
@@ -1131,7 +1132,9 @@ static int bn_get_vhdd_arg(char *out, int out_size)
 	int fd;
 	int n;
 
-	fd = open("/proc/mmcehd", O_RDONLY);
+	fd = open("/proc/vhdd", O_RDONLY);
+	if (fd < 0)
+		fd = open("/proc/mmcehd", O_RDONLY);
 	if (fd < 0)
 		return 0;
 	n = read(fd, buf, sizeof(buf) - 1);
