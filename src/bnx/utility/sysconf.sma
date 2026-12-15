@@ -20,6 +20,7 @@ const REMOTE_MENU_KEYS = PAD_SELECT | PAD_START | PAD_L2 | PAD_R2 | PAD_L1 | PAD
  */
 const MAIN_MENU_ROWS = 9;
 const VALUE_MENU_ROWS = 7;
+const LANGUAGE_MENU_ROWS = 10;
 
 /* The rows the scroll bar of a group or subgroup menu takes as visible: one more than the five shown. */
 const GROUP_BAR_ROWS = 6;
@@ -1252,7 +1253,7 @@ run_group(group, scroll_bar, focus, window)
     SetOptionP(title, TAG("SCL4"), g_shadow_colors, 4);
     SetOptionI(title, TAG("SX64"), 2 * 64);
     SetOptionI(title, TAG("SY64"), 2 * 64);
-    SetPos(title, -184.0, GROUP_CONSOLE == group ? -134.0 : -78.0, 0.0, 0); /* the console group has ten rows */
+    SetPos(title, -184.0, (GROUP_CONSOLE == group || GROUP_LANGUAGE == group) ? -134.0 : -78.0, 0.0, 0); /* the console group has ten rows */
     SetOptionI(title, TAG("FONT"), FontID(0));
     SetOptionI(title, TAG("ZSRT"), ZSORT_OVERLAY);
     SetOptionI(title, TAG("FSIZ"), 17);
@@ -1573,6 +1574,11 @@ run_group(group, scroll_bar, focus, window)
                                         new saved_cursor;
                                         sndSePlay(SE_OPEN);
                                         active = 0;
+    if (GROUP_LANGUAGE == group)
+    {
+        SetPos(scroll_bar, -400.0, 25.5, 0.0, 0);
+        SetPubVar(scroll_bar, "height", 176.0);
+    }
                                         send_focus(focus, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
                                         SendMessage(menu, TAG("FADE"), 0, float(300), 0, 0);
                                         saved_cursor = GetPubVar(menu, "cursor");
@@ -1643,6 +1649,11 @@ run_group(group, scroll_bar, focus, window)
         sleep;
     }
     active = 0;
+    if (GROUP_LANGUAGE == group)
+    {
+        SetPos(scroll_bar, -400.0, 25.5, 0.0, 0);
+        SetPubVar(scroll_bar, "height", 176.0);
+    }
     send_focus(focus, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
     SendMessage(title, TAG("FADE"), 0, float(300), 0, 0);
     if (clock)
@@ -1809,6 +1820,11 @@ run_subgroup(group, sub, scroll_bar, focus, window)
         sleep;
     }
     active = 0;
+    if (GROUP_LANGUAGE == group)
+    {
+        SetPos(scroll_bar, -400.0, 25.5, 0.0, 0);
+        SetPubVar(scroll_bar, "height", 176.0);
+    }
     send_focus(focus, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
     SendMessage(title, TAG("FADE"), 0, float(300), 0, 0);
     SendMessage(menu, TAG("FADE"), 0, float(300), 0, 0);
@@ -1832,11 +1848,17 @@ run_value_menu(group, item, scroll_bar, focus, title)
         SendMessageStr(title, TAG("UTF8"), text);
     }
     SendMessage(menu, TAG("FADE"), 1.0, float(400), 0, 0);
-    if (count > VALUE_MENU_ROWS)
+    new rows = (GROUP_LANGUAGE == group) ? LANGUAGE_MENU_ROWS : VALUE_MENU_ROWS;
+    if (GROUP_LANGUAGE == group)
+    {
+        SetPos(scroll_bar, -400.0, 36.0, 0.0, 0);
+        SetPubVar(scroll_bar, "height", 260.0);
+    }
+    if (count > rows)
     {
         new pos = GetPubVar(menu, "scroll_pos");
         SetPubVar(scroll_bar, "top", float(pos) / count);
-        SetPubVar(scroll_bar, "length", float(VALUE_MENU_ROWS) / count);
+        SetPubVar(scroll_bar, "length", float(rows) / count);
         SendMessage(scroll_bar, TAG("FADE"), 1.0, float(400), 0, 0);
     }
     else
@@ -1848,14 +1870,14 @@ run_value_menu(group, item, scroll_bar, focus, title)
     SendMessage(active, TAG("FOCS"), TAG("FRST"), 0, 0, 0);
     for (; ; )
     {
-        if (count > VALUE_MENU_ROWS)
+        if (count > rows)
         {
             new pos = GetPubVar(menu, "scroll_pos");
             if (scroll_pos != pos)
             {
                 scroll_pos = pos;
                 SetPubVar(scroll_bar, "top", float(pos) / count);
-                SetPubVar(scroll_bar, "length", float(VALUE_MENU_ROWS) / count);
+                SetPubVar(scroll_bar, "length", float(rows) / count);
             }
         }
         new msg;
@@ -1898,6 +1920,11 @@ run_value_menu(group, item, scroll_bar, focus, title)
         sleep;
     }
     active = 0;
+    if (GROUP_LANGUAGE == group)
+    {
+        SetPos(scroll_bar, -400.0, 25.5, 0.0, 0);
+        SetPubVar(scroll_bar, "height", 176.0);
+    }
     send_focus(focus, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
     SendMessageStr(title, TAG("UTF8"), "");
     SendMessage(menu, TAG("FADE"), 0, float(300), 0, 0);
@@ -1924,11 +1951,17 @@ run_sub_value_menu(group, sub, item, scroll_bar, focus, title)
         SendMessageStr(title, TAG("UTF8"), text);
     }
     SendMessage(menu, TAG("FADE"), 1.0, float(400), 0, 0);
-    if (count > VALUE_MENU_ROWS)
+    new rows = (GROUP_LANGUAGE == group) ? LANGUAGE_MENU_ROWS : VALUE_MENU_ROWS;
+    if (GROUP_LANGUAGE == group)
+    {
+        SetPos(scroll_bar, -400.0, 36.0, 0.0, 0);
+        SetPubVar(scroll_bar, "height", 260.0);
+    }
+    if (count > rows)
     {
         new pos = GetPubVar(menu, "scroll_pos");
         SetPubVar(scroll_bar, "top", float(pos) / count);
-        SetPubVar(scroll_bar, "length", float(VALUE_MENU_ROWS) / count);
+        SetPubVar(scroll_bar, "length", float(rows) / count);
         SendMessage(scroll_bar, TAG("FADE"), 1.0, float(400), 0, 0);
     }
     else
@@ -1940,14 +1973,14 @@ run_sub_value_menu(group, sub, item, scroll_bar, focus, title)
     SendMessage(active, TAG("FOCS"), TAG("FRST"), 0, 0, 0);
     for (; ; )
     {
-        if (count > VALUE_MENU_ROWS)
+        if (count > rows)
         {
             new pos = GetPubVar(menu, "scroll_pos");
             if (scroll_pos != pos)
             {
                 scroll_pos = pos;
                 SetPubVar(scroll_bar, "top", float(pos) / count);
-                SetPubVar(scroll_bar, "length", float(VALUE_MENU_ROWS) / count);
+                SetPubVar(scroll_bar, "length", float(rows) / count);
             }
         }
         new msg;
@@ -1990,6 +2023,11 @@ run_sub_value_menu(group, sub, item, scroll_bar, focus, title)
         sleep;
     }
     active = 0;
+    if (GROUP_LANGUAGE == group)
+    {
+        SetPos(scroll_bar, -400.0, 25.5, 0.0, 0);
+        SetPubVar(scroll_bar, "height", 176.0);
+    }
     send_focus(focus, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
     SendMessageStr(title, TAG("UTF8"), "");
     SendMessage(menu, TAG("FADE"), 0, float(300), 0, 0);
@@ -2076,6 +2114,11 @@ run_timezone_menu(group, item, scroll_bar, focus, title)
         sleep;
     }
     active = 0;
+    if (GROUP_LANGUAGE == group)
+    {
+        SetPos(scroll_bar, -400.0, 25.5, 0.0, 0);
+        SetPubVar(scroll_bar, "height", 176.0);
+    }
     send_focus(focus, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
     SendMessageStr(title, TAG("UTF8"), "");
     SendMessage(menu, TAG("FADE"), 0, float(300), 0, 0);
@@ -2206,6 +2249,7 @@ create_group_menu(group, parent, focus, &count)
         append_string(args, row, 512);
         sleep;
     }
+    count = i;
     SetPos(menu, 0.0, 44.0, 0.0, 0);
     SetOptionI(menu, TAG("ZSRT"), ZSORT_OVERLAY);
     AttachScript(menu, _, "list2", args);
@@ -2234,7 +2278,7 @@ create_value_menu(group, item, parent, focus, &count)
     new i;
     new args[768]; /* up to the 32 values of list, as the 14 languages */
     new label[64];
-    copy_string(args, "interval=28.0;fontsize=15;visible=7;", 768);
+    copy_string(args, (GROUP_LANGUAGE == group) ? "interval=28.0;fontsize=15;visible=10;" : "interval=28.0;fontsize=15;visible=7;", 768);
     new menu_id[64];
     sprintf(menu_id, "sysconf_value_%d_%d", group, get_value_menu_item(group, item));
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
@@ -2253,6 +2297,7 @@ create_value_menu(group, item, parent, focus, &count)
         append_string(args, button, 768);
         sleep;
     }
+    count = i;
     SetPos(menu, 0.0, 44.0, 0.0, 0);
     SetOptionI(menu, TAG("ZSRT"), ZSORT_OVERLAY);
     AttachScript(menu, _, "list", args);
@@ -2289,6 +2334,7 @@ create_sub_value_menu(group, sub, item, parent, focus, &count)
         append_string(args, button, 128);
         sleep;
     }
+    count = i;
     SetPos(menu, 0.0, 44.0, 0.0, 0);
     SetOptionI(menu, TAG("ZSRT"), ZSORT_OVERLAY);
     AttachScript(menu, _, "list", args);
@@ -2342,6 +2388,7 @@ create_subgroup_menu(group, sub, parent, focus, &count)
         append_string(args, row, 128);
         sleep;
     }
+    count = i;
     SetPos(menu, 0.0, 44.0, 0.0, 0);
     SetOptionI(menu, TAG("ZSRT"), ZSORT_OVERLAY);
     AttachScript(menu, _, "list2", args);
