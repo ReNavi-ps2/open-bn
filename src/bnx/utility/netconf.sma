@@ -251,6 +251,7 @@ new g_router; /* set up a router after the settings */
 new g_port; /* the memory card port of a backup or a restore, -1 before the choice */
 new g_detect_state; /* the memory cards netConfDetect found */
 new g_mode;
+new g_reconnect;
 new g_status; /* of the last netconf operation, negative on error */
 new g_first_setup; /* the setup of the network at the first start */
 new g_on_first_page; /* the cross on the first page leaves without asking */
@@ -1053,9 +1054,17 @@ run_pages(page)
             {
                 if (b == TAG("RRGT"))
                 {
-                    page = PAGE_NONE;
-                    dir = 3;
-                    ok = 1;
+                    if (current == PAGE_SUMMARY)
+                    {
+                        page = get_next_page(current);
+                        dir = 1;
+                    }
+                    else
+                    {
+                        page = PAGE_NONE;
+                        dir = 3;
+                        ok = 1;
+                    }
                 }
                 else if (b == TAG("RDWN"))
                 {
@@ -1149,6 +1158,7 @@ main()
             }
             else if (!strcmp(start, "reconnect"))
             {
+                g_reconnect = 1;
                 g_mode = MODE_CONNECT;
             }
             else if (!strcmp(start, "linux"))
@@ -1339,6 +1349,15 @@ main()
             }
             case MODE_CONNECT:
             {
+                if (g_reconnect)
+                {
+                    g_reconnect = 0;
+                    if (!confirm_dialog("dialog_reconnect"))
+                    {
+                        g_mode = MODE_DONE;
+                        break;
+                    }
+                }
                 g_mode = MODE_DONE;
                 run_pages(PAGE_CONNECTING);
                 if (g_status < 0)

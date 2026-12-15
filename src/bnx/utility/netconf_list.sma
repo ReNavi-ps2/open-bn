@@ -212,6 +212,7 @@ main()
             }
             else if (pressed & PAD_CIRCLE)
             {
+                sndSePlay(SE_DECIDE);
                 SendMessage(manager, TAG("FOCS"), TAG("RIGT"), 0, 0, 0);
                 lose_focus();
             }
