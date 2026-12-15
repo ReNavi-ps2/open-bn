@@ -930,7 +930,7 @@ run_timezone_menu(group, item, scroll_bar, focus, title)
 
 /*
  * Lets the user set the date and the time with clock_set, from 2000/01/01 00:00 if the clock is not within
- * 2000-2030, and writes them (2000/01/01 00:00 if clock_set gives none).
+ * 2000-2037, and writes them (2000/01/01 00:00 if clock_set gives none).
  */
 run_clock_set(group, item, scroll_bar, focus, title)
 {
@@ -956,7 +956,7 @@ run_clock_set(group, item, scroll_bar, focus, title)
     SetPubVar(clock_set, "focus", focus);
     date(year, month, day, 0);
     time(hour, minute, second, 0);
-    if (year < 2000 || year > 2030)
+    if (year < 2000 || year > 2037)
     {
         year = 2000;
         month = 1;

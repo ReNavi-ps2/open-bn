@@ -16,7 +16,7 @@
 
 /* The years the clock can be set to. */
 const YEAR_MIN = 2000;
-const YEAR_MAX = 2030;
+const YEAR_MAX = 2037;
 
 /* The change normalize_date_time follows: an out of range year is clamped with none, wrapped with a step. */
 const STEP_NONE = 0;

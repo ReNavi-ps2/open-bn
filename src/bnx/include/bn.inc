@@ -552,7 +552,7 @@ native RecvMessage(&msg, &{Float,_}:a=0, &{Float,_}:b=0, &{Float,_}:c=0, &{Float
 native RecvMessageStr(&msg, str[], maxlength);
 /* Returns the scene of obj (0: the object of the calling script). */
 native Scene(obj);
-/* Tells whether the clock of the console is within 2000 to 2030. */
+/* Tells whether the clock of the console is within 2000 to 2037. */
 native scnfCheckDate(&ok);
 native scnfDBConvCheck();
 native scnfGetAspect();

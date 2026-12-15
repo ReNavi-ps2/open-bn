@@ -312,13 +312,13 @@ long long clip_time(long long t)
 	return t;
 }
 
-/* Clamps to 2000-01-01 00:00:00 .. 2030-12-31 23:59:59. */
+/* Clamps to 2000-01-01 00:00:00 .. 2037-12-31 23:59:59. */
 long long clip_time_bn(long long t)
 {
 	if (t < 12622780800LL)
 		t = 12622780800LL;
-	else if (t > 13601087999LL)
-		t = 13601087999LL;
+	else if (t > 13822012799LL)
+		t = 13822012799LL;
 	return t;
 }
 
