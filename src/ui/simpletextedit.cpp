@@ -1916,8 +1916,7 @@ inline int SimpleTextEdit::SetFontPathJ(char *path)
 
 int SimpleTextEdit::CalcNumLine(int n) const
 {
-	while (pthread_mutex_trylock(&s_registryMutex))
-		usleep(30000);
+	pthread_mutex_lock(&s_registryMutex);  /* was trylock + usleep(30000): ~2 frames lost per collision */
 
 	int ret;
 
@@ -2020,8 +2019,7 @@ int SimpleTextEdit::SetOption(int option, const int &value, unsigned int size)
 	if (m_ctorFailed)
 		return 0;
 
-	while (pthread_mutex_trylock(&s_registryMutex))
-		usleep(30000);
+	pthread_mutex_lock(&s_registryMutex);  /* was trylock + usleep(30000): ~2 frames lost per collision */
 
 	switch (option) {
 	case OPT_TW64:
@@ -2514,8 +2512,7 @@ int SimpleTextEdit::GetOption(int option, int &value, unsigned int size) const
 		return 1;
 
 	case OPT_CPSM: {
-		while (pthread_mutex_trylock(&s_registryMutex))
-			usleep(30000);
+		pthread_mutex_lock(&s_registryMutex);  /* was trylock + usleep(30000): ~2 frames lost per collision */
 		int n = 0;
 		for (simpleline *l = m_textHead; l; l = l->next)
 			n++;
@@ -2525,8 +2522,7 @@ int SimpleTextEdit::GetOption(int option, int &value, unsigned int size) const
 	}
 
 	case OPT_CPDY: {
-		while (pthread_mutex_trylock(&s_registryMutex))
-			usleep(30000);
+		pthread_mutex_lock(&s_registryMutex);  /* was trylock + usleep(30000): ~2 frames lost per collision */
 		int total = 0;
 		simpleline *line = m_textHead;
 		if (line) {
@@ -2569,8 +2565,7 @@ int SimpleTextEdit::GetOption(int option, int &value, unsigned int size) const
 	}
 
 	case OPT_CPDM: {
-		while (pthread_mutex_trylock(&s_registryMutex))
-			usleep(30000);
+		pthread_mutex_lock(&s_registryMutex);  /* was trylock + usleep(30000): ~2 frames lost per collision */
 		int total = 0;
 		simpleline *line = m_textHead;
 		if (line) {
@@ -2611,8 +2606,7 @@ int SimpleTextEdit::GetOption(int option, int &value, unsigned int size) const
 		return 1;
 
 	case OPT_LEN: {
-		while (pthread_mutex_trylock(&s_registryMutex))
-			usleep(30000);
+		pthread_mutex_lock(&s_registryMutex);  /* was trylock + usleep(30000): ~2 frames lost per collision */
 		int n = 0;
 		for (simpleline *l = m_textHead; l; l = l->next)
 			n += l->total_chars + 1;
@@ -2657,8 +2651,7 @@ int SimpleTextEdit::GetOption(int option, String &value) const
 	if (m_ctorFailed)
 		return 0;
 	if (option == OPT_UTF8) {
-		while (pthread_mutex_trylock(&s_registryMutex))
-			usleep(30000);
+		pthread_mutex_lock(&s_registryMutex);  /* was trylock + usleep(30000): ~2 frames lost per collision */
 
 		simpleline *cur = m_textHead;
 		int n = 0;
@@ -2753,8 +2746,7 @@ int SimpleTextEdit::GetOption(int option, void *data, unsigned int size) const
 		dst[15] = m_fieldQuad[3].color.c[3];
 		return 1;
 	case OPT_UTF8: {
-		while (pthread_mutex_trylock(&s_registryMutex))
-			usleep(30000);
+		pthread_mutex_lock(&s_registryMutex);  /* was trylock + usleep(30000): ~2 frames lost per collision */
 
 		simpleline *cur = m_textHead;
 		int n = 0;

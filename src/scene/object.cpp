@@ -24,7 +24,7 @@ static inline vec4 normalize_l(const vec4 &v)
 	float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
 	if (len == 0.0f)
 		return v;
-	len = 1.0 / len;
+	len = 1.0f / len;
 	return vec4(v.x * len, v.y * len, v.z * len, v.w);
 }
 
@@ -194,7 +194,7 @@ static inline vec4 quat_to_rotzyx_l(const vec4 &q)
 	float qx = q.x, qy = q.y, qz = q.z, qw = q.w;
 	float sp = 2.0f * qw * qy - 2.0f * qz * qx;
 	float ey, rn, rd, yn, yd;
-	if (sp <= 0.99995 && sp >= -0.99995) {
+	if (sp <= 0.99995f && sp >= -0.99995f) {
 		yn = 2.0f * qx * qy + 2.0f * qw * qz;
 		yd = 1.0f - 2.0f * qy * qy - 2.0f * qz * qz;
 		rd = 1.0f - 2.0f * qx * qx - 2.0f * qy * qy;
@@ -216,7 +216,7 @@ static inline vec4 quat_to_rotyxz_l(const vec4 &q)
 	float qx = q.x, qy = q.y, qz = q.z, qw = q.w;
 	float sp = 2.0f * qw * qx - 2.0f * qy * qz;
 	float ex, zn, zd, yn, yd;
-	if (sp <= 0.99995 && sp >= -0.99995) {
+	if (sp <= 0.99995f && sp >= -0.99995f) {
 		zd = 1.0f - 2.0f * qx * qx - 2.0f * qz * qz;
 		zn = 2.0f * qx * qy + 2.0f * qw * qz;
 		yn = 2.0f * qz * qx + 2.0f * qw * qy;

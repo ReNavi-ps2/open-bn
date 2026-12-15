@@ -82,6 +82,9 @@ static void (*s_sendPacketFn)(void *pkt, int n) = 0;
 
 /* Default queue and pool sizes, font directory, tm manager, default CLUT. */
 static int s_cacheSize = 2000;
+/* Frame counter (PLTM_Tick): a cache item's `used` holds the frame it was last
+   touched, its age is s_pltmNow - used (was a per-frame increment of every item). */
+static volatile int s_pltmNow = 0;
 static int s_outlineQueueSize = 1000;
 static int s_bitmapQueueSize = 2000;
 static int s_polygonPoolSize = 1000;
@@ -749,7 +752,7 @@ __inline__ int PLTM_ExpireAll(void *font_)
 					item->resource = 0;
 				}
 				item->mode = PLTM_CACHE_FREE;
-				item->used = 0;
+				item->used = s_pltmNow;
 				item->code = 0xffff;
 				item->charSize = -1;
 			} else {
@@ -1005,7 +1008,7 @@ __inline__ void PLTM_Touch(void *font_, struct PLTM_String *str)
 			struct PLTM_CacheItem *item = &q->itemArrayBase[idx];
 			if (g->charSize == item->charSize) {
 				if (g->code == item->code)
-					item->used = 0;
+					item->used = s_pltmNow;
 			}
 		}
 		i++;
@@ -1051,7 +1054,7 @@ __inline__ int PLTM_GetCharWidthGM(void *font_, struct PLTM_Glyph *ci)
 		case PLTM_CACHE_RASTERIZED:
 		case PLTM_CACHE_ALLOCATED:
 		case PLTM_CACHE_READY:
-			cached->used = 0;
+			cached->used = s_pltmNow;
 			return cached->metrics.horiAdvance;
 		}
 	}
@@ -1071,24 +1074,19 @@ __inline__ int PLTM_GetTextRect_ML(void *font_, int halfW, int fullW, int maxWid
 	return GetTextRectImplML(font, halfW, fullW, maxWidth, lineHeight, str);
 }
 
+/* Advances the cache age of every item by one frame; once per frame, before
+   PLTM_UpdateTimeStamp. */
+void PLTM_Tick(void)
+{
+	s_pltmNow++;
+}
+
 __inline__ void PLTM_UpdateTimeStamp(void *font_)
 {
 	struct PLTM_Font *font = font_;
-	int i;
-	struct PLTM_CacheQueue *q;
-	struct PLTM_CacheItem *item;
 
 	if (font == 0)
 		return;
-	q = &font->queue;
-	for (i = 0, item = q->itemArrayBase; i < q->count; i++, item++) {
-		if (item->mode != PLTM_CACHE_FREE) {
-			if (item->mode == PLTM_CACHE_READY) {
-				if (item->used <= 0x8c9f)
-					item->used = item->used + 1;
-			}
-		}
-	}
 	pthread_mutex_lock(&s_bitmapSub);
 	if (s_flagPending) {
 		int j = 0;
@@ -1434,7 +1432,7 @@ int PLTM_DrawString(void *font_, int halfW, int fullW, long long pen, int baseli
 		case PLTM_CACHE_READY:
 			PLTM_DPRINT((0, "3:pCharRec->SlotNum=%d\n", g->index));
 			if (item->code == 0) {
-				item->used = 0;
+				item->used = s_pltmNow;
 				break;
 			}
 			ClipQuadColors((unsigned char *)&rec, (const unsigned char *)color, item->gradTop,
@@ -1457,7 +1455,7 @@ int PLTM_DrawString(void *font_, int halfW, int fullW, long long pen, int baseli
 				EmitGlyphPacket(font, item, (long long)x, (long long)(baseline - item->bearingY), &rec,
 				    g->flags && str->mode);
 			}
-			item->used = 0;
+			item->used = s_pltmNow;
 			if (str->spacing != 0 && !IsHankakuCode(g->code)) {
 				if (g->flags != 0 && str->mode != 0)
 					pen += (long long)(int)((float)(adv + str->spacing) * 0.75f);
@@ -1483,7 +1481,7 @@ missing:
 				struct PLTM_CacheItem *it;
 
 				it = &q->itemArrayBase[idx];
-				it->used = 0;
+				it->used = s_pltmNow;
 				it->glyphFlags = g->flags;
 			} else {
 				ret = -1;
@@ -1586,7 +1584,7 @@ int PLTM_DrawStringGM(void *font_, int halfW, int fullW, long long penStart, lon
 			break;
 		case PLTM_CACHE_READY:
 			if (item->code == 0) {
-				item->used = 0;
+				item->used = s_pltmNow;
 				break;
 			}
 			if (item->resource == 0) {
@@ -1602,7 +1600,7 @@ int PLTM_DrawStringGM(void *font_, int halfW, int fullW, long long penStart, lon
 			}
 			slot++;
 			w = item->metrics.horiAdvance;
-			item->used = 0;
+			item->used = s_pltmNow;
 			pen += (long long)(adv + w);
 			drawn++;
 			break;
@@ -1621,7 +1619,7 @@ missing:
 				struct PLTM_CacheItem *it;
 
 				it = &q->itemArrayBase[idx];
-				it->used = 0;
+				it->used = s_pltmNow;
 				it->glyphFlags = g->flags;
 			}
 		}
@@ -1738,7 +1736,7 @@ int PLTM_DrawStringGM_ML(void *font_, int halfW, int fullW, int maxWidth, int un
 		case PLTM_CACHE_READY:
 			if (item->code == 0) {
 				item->tex = 0;
-				item->used = 0;
+				item->used = s_pltmNow;
 				break;
 			}
 			if (item->resource == 0) {
@@ -1755,7 +1753,7 @@ int PLTM_DrawStringGM_ML(void *font_, int halfW, int fullW, int maxWidth, int un
 				    == -1)
 					drawable = 0;
 			}
-			item->used = 0;
+			item->used = s_pltmNow;
 			break;
 		default:
 			break;
@@ -1821,7 +1819,7 @@ missing:
 				struct PLTM_CacheItem *it;
 
 				it = &q->itemArrayBase[idx];
-				it->used = 0;
+				it->used = s_pltmNow;
 				it->glyphFlags = g->flags;
 			}
 		}
@@ -2089,7 +2087,7 @@ int PLTM_GetVisibleArea(void *font_, int halfW, int fullW, long long penStart, l
 						done = 1;
 				}
 				w = adv + item->metrics.horiAdvance;
-				item->used = 0;
+				item->used = s_pltmNow;
 				pen += (long long)w;
 			}
 		}
@@ -2103,7 +2101,7 @@ missing:
 				struct PLTM_CacheItem *it;
 
 				it = &q->itemArrayBase[idx];
-				it->used = 0;
+				it->used = s_pltmNow;
 				it->glyphFlags = g->flags;
 			} else {
 				ret = 0;
@@ -2179,7 +2177,7 @@ int PLTM_CountVisibleChar(void *font_, int halfW, int fullW, int maxWidth, struc
 					stop = 1;
 					i--;
 				} else {
-					item->used = 0;
+					item->used = s_pltmNow;
 				}
 			}
 		}
@@ -2193,7 +2191,7 @@ missing:
 				struct PLTM_CacheItem *it;
 
 				it = &q->itemArrayBase[idx];
-				it->used = 0;
+				it->used = s_pltmNow;
 				it->glyphFlags = g->flags;
 			}
 		}
@@ -2374,7 +2372,7 @@ static int GetTextRectImpl(struct PLTM_Font *font, int halfW, int fullW, struct 
 				str->top = item->top;
 			if (str->bottom > item->bottom)
 				str->bottom = item->bottom;
-			item->used = 0;
+			item->used = s_pltmNow;
 			break;
 		default:
 			err = -1;
@@ -2390,7 +2388,7 @@ missing:
 				struct PLTM_CacheItem *it;
 
 				it = &q->itemArrayBase[idx];
-				it->used = 0;
+				it->used = s_pltmNow;
 				it->glyphFlags = g->flags;
 			}
 		}
@@ -2558,7 +2556,7 @@ top:
 				nline++;
 			} else
 				nline++;
-			item->used = 0;
+			item->used = s_pltmNow;
 			break;
 		default:
 			err = -1;
@@ -2574,7 +2572,7 @@ missing:
 				struct PLTM_CacheItem *it;
 
 				it = &q->itemArrayBase[idx];
-				it->used = 0;
+				it->used = s_pltmNow;
 				it->glyphFlags = g->flags;
 			}
 		}
@@ -2772,10 +2770,10 @@ static int PrepareGlyphs(struct PLTM_Font *font, int unusedA, int unusedB, struc
 			break;
 		case PLTM_CACHE_READY:
 			if (cached->code == 0) {
-				cached->used = 0;
+				cached->used = s_pltmNow;
 				break;
 			}
-			cached->used = 0;
+			cached->used = s_pltmNow;
 			break;
 		}
 		continue;
@@ -2786,7 +2784,7 @@ request:
 		g->index = idx;
 		if (idx >= 0) {
 			requested = q->itemArrayBase + idx;
-			requested->used = 0;
+			requested->used = s_pltmNow;
 			requested->glyphFlags = g->flags;
 		} else {
 			ret = -101;
@@ -2903,7 +2901,7 @@ static int InitCacheQueue(struct PLTM_CacheQueue *q)
 	for (i = 0; i < q->count; i++) {
 		q->itemArrayBase[i].resource = 0;
 		q->itemArrayBase[i].mode = PLTM_CACHE_FREE;
-		q->itemArrayBase[i].used = 0;
+		q->itemArrayBase[i].used = s_pltmNow;
 		q->itemArrayBase[i].code = 0xffff;
 		q->itemArrayBase[i].charSize = -1;
 		q->itemArrayBase[i].tex = 0;
@@ -3029,6 +3027,7 @@ static void *BitmapThread(struct PLTM_Font *font)
 		PLTM_DPRINT((0, "==%s(%s)==\n", "PT_Bitmap", "H"));
 		while (UploadGlyph(font, item) == 0)
 			;
+		item->used = s_pltmNow;  /* items age only once READY */
 		item->mode = PLTM_CACHE_READY;
 		pthread_mutex_unlock(&font->queue.mutex);
 		PLTM_DPRINT((0, "==%s(%s)==\n", "PT_Bitmap", "I"));
@@ -3498,19 +3497,27 @@ static __inline__ int ReclaimCacheSlot(struct PLTM_Font *font, struct PLTM_Cache
 	item = q->itemArrayBase;
 	count = q->count;
 	base = item;
-	while (i < count) {
-		unsigned short mode = item->mode;
+	{
+		int now = s_pltmNow;
 
-		if (force == 0 && mode == PLTM_CACHE_FREE)
-			goto found;
-		if (mode == PLTM_CACHE_READY) {
-			if (bestAge < item->used) {
-				bestAge = item->used;
-				best = i;
+		while (i < count) {
+			unsigned short mode = item->mode;
+
+			if (force == 0 && mode == PLTM_CACHE_FREE)
+				goto found;
+			if (mode == PLTM_CACHE_READY) {
+				int age = now - item->used;
+
+				if (age > 0x8ca0)
+					age = 0x8ca0;
+				if (bestAge < age) {
+					bestAge = age;
+					best = i;
+				}
 			}
+			i++;
+			item++;
 		}
-		i++;
-		item++;
 	}
 	if (best == -1) {
 		pthread_mutex_unlock(m);
@@ -3562,7 +3569,7 @@ static __inline__ int ReleaseCacheItem(struct PLTM_Font *font, struct PLTM_Cache
 			it->resource = 0;
 		}
 		it->mode = PLTM_CACHE_FREE;
-		it->used = 0;
+		it->used = s_pltmNow;
 		it->code = 0xffff;
 		it->charSize = -1;
 		ret = 1;

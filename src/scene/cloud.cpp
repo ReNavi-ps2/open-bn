@@ -211,7 +211,7 @@ int Cloud::CalcAlphaValue(int i, vec4 *out)
 		if (0.09f < r2)
 			r2 = 0.09f;
 		float outer = 1.0f - r3 * 4.0f;
-		float inner = 1.0 - r2 * (100.0f / 9.0f);
+		float inner = 1.0f - r2 * (100.0f / 9.0f);
 		if (inner < 0.0f)
 			inner = 0.0f;
 		float d = outer - inner;

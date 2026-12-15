@@ -106,6 +106,8 @@ struct HttpResolve {
 	/* 0x44 */ char buf[2048];
 };
 
+static pthread_mutex_t g_http_io_mutex;
+
 /* Resolver thread: gethostbyname_r on the name, then publishes the result,
    wakes the waiter and frees the request. */
 static void *http_thread_main(void *arg)
@@ -113,8 +115,10 @@ static void *http_thread_main(void *arg)
 	struct HttpResolve *r = (struct HttpResolve *)arg;
 
 	r->ret = gethostbyname_r(r->name, &r->host, r->buf, 2048, &r->result, &r->h_err);
+	pthread_mutex_lock(&g_http_io_mutex);
 	r->done = 1;
 	pthread_cond_signal(&r->cond);
+	pthread_mutex_unlock(&g_http_io_mutex);
 	sem_wait(&r->sem);
 	sem_destroy(&r->sem);
 	pthread_cond_destroy(&r->cond);
@@ -268,7 +272,6 @@ close_out:
 	return -1;
 }
 
-static pthread_mutex_t g_http_io_mutex;
 
 /* Opens the connection: resolves the host (in a thread, polled every 100 ms
    until done or aborted), tries socket+connect up to 5 times while refused,
@@ -332,17 +335,21 @@ error:
 			HTTP_FAIL(SCE_HTTP_ERR_THREAD);
 		}
 		pthread_mutex_lock(&g_http_io_mutex);
-		gettimeofday(&tv, 0);
-		ts.tv_sec = tv.tv_sec;
-		tv.tv_usec += 100000;
-		if (tv.tv_usec > 1000000) {
-			ts.tv_sec++;
-			tv.tv_usec %= 1000000;
+		/* Wakes every 100 ms to check the abort flag; the deadline is
+		   recomputed each time (it was set once, so after the first
+		   100 ms the wait returned at once and spun until the resolver
+		   finished). */
+		while (r->done == 0 && pthread_getspecific(abort_key) == 0) {
+			gettimeofday(&tv, 0);
+			ts.tv_sec = tv.tv_sec;
+			tv.tv_usec += 100000;
+			if (tv.tv_usec >= 1000000) {
+				ts.tv_sec++;
+				tv.tv_usec -= 1000000;
+			}
+			ts.tv_nsec = tv.tv_usec * 1000;
+			pthread_cond_timedwait(&r->cond, &g_http_io_mutex, &ts);
 		}
-		ts.tv_nsec = tv.tv_usec * 1000;
-		while (pthread_cond_timedwait(&r->cond, &g_http_io_mutex, &ts) == ETIMEDOUT && r->done == 0
-		    && pthread_getspecific(abort_key) == 0)
-			;
 		pthread_mutex_unlock(&g_http_io_mutex);
 		conn->sock_state = 1;
 		if (r->done == 0 || pthread_getspecific(abort_key) != 0) {

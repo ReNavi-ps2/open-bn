@@ -119,6 +119,7 @@ void PLTM_Touch(void *font, struct PLTM_String *str);
 int PLTM_GetCharWidthGM(void *font, struct PLTM_Glyph *g);
 int PLTM_GetTextRect(void *font, int halfW, int fullW, struct PLTM_String *str);
 int PLTM_GetTextRect_ML(void *font, int halfW, int fullW, int maxWidth, int lineHeight, struct PLTM_String *str);
+void PLTM_Tick(void);
 void PLTM_UpdateTimeStamp(void *font);
 void PLTM_DumpQueue(void *font);
 

@@ -156,6 +156,8 @@ void Font::Run()
 {
 	void **p = s_fonts;
 	int i = 1;
+
+	PLTM_Tick();
 	do {
 		void *font = *p++;
 		i--;

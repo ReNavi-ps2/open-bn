@@ -6,6 +6,7 @@
 #include "thposixthread.h"
 #include <sched.h>
 #include <stdio.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 pthread_mutex_t thPosixThread::thread_list_mutex;
@@ -153,6 +154,19 @@ out:
 	return result;
 }
 
+/* Wakes waitEventProc() callers. sleep(0) in this glibc (2.2.2) returns at
+   once without a syscall, so the old wait loop spun on the single EE core
+   until the main thread ran event_handler(). */
+static pthread_mutex_t s_eventMutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t s_eventCond = PTHREAD_COND_INITIALIZER;
+
+static void eventWakeAll()
+{
+	pthread_mutex_lock(&s_eventMutex);
+	pthread_cond_broadcast(&s_eventCond);
+	pthread_mutex_unlock(&s_eventMutex);
+}
+
 void thPosixThread::event_handler()
 {
 	if (m_abortFlag) {
@@ -161,12 +175,15 @@ void thPosixThread::event_handler()
 		if (threadEvent())
 			m_pendingEvent = 0;
 	}
+	if (m_pendingEvent == 0)
+		eventWakeAll();
 }
 
 void thPosixThread::abort()
 {
 	abortProc();
 	m_abortFlag = 1;
+	eventWakeAll();
 	if (IsEnd())
 		m_status = ST_RELEASE;
 }
@@ -195,11 +212,26 @@ int thPosixThread::waitEventProc()
 	if (m_abortFlag)
 		return 0;
 	if (m_pendingEvent) {
-		do {
-			if (m_abortFlag)
-				return 0;
-			sleep(0);
-		} while (m_pendingEvent);
+		pthread_mutex_lock(&s_eventMutex);
+		while (m_pendingEvent && !m_abortFlag) {
+			/* Bounded: m_pendingEvent and m_abortFlag are also changed
+			   outside event_handler() without a wake-up. */
+			struct timeval tv;
+			struct timespec ts;
+
+			gettimeofday(&tv, 0);
+			tv.tv_usec += 20000;
+			if (tv.tv_usec >= 1000000) {
+				tv.tv_sec++;
+				tv.tv_usec -= 1000000;
+			}
+			ts.tv_sec = tv.tv_sec;
+			ts.tv_nsec = tv.tv_usec * 1000;
+			pthread_cond_timedwait(&s_eventCond, &s_eventMutex, &ts);
+		}
+		pthread_mutex_unlock(&s_eventMutex);
+		if (m_abortFlag)
+			return 0;
 	}
 	return 1;
 }
@@ -402,6 +434,6 @@ void thPosixThread::AllDelete()
 	usleep(100000);
 	while (thread_list.size() != 0) {
 		checkThread();
-		sleep(0);
+		usleep(10000);  /* sleep(0) does not yield in this glibc */
 	}
 }

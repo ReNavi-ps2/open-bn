@@ -744,36 +744,47 @@ IniEntry sysini_record_table[21] = {
 };
 /* clang-format on */
 
+/* Builds the whole file in memory and writes it once: each BBwriteCPP is a
+   pfsd round trip (and often a partial-block PFS write). */
 int systemini_write(int, void **)
 {
-	char buf[1024];
+	char buf[2048];
 	int fd;
+	int len = 0;
 	unsigned int i;
 
+	for (i = 0; i < 21; i++) {
+		const IniEntry *e = &sysini_record_table[i];
+		char *p = buf + len;
+		int room = (int)sizeof(buf) - len;
+		int n;
+
+		switch (e->type) {
+		case 0:
+		default:
+			n = snprintf(p, room, "\n");
+			break;
+		case 1:
+			n = snprintf(p, room, e->fmt, e->key);
+			break;
+		case 2:
+			n = snprintf(p, room, e->fmt, e->key, *e->ptr);
+			break;
+		}
+		if (n < 0 || n >= room) {
+			fprintf(stderr, "system.ini: buffer too small\n");
+			return -1;
+		}
+		len += n;
+	}
 	fd = BBopenCPP("pfs:__sysconf/conf/system.ini", 769, 436);
 	if (fd < 0) {
 		fprintf(stderr, "FILE OPEN ERROR[%s]\n", "pfs:__sysconf/conf/system.ini");
 		return -1;
 	}
-	for (i = 0; i < 21; i++) {
-		const IniEntry *e = &sysini_record_table[i];
-
-		switch (e->type) {
-		case 0:
-		default:
-			sprintf(buf, "\n");
-			break;
-		case 1:
-			sprintf(buf, e->fmt, e->key);
-			break;
-		case 2:
-			sprintf(buf, e->fmt, e->key, *e->ptr);
-			break;
-		}
-		if (BBwriteCPP(fd, buf, strlen(buf)) < 0) {
-			BBcloseCPP(fd);
-			return -1;
-		}
+	if (BBwriteCPP(fd, buf, len) != len) {
+		BBcloseCPP(fd);
+		return -1;
 	}
 	BBcloseCPP(fd);
 	return 0;

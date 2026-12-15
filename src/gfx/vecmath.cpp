@@ -62,7 +62,7 @@ vec4 operator/(const vec4 &v, float s)
 {
 	if (s == 0.0f)
 		return v;
-	s = 1.0 / s;
+	s = 1.0f / s;
 	return vec4(v.x * s, v.y * s, v.z * s, v.w * s);
 }
 
@@ -106,7 +106,7 @@ vec4 &operator/=(vec4 &a, float s)
 {
 	if (s == 0.0f)
 		return a;
-	s = 1.0 / s;
+	s = 1.0f / s;
 	a.x *= s;
 	a.y *= s;
 	a.z *= s;
@@ -134,7 +134,7 @@ vec4 normalize(const vec4 &v)
 	float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
 	if (len == 0.0f)
 		return v;
-	len = 1.0 / len;
+	len = 1.0f / len;
 	return vec4(v.x * len, v.y * len, v.z * len, v.w);
 }
 
@@ -174,7 +174,7 @@ vec4 normalize4(const vec4 &v)
 	float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w);
 	if (len == 0.0f)
 		return v;
-	len = 1.0 / len;
+	len = 1.0f / len;
 	return vec4(v.x * len, v.y * len, v.z * len, v.w * len);
 }
 
@@ -228,7 +228,7 @@ mat4 operator/(const mat4 &m, float s)
 {
 	if (s == 0.0f)
 		return m;
-	s = 1.0 / s;
+	s = 1.0f / s;
 	return mat4(m.m0 * s, m.m1 * s, m.m2 * s, m.m3 * s);
 }
 
@@ -279,7 +279,7 @@ mat4 &operator/=(mat4 &a, float s)
 {
 	if (s == 0.0f)
 		return a;
-	s = 1.0 / s;
+	s = 1.0f / s;
 	a.m0 *= s;
 	a.m1 *= s;
 	a.m2 *= s;
@@ -347,7 +347,7 @@ mat4 inverse(const mat4 &m)
 	for (i = 0; i < 4; i++) {
 		for (j = i; j < 4; j++) {
 			piv = a[j][i];
-			if (piv != 0.0)
+			if (piv != 0.0f)
 				break;
 		}
 		if (j == 4)
@@ -713,7 +713,7 @@ vec4 quat_to_rotzyx(const vec4 &q)
 	float qx = q.x, qy = q.y, qz = q.z, qw = q.w;
 	float sp = 2.0f * qw * qy - 2.0f * qz * qx;
 	float ey, rn, rd, yn, yd;
-	if (sp <= 0.99995 && sp >= -0.99995) {
+	if (sp <= 0.99995f && sp >= -0.99995f) {
 		yn = 2.0f * qx * qy + 2.0f * qw * qz;
 		yd = 1.0f - 2.0f * qy * qy - 2.0f * qz * qz;
 		rd = 1.0f - 2.0f * qx * qx - 2.0f * qy * qy;
@@ -735,7 +735,7 @@ vec4 quat_to_rotyxz(const vec4 &q)
 	float qx = q.x, qy = q.y, qz = q.z, qw = q.w;
 	float sp = 2.0f * qw * qx - 2.0f * qy * qz;
 	float ex, zn, zd, yn, yd;
-	if (sp <= 0.99995 && sp >= -0.99995) {
+	if (sp <= 0.99995f && sp >= -0.99995f) {
 		zd = 1.0f - 2.0f * qx * qx - 2.0f * qz * qz;
 		zn = 2.0f * qx * qy + 2.0f * qw * qz;
 		yn = 2.0f * qz * qx + 2.0f * qw * qy;
@@ -756,7 +756,7 @@ vec4 quat_normalize(const vec4 &q)
 	float len = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
 	if (len == 0.0f)
 		return q;
-	len = 1.0 / len;
+	len = 1.0f / len;
 	return vec4(q.x * len, q.y * len, q.z * len, q.w * len);
 }
 

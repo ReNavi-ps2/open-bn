@@ -32,7 +32,7 @@ static inline mat4 cam_inverse(const mat4 &m)
 	for (i = 0; i < 4; i++) {
 		for (j = i; j < 4; j++) {
 			piv = a[j][i];
-			if (piv != 0.0)
+			if (piv != 0.0f)
 				break;
 		}
 		if (j == 4)

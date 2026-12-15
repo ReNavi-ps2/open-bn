@@ -57,7 +57,7 @@ void Animation::ResetTimer(float durationMs, float delayMs, int mode)
 	m_currValue = 0.0f;
 	m_mode = mode;
 
-	float root = wholeFrames * 0.999999;
+	float root = wholeFrames * 0.999999f;
 	m_totalTime = root;
 	if (root < t_diff)
 		m_totalTime = t_diff;
@@ -194,7 +194,7 @@ float Animation::DoFuncExponent(float val, float dur)
 	float r;
 
 	if (val < ratio) {
-		float root = dur * 0.5;
+		float root = dur * 0.5f;
 		if (1.0f < root)
 			root = 1.0f;
 		float t = val * ((1.0f - root) / ratio);

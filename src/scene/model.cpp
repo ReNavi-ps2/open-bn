@@ -1167,7 +1167,7 @@ static inline vec4 l_quat_to_rotyxz(const vec4 &q)
 	float qx = q.x, qy = q.y, qz = q.z, qw = q.w;
 	float sp = 2.0f * qw * qx - 2.0f * qy * qz;
 	float ex, zn, zd, yn, yd;
-	if (sp <= 0.99995 && sp >= -0.99995) {
+	if (sp <= 0.99995f && sp >= -0.99995f) {
 		zd = 1.0f - 2.0f * qx * qx - 2.0f * qz * qz;
 		zn = 2.0f * qx * qy + 2.0f * qw * qz;
 		yn = 2.0f * qz * qx + 2.0f * qw * qy;

@@ -91,7 +91,7 @@ inline vec4 operator/(const vec4 &v, float s)
 {
 	if (s == 0.0f)
 		return v;
-	s = 1.0 / s;
+	s = 1.0f / s;
 	return vec4(v.x * s, v.y * s, v.z * s, v.w * s);
 }
 
@@ -135,7 +135,7 @@ inline vec4 &operator/=(vec4 &a, float s)
 {
 	if (s == 0.0f)
 		return a;
-	s = 1.0 / s;
+	s = 1.0f / s;
 	a.x *= s;
 	a.y *= s;
 	a.z *= s;
@@ -148,7 +148,7 @@ inline vec4 normalize(const vec4 &v)
 	float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
 	if (len == 0.0f)
 		return v;
-	len = 1.0 / len;
+	len = 1.0f / len;
 	return vec4(v.x * len, v.y * len, v.z * len, v.w);
 }
 
@@ -188,7 +188,7 @@ inline vec4 normalize4(const vec4 &v)
 	float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w);
 	if (len == 0.0f)
 		return v;
-	len = 1.0 / len;
+	len = 1.0f / len;
 	return vec4(v.x * len, v.y * len, v.z * len, v.w * len);
 }
 

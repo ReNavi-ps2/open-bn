@@ -322,6 +322,9 @@ HttpFile::HttpFile() : auth_list(0)
 		sceHTTPSetOption(handle, SCE_HTTP_OPT_USER_AGENT, (int)(long)"SCEI PlayStation BB Navigator 1.0");
 		sceHTTPSetOption(handle, SCE_HTTP_OPT_HTTP11, 0);
 		sceHTTPSetOption(handle, SCE_HTTP_OPT_SSL_FLAGS, 5);
+		/* 16 KB per recv/write instead of 1 KB: each block costs recv,
+		   sigsetjmp, 2 alarm, time and a write to the cache file. */
+		sceHTTPSetOption(handle, SCE_HTTP_OPT_BLOCK_SIZE, 16384);
 		/* The proxy is the environment variable BN_PROXY (the local bnproxy, which
 		   makes the TLS connections the SSL of bn can no longer make). */
 		const char *proxy = getenv("BN_PROXY");
