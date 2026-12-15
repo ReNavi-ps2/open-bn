@@ -134,6 +134,8 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 
 new g_black;
 new g_image;
+new g_logo;
+new g_logo_tex;
 new g_version_label;
 new g_credit_label;
 
@@ -155,11 +157,28 @@ main()
     SetLocalScale(g_image, screen_w, screen_h, 1.0);
     SetColor(g_image, 1.0, 1.0, 1.0, 0.0);
     {
-        new version[25];
-        new format[25];
-        new unused[3]; /* unused, but part of the layout */
-        get_tag_attr("TEXT", "version", "value", format, 25);
-        replace_all(version, format, "%VER", "0.32", 25);
+        new version[48];
+        new format[48];
+        new bnver[32];
+        new ver[32];
+        sysInitBNVersion("/opt0/bn/sysconf/tmversion.dat");
+        if (sysGetBNVersion(0, bnver) && bnver[0])
+        {
+            if (!strncmp(bnver, "bnux_ver_", 9) && bnver[9])
+            {
+                copy_substring(ver, 0, bnver, 9, -1, 32);
+            }
+            else
+            {
+                copy_substring(ver, 0, bnver, 0, -1, 32);
+            }
+        }
+        else
+        {
+            copy_substring(ver, 0, "0.32", 0, -1, 32);
+        }
+        get_tag_attr("TEXT", "version", "value", format, 48);
+        replace_all(version, format, "%VER", ver, 48);
         new Float:x;
         {
             new value[8];
@@ -180,18 +199,30 @@ main()
         SetOptionI(g_version_label, TAG("VALN"), ALIGN_CENTER);
         SetOptionI(g_version_label, TAG("FSIZ"), 18);
         SetOptionF(g_version_label, TAG("ZOFS"), 1.0);
-        new credit[32];
-        if (get_tag_attr("TEXT", "credit", "value", credit, 32) > 0 && credit[0])
+        new credit[48];
+        if (get_tag_attr("TEXT", "credit", "value", credit, 48) > 0 && credit[0])
         {
             g_credit_label = CreateLabel(Disp2D(0));
-            SetPos(g_credit_label, x, y + 26.0, 0.0, 0);
+            SetPos(g_credit_label, 0.5 * screen_w, 0.84 * screen_h, 0.0, 0);
             SetColor(g_credit_label, 0.5, 0.5, 0.5, 0.0);
             SetOptionS(g_credit_label, TAG("UTF8"), credit);
             SetOptionI(g_credit_label, TAG("HALN"), ALIGN_CENTER);
             SetOptionI(g_credit_label, TAG("VALN"), ALIGN_CENTER);
-            SetOptionI(g_credit_label, TAG("FSIZ"), 14);
+            SetOptionI(g_credit_label, TAG("FSIZ"), 15);
             SetOptionF(g_credit_label, TAG("ZOFS"), 1.0);
         }
+    }
+    imgDecStart("file:/opt0/bn/script/texture/renavi256.tm2", 0, 0, -1, 100, 1);
+    if (IMG_DONE == wait_image_decode())
+    {
+        g_logo_tex = imgTexID();
+        imgKeepTex(g_logo_tex);
+        g_logo = CreatePlane(Disp2D(0));
+        SetTexture(g_logo, g_logo_tex, 0, -1);
+        SetPos(g_logo, 0.5 * screen_w, 0.78 * screen_h, 0.0, 0);
+        SetLocalScale(g_logo, 112.0, 112.0, 1.0);
+        SetColor(g_logo, 1.0, 1.0, 1.0, 0.0);
+        SetOptionF(g_logo, TAG("ZOFS"), 1.0);
     }
     new url[64];
     get_tag_attr("IMG", "image", "src", url, 64);
@@ -207,17 +238,17 @@ main()
     show_image_rect(0, 0, view_w, 448, 0, (floatround(screen_h, 0) - 448) / 2, 0.0);
     fade_image(1.0, float(2000));
     AnimColor(g_version_label, 0.5, 0.5, 0.5, 1.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
-    if (g_credit_label)
+    if (g_logo)
     {
-        AnimColor(g_credit_label, 0.5, 0.5, 0.5, 1.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
+        AnimColor(g_logo, 1.0, 1.0, 1.0, 1.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
     }
     wait_ms(2000);
-    wait_unless_cross(2000);
+    wait_unless_cross(6000);
     fade_image(0.0, float(2000));
     AnimColor(g_version_label, 0.5, 0.5, 0.5, 0.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
-    if (g_credit_label)
+    if (g_logo)
     {
-        AnimColor(g_credit_label, 0.5, 0.5, 0.5, 0.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
+        AnimColor(g_logo, 1.0, 1.0, 1.0, 0.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
     }
     wait_unless_cross(2000);
     new src_x;
@@ -226,9 +257,17 @@ main()
     new last_y = src_y;
     show_image_rect(src_x, src_y, view_w, 448, 0, (floatround(screen_h, 0) - 448) / 2, 0.0);
     fade_image(1.0, float(2000));
+    if (g_credit_label)
+    {
+        AnimColor(g_credit_label, 0.5, 0.5, 0.5, 1.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
+    }
     wait_unless_cross(2000);
     wait_unless_cross(2000);
     fade_image(0.0, float(2000));
+    if (g_credit_label)
+    {
+        AnimColor(g_credit_label, 0.5, 0.5, 0.5, 0.0, float(2000), 0.0, ANIM_FUNC_LINEAR);
+    }
     wait_unless_cross(2000);
     fade_image(1.0, 0.0);
     for (; ; )
@@ -349,6 +388,14 @@ wait_unless_cross(ms)
             if (g_version_label)
             {
                 AnimColor(g_version_label, 0.5, 0.5, 0.5, 0.0, float(1000), 0.0, ANIM_FUNC_LINEAR);
+            }
+            if (g_logo)
+            {
+                AnimColor(g_logo, 1.0, 1.0, 1.0, 0.0, float(1000), 0.0, ANIM_FUNC_LINEAR);
+            }
+            if (g_credit_label)
+            {
+                AnimColor(g_credit_label, 0.5, 0.5, 0.5, 0.0, float(1000), 0.0, ANIM_FUNC_LINEAR);
             }
             wait_ms(1000);
             AnimColor(g_black, 0.0, 0.0, 0.0, 0.0, float(1000), 0.0, ANIM_FUNC_LINEAR);
