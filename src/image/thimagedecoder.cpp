@@ -1070,7 +1070,7 @@ void thImageDecoder::ConvCache()
 	path = bbUrl.getPathString();
 
 	struct stat st;
-	if (BBlstatCPP(path.c_str(), &st) == -1)
+	if (BBlstatCPP(path.c_str(), &st) < 0)
 		return;
 
 	string key = MakeOldCacheKey(m_fileName, m_decodeOption, m_defaultAlpha, m_decodePage, m_requestWidth,
@@ -1112,7 +1112,7 @@ void thImageDecoder::RegistCache(int param)
 	path = bbUrl.getPathString();
 
 	struct stat st;
-	if (BBlstatCPP(path.c_str(), &st) == -1)
+	if (BBlstatCPP(path.c_str(), &st) < 0)
 		return;
 
 	string key = MakeCacheKey(m_fileName, m_decodeOption, m_defaultAlpha, m_decodePage, m_requestWidth,
