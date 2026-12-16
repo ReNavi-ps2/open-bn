@@ -55,6 +55,7 @@ new Float:g_layer_dist = 500.0; /* the distance at which a layer fills the scree
 new Float:g_rot_follow = 0.4; /* the fraction of the main camera's rotation that the camera follows */
 new Float:g_pos_follow = 0.4; /* the same for its position */
 new g_far_tex; /* the texture of the far layer (IMG "space2"), 0 for none */
+new g_look;
 const Float:FAR_SCALE = 55.0; /* farther than the other two (40 and 25): it moves the least */
 const Float:FAR_ALPHA = 0.5;
 
@@ -62,7 +63,7 @@ const Float:FAR_ALPHA = 0.5;
 create_far_layer(&plane, Float:alpha, Float:duration)
 {
     plane = 0;
-    if (g_far_tex)
+    if (g_far_tex && !g_look)
     {
         create_layer(plane, g_far_tex, 0.0, 0.0, -g_layer_dist, FAR_SCALE, alpha, duration);
     }
@@ -133,6 +134,7 @@ main()
     SetOptionI(g_cloud, TAG("NDSP"), 25);
     SetColor(g_cloud, 0.3, 0.5, 1.0, 0.7);
     new textures[2];
+    g_look = scnfGetLook();
     {
         new url[128];
         get_tag_attr("IMG", "space0", "src", url, 128);
@@ -143,11 +145,23 @@ main()
         }
         imgKeepTex(imgTexID());
         textures[0] = imgTexID();
-        get_tag_attr("IMG", "space1", "src", url, 128);
-        start_image_decode2(url);
-        if (IMG_DONE != finish_image_decode())
+        new space1_ok = 0;
+        if (g_look)
         {
-            printf("spaceimage loaded \n");
+            start_image_decode2("file:/opt0/bn/script/common/texture/space_layer3_classic.tm2");
+            if (IMG_DONE == finish_image_decode())
+            {
+                space1_ok = 1;
+            }
+        }
+        if (!space1_ok)
+        {
+            get_tag_attr("IMG", "space1", "src", url, 128);
+            start_image_decode2(url);
+            if (IMG_DONE != finish_image_decode())
+            {
+                printf("spaceimage loaded \n");
+            }
         }
         imgKeepTex(imgTexID());
         textures[1] = imgTexID();
@@ -175,6 +189,42 @@ main()
     new main_camera;
     for (; ; )
     {
+        if (scnfGetLook() != g_look)
+        {
+            g_look = scnfGetLook();
+            new url[128];
+            if (g_look)
+            {
+                sprintf(url, "file:/opt0/bn/script/common/texture/space_layer3_classic.tm2");
+            }
+            else
+            {
+                get_tag_attr("IMG", "space1", "src", url, 128);
+            }
+            start_image_decode2(url);
+            if (IMG_DONE == finish_image_decode())
+            {
+                imgKeepTex(imgTexID());
+                textures[1] = imgTexID();
+                if (layer1)
+                {
+                    SetTexture(layer1, textures[1], 0, -1);
+                }
+                if (layer0 && (layout == LAYOUT_POOR1 || layout == LAYOUT_POOR2))
+                {
+                    SetTexture(layer0, textures[1], 0, -1);
+                }
+            }
+            if (g_look && layer2)
+            {
+                Destroy(layer2);
+                layer2 = 0;
+            }
+            else if (!g_look && !layer2 && g_far_tex && (layout == LAYOUT_RICH1 || layout == LAYOUT_RICH2))
+            {
+                create_far_layer(layer2, FAR_ALPHA, 500.0);
+            }
+        }
         {
             new pressed;
             PadState(_, pressed, _, _, -1);

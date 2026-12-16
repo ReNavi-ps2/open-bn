@@ -12,6 +12,7 @@ int LoadResourceStep();
 void LoadResourceRest();
 void ReleaseResource();
 int GetResource(int i);
+void ReloadLogoResource(int classic);
 
 /* Descriptor of the "cloud" pattern textures, filled by GetCloudInfo. */
 struct CloudInfoS {

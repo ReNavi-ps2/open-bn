@@ -414,6 +414,7 @@ const SCREEN_SIZE = 0;
 const SCREEN_COMPONENT_OUT = 1;
 /* Not in Sony's bn: the color theme of the menus (sysconf_value_2_2). */
 const SCREEN_THEME = 2;
+const SCREEN_LOOK = 3;
 const SOUND_OPTICAL_OUT = 0;
 const LANGUAGE_DISPLAY = 0;
 const INPUT_KANA_MODE = 0;
@@ -627,6 +628,10 @@ get_sysconf_item(group, sub, item)
                 {
                     return scnfGetTheme();
                 }
+                case SCREEN_LOOK:
+                {
+                    return scnfGetLook();
+                }
             }
         }
         case GROUP_SOUND:
@@ -804,6 +809,10 @@ set_sysconf_item(group, sub, item, value)
                 case SCREEN_THEME:
                 {
                     return scnfSetTheme(value);
+                }
+                case SCREEN_LOOK:
+                {
+                    return scnfSetLook(value);
                 }
             }
         }

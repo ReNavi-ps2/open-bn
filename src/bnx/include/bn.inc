@@ -584,6 +584,7 @@ native scnfGetVideo();
 native scnfGet1080i();
 /* Color theme of the menus (not in Sony's bn): 0 Classic Blue, 1 Midnight Violet, 2 Amber, 3 Green, 4 Red. */
 native scnfGetTheme();
+native scnfGetLook();
 native scnfRead();
 native scnfSetAspect(aspect);
 native scnfSetATOKBind(key_bind);
@@ -610,6 +611,7 @@ native scnfSetTZCityAndVal(city);
 native scnfSetVideo(video);
 native scnfSet1080i(on);
 native scnfSetTheme(theme);
+native scnfSetLook(look);
 native scnfSync();
 native scnfWrite();
 native scnfwriteDVDProgBit();

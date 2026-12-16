@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "gfx/texture.h"
 #include "gfx/bt2ipu.h"
@@ -64,6 +65,8 @@ static int g_cloudLoaded = 0;
 /* The resource the first frame needs (the logo of fg.xml); the others are
    loaded after it by LoadResourceStep. */
 #define RES_FIRST_FRAME 27
+#define S_CLASSIC_PATH "/opt0/bn/sysconf/classic"
+#define RES_PSBBLOGO_CLASSIC "/opt0/bn/data/tex/psbblogo_classic.tm2"
 
 /* Next resource id for LoadResourceStep; 30 when all are loaded. */
 static unsigned int g_resNext = 30;
@@ -76,8 +79,22 @@ static void LoadOneResource(unsigned int i)
 {
 	if (strlen(g_resName[i]) == 0)
 		g_resTexID[i] = 0;
+	else if (i == RES_FIRST_FRAME && access(S_CLASSIC_PATH, F_OK) == 0 && access(RES_PSBBLOGO_CLASSIC, F_OK) == 0)
+		g_resTexID[i] = Tim2_GetTexID(RES_PSBBLOGO_CLASSIC, 0);
 	else
 		g_resTexID[i] = Tim2_GetTexID(g_resName[i], 0);
+}
+
+void ReloadLogoResource(int classic)
+{
+	const char *path =
+	    (classic && access(RES_PSBBLOGO_CLASSIC, F_OK) == 0) ? RES_PSBBLOGO_CLASSIC : g_resName[RES_FIRST_FRAME];
+	int tex = Tim2_GetTexID(path, 0);
+	if (tex > 0) {
+		if (g_resTexID[RES_FIRST_FRAME] > 0)
+			Texture::Release(g_resTexID[RES_FIRST_FRAME]);
+		g_resTexID[RES_FIRST_FRAME] = tex;
+	}
 }
 
 void LoadResource()

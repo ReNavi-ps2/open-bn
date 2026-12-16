@@ -177,7 +177,15 @@ main()
         {
             copy_substring(ver, 0, "0.32", 0, -1, 32);
         }
-        get_tag_attr("TEXT", "version", "value", format, 48);
+        new classic = scnfGetLook();
+        if (classic)
+        {
+            sprintf(format, "Version %VER");
+        }
+        else
+        {
+            get_tag_attr("TEXT", "version", "value", format, 48);
+        }
         replace_all(version, format, "%VER", ver, 48);
         new Float:x;
         {
@@ -186,6 +194,11 @@ main()
             x = atof(value) * screen_w;
         }
         new Float:y;
+        if (classic)
+        {
+            y = 0.55 * screen_h;
+        }
+        else
         {
             new value[8];
             get_tag_attr("TEXT", "version_y", "value", value, 8);
@@ -212,17 +225,20 @@ main()
             SetOptionF(g_credit_label, TAG("ZOFS"), 1.0);
         }
     }
-    imgDecStart("file:/opt0/bn/script/texture/renavi256.tm2", 0, 0, -1, 100, 1);
-    if (IMG_DONE == wait_image_decode())
+    if (!scnfGetLook())
     {
-        g_logo_tex = imgTexID();
-        imgKeepTex(g_logo_tex);
-        g_logo = CreatePlane(Disp2D(0));
-        SetTexture(g_logo, g_logo_tex, 0, -1);
-        SetPos(g_logo, 0.5 * screen_w, 0.78 * screen_h, 0.0, 0);
-        SetLocalScale(g_logo, 112.0, 112.0, 1.0);
-        SetColor(g_logo, 1.0, 1.0, 1.0, 0.0);
-        SetOptionF(g_logo, TAG("ZOFS"), 1.0);
+        imgDecStart("file:/opt0/bn/script/texture/renavi256.tm2", 0, 0, -1, 100, 1);
+        if (IMG_DONE == wait_image_decode())
+        {
+            g_logo_tex = imgTexID();
+            imgKeepTex(g_logo_tex);
+            g_logo = CreatePlane(Disp2D(0));
+            SetTexture(g_logo, g_logo_tex, 0, -1);
+            SetPos(g_logo, 0.5 * screen_w, 0.78 * screen_h, 0.0, 0);
+            SetLocalScale(g_logo, 112.0, 112.0, 1.0);
+            SetColor(g_logo, 1.0, 1.0, 1.0, 0.0);
+            SetOptionF(g_logo, TAG("ZOFS"), 1.0);
+        }
     }
     new url[64];
     get_tag_attr("IMG", "image", "src", url, 64);

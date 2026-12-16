@@ -9,6 +9,7 @@
 #include "app/systemoptions.h"
 #include "syscnf.h"
 #include "app/theme.h"
+#include "app/resource.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -105,6 +106,25 @@ static void cnfWriteTheme(int theme)
 		char c = '0' + theme;
 		write(f, &c, 1);
 		close(f);
+	}
+}
+
+#define S_CLASSIC_PATH "/opt0/bn/sysconf/classic"
+#define S_CLASSIC_ETC "/etc/bn_classic"
+static int g_classic;
+static int g_classicSaved;
+
+static void cnfWriteClassic(int classic)
+{
+	const char *paths[2] = { S_CLASSIC_PATH, S_CLASSIC_ETC };
+	for (int i = 0; i < 2; i++) {
+		if (classic) {
+			int f = open(paths[i], O_WRONLY | O_CREAT | O_TRUNC, 0644);
+			if (f >= 0)
+				close(f);
+		} else {
+			unlink(paths[i]);
+		}
 	}
 }
 /* indexed by city code: { offset from GMT in minutes, city code } */
@@ -426,6 +446,7 @@ static int cnfReadSysconfDevice(int, void **)
 	g_1080i = g_1080iSaved = access(S_1080I_PATH, F_OK) == 0;
 	g_theme = g_themeSaved = cnfReadTheme();
 	theme_set(g_theme);
+	g_classic = g_classicSaved = access(S_CLASSIC_PATH, F_OK) == 0;
 	if (g_scnf[17] & 0x80)
 		return 0;
 	if ((g_scnf[16] >> 5) != 0)
@@ -507,6 +528,10 @@ static int cnfCollect(int, void **)
 	if (g_theme != g_themeSaved) {
 		cnfWriteTheme(g_theme);
 		g_themeSaved = g_theme;
+	}
+	if (g_classic != g_classicSaved) {
+		cnfWriteClassic(g_classic);
+		g_classicSaved = g_classic;
 	}
 	if (g_raw.video != g_saved.video)
 		fwGsUpdateStatus();
@@ -1063,6 +1088,11 @@ static cell AMX_NATIVE_CALL n_scnfGetTheme(AMX *, cell *)
 {
 	return g_theme;
 }
+
+static cell AMX_NATIVE_CALL n_scnfGetLook(AMX *, cell *)
+{
+	return g_classic;
+}
 static cell AMX_NATIVE_CALL n_scnfGetLang(AMX *, cell *)
 {
 	return g_raw.language;
@@ -1250,6 +1280,16 @@ static cell AMX_NATIVE_CALL n_scnfSetTheme(AMX *, cell *params)
 {
 	theme_set(params[1]);
 	g_theme = theme_get();
+	return 0;
+}
+
+static cell AMX_NATIVE_CALL n_scnfSetLook(AMX *, cell *params)
+{
+	int v = params[1] ? 1 : 0;
+	if (v != g_classic) {
+		g_classic = v;
+		ReloadLogoResource(g_classic);
+	}
 	return 0;
 }
 
@@ -2188,6 +2228,7 @@ AMX_NATIVE_INFO smallext_syscnf[] = {
 	{ "scnfGetVideo", n_scnfGetVideo },
 	{ "scnfGet1080i", n_scnfGet1080i },
 	{ "scnfGetTheme", n_scnfGetTheme },
+	{ "scnfGetLook", n_scnfGetLook },
 	{ "scnfGetLang", n_scnfGetLang },
 	{ "scnfGetCurVer", n_scnfGetCurVer },
 	{ "scnfGetMaxVer", n_scnfGetMaxVer },
@@ -2213,6 +2254,7 @@ AMX_NATIVE_INFO smallext_syscnf[] = {
 	{ "scnfSetVideo", n_scnfSetVideo },
 	{ "scnfSet1080i", n_scnfSet1080i },
 	{ "scnfSetTheme", n_scnfSetTheme },
+	{ "scnfSetLook", n_scnfSetLook },
 	{ "scnfSetLang", n_scnfSetLang },
 	{ "scnfSetCurVer", n_scnfSetCurVer },
 	{ "scnfSetMaxVer", n_scnfSetMaxVer },

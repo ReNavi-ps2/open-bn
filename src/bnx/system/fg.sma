@@ -201,6 +201,7 @@ main()
     SetPos(g_logo, 26.0 + -g_center_x + 0.5 * g_logo_w, g_logo_y, 0.0, 0);
     SetScale(g_logo, g_logo_w, g_logo_h, 0.0);
     SetTexture(g_logo, imgGetResource(RES_PSBBLOGO), 0, -1);
+    new g_look = scnfGetLook();
     SetColor(g_logo, 1.0, 1.0, 1.0, 0.0);
     AnimColor(g_logo, 1.0, 1.0, 1.0, 1.0, g_fade_time, 0.0, ANIM_FUNC_LINEAR);
     load_common_bg("bg", g_fade_time);
@@ -253,6 +254,11 @@ main()
     new moved = 1;
     for (; ; )
     {
+        if (scnfGetLook() != g_look)
+        {
+            g_look = scnfGetLook();
+            SetTexture(g_logo, imgGetResource(RES_PSBBLOGO), 0, -1);
+        }
         {
             new msg;
             while (RecvMessage(msg))
