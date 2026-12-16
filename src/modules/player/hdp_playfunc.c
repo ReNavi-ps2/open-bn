@@ -48,7 +48,7 @@ static void OpenMGXInit(void)
 }
 
 /* Makes the partition hdd0:__linux.<part> (fpwd and upwd are its passwords, size the size of each piece) with
-   count pieces, unless it is already there (mode 0) or after removing it (mode 2), and formats it reiserfs.
+   count pieces, unless it is already there (mode 0) or after removing it (mode 2), and formats it ext3 (mke2fs -qj).
    Returns 1 for bad arguments, 0 if the partition was already there, -1 on an error. */
 static int MakePartition(int part, char *size, int count, char *fpwd, char *upwd, int mode)
 {
@@ -100,9 +100,9 @@ static int MakePartition(int part, char *size, int count, char *fpwd, char *upwd
 		dup2(fds[0], 0);
 		close(fds[1]);
 		sprintf(name, "/dev/hda%d", part);
-		execl("/sbin/mkreiserfs", "/sbin/mkreiserfs", "-q", name, NULL);
+		execl("/sbin/mke2fs", "/sbin/mke2fs", "-qj", name, NULL);
 	} else {
-		char answer[] = "y\n"; /* to the question of mkreiserfs */
+		char answer[] = "y\n"; /* to the question of mkreiserfs; mke2fs asks none */
 		int status;
 
 		close(fds[0]);
@@ -1164,7 +1164,7 @@ void hdpBasicCommandDivision(HDP_COMMAND command)
 		if (n != 5 && n != 10)
 			ok = MakePartition(8, "512M", 9, "17fipWhU", "KhTTPTka", 0) == 10;
 		if (ok) {
-			mount("/dev/hda8", "/opt2", "reiserfs", MS_NOATIME, NULL);
+			mount("/dev/hda8", "/opt2", "ext3", MS_NOATIME, NULL);
 			mkdir("/opt2/MusicCh", 0755);
 			mkdir("/opt2/MusicCh/contents", 0755);
 			gHdpCommon.result = 0;
@@ -1178,11 +1178,11 @@ void hdpBasicCommandDivision(HDP_COMMAND command)
 	case HDP_CMD_MOUNT_AREA: {
 		int ret, fd;
 
-		ret = mount("/dev/hda8", "/opt2", "reiserfs", MS_NOATIME, NULL);
+		ret = mount("/dev/hda8", "/opt2", "ext3", MS_NOATIME, NULL);
 		if (ret == 0 || (ret == -1 && errno == EBUSY)) {
 			if ((fd = open("/opt2/MusicCh/contents", O_RDONLY)) < 0) {
 				umount("/opt2");
-				mount("/dev/hda8", "/opt2", "reiserfs", MS_NOATIME, NULL);
+				mount("/dev/hda8", "/opt2", "ext3", MS_NOATIME, NULL);
 				if ((fd = open("/opt2/MusicCh/contents", O_RDONLY)) < 0) {
 					umount("/opt2");
 					gHdpCommon.area = 1;
