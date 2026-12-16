@@ -437,11 +437,13 @@ static void dspMakeFFTData(short *data, int size, int channel)
 	int i;
 	int n = FFT_POINTS;
 	float power;
+	/* the right channel has a row of its own, so that the left one does not overwrite it */
+	unsigned char *wave = channel == 1 ? waveBufRs[0] : waveBufLs[0];
 
 	if (aData == NULL || aOUT_a_rl == NULL || aOUT_a_im == NULL)
 		return;
-	if (channel != 1)
-		data += channel;
+	if (channel == 1)
+		data++; /* the right samples; the mix of 2 starts at the left one of the same frame */
 	for (i = 0; i < n; i++) {
 		if (channel != 2)
 			aData[i] = data[0];
@@ -456,15 +458,15 @@ static void dspMakeFFTData(short *data, int size, int channel)
 			aData[i] = log10f(power) * (127.0f / 9.0f);
 		else
 			aData[i] = 0;
-		waveBufLs[0][i] = (int)aData[i];
+		wave[i] = (int)aData[i];
 	}
 	if (channel == 2) {
-		dsp.waveL = waveBufLs[0];
-		dsp.waveR = waveBufLs[0];
+		dsp.waveL = wave;
+		dsp.waveR = wave;
 	} else if (channel == 0) {
-		dsp.waveL = waveBufLs[0];
+		dsp.waveL = wave;
 	} else {
-		dsp.waveR = waveBufLs[0];
+		dsp.waveR = wave;
 	}
 }
 
