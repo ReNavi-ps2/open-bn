@@ -1178,8 +1178,13 @@ void hdpBasicCommandDivision(HDP_COMMAND command)
 	case HDP_CMD_MOUNT_AREA: {
 		int ret, fd;
 
+		/*
+		 * Whatever the mount gives: /opt2 may already be mounted by something else (a USB stick, the vfat
+		 * partition of the Definitive Patch, ext3) when there is no __linux.8, where the kernel answers EINVAL;
+		 * the contents folder decides.
+		 */
 		ret = mount("/dev/hda8", "/opt2", "ext3", MS_NOATIME, NULL);
-		if (ret == 0 || (ret == -1 && errno == EBUSY)) {
+		if (ret == 0 || ret == -1) {
 			if ((fd = open("/opt2/MusicCh/contents", O_RDONLY)) < 0) {
 				umount("/opt2");
 				mount("/dev/hda8", "/opt2", "ext3", MS_NOATIME, NULL);
