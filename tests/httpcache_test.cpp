@@ -12,7 +12,7 @@
 #include "http/httpfile.h"
 #include "support/testutil.h"
 
-#define ROOT "httpcache_test/"
+#define ROOT "httpcache_test.d/"
 #define DIR_ ROOT "d/"
 #define IDX DIR_ "index"
 
