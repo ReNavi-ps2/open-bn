@@ -32,12 +32,12 @@ void SceneInit(gm_graph &graph)
 void SceneRun(gm_graph &graph)
 {}
 
-/* NOTE: bug: frees only three of the four buffers, g_accumBuffer[3] leaks */
 void SceneTerminate(gm_graph &graph)
 {
 	graph.DeleteColorBuffer(g_accumBuffer[0]);
 	graph.DeleteColorBuffer(g_accumBuffer[1]);
 	graph.DeleteColorBuffer(g_accumBuffer[2]);
+	graph.DeleteColorBuffer(g_accumBuffer[3]);
 }
 
 void *SceneGetDefaultPltmFontID()

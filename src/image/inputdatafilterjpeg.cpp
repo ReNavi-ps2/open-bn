@@ -216,7 +216,7 @@ int InputDataFilterJPEG::GetRawData(int *dstWidth, int *dstHeight, int format, i
 	if (jpeg_read_header(&cinfo, TRUE) != 1)
 		goto headerFail;
 	cinfo.dct_method = (J_DCT_METHOD)0;
-	jpeg_start_decompress(&cinfo);
+	jpeg_calc_output_dimensions(&cinfo);
 	*srcWidth = cinfo.image_width;
 	*srcHeight = cinfo.image_height;
 
@@ -234,6 +234,7 @@ int InputDataFilterJPEG::GetRawData(int *dstWidth, int *dstHeight, int format, i
 		goto badSize;
 	if (*dstHeight != (int)cinfo.output_height)
 		goto badSize;
+	jpeg_start_decompress(&cinfo);
 	if (format == 2)
 		buffer = new unsigned char[*dstWidth * *dstHeight * 3];
 	else
@@ -246,7 +247,7 @@ int InputDataFilterJPEG::GetRawData(int *dstWidth, int *dstHeight, int format, i
 		int row;
 
 		rows = (*cinfo.mem->alloc_sarray)((j_common_ptr)&cinfo, JPOOL_IMAGE,
-		    cinfo.output_width * cinfo.output_components, cinfo.output_height);
+		    cinfo.output_width * cinfo.output_components, 1);
 		dst = buffer;
 		ret = 0;
 		row = 0;
@@ -357,6 +358,10 @@ int InputDataFilterJPEG::GetRawData(int *rawWidth, int *rawHeight, ImageRGBA **i
 			cinfo.scale_denom = 2;
 		else
 			cinfo.scale_denom = 1;
+		if (cinfo.scale_denom > 1) {
+			cinfo.dct_method = JDCT_IFAST;
+			cinfo.do_fancy_upsampling = FALSE;
+		}
 		jpeg_calc_output_dimensions(&cinfo);
 	}
 	jpeg_start_decompress(&cinfo);
@@ -546,8 +551,10 @@ int InputDataFilterJPEG::GetRawDataFast(unsigned int width, unsigned int height,
 
 	JpegInputIoFilterSrc(&cinfo, m_self);
 
-	if (jpeg_read_header(&cinfo, TRUE) != 1)
+	if (jpeg_read_header(&cinfo, TRUE) != 1) {
+		jpeg_destroy_decompress(&cinfo);
 		return EICL_ERR_BAD_DATA;
+	}
 
 	cinfo.dct_method = JDCT_IFAST;
 	cinfo.do_fancy_upsampling = FALSE;
@@ -556,9 +563,8 @@ int InputDataFilterJPEG::GetRawDataFast(unsigned int width, unsigned int height,
 	cinfo.quantize_colors = FALSE;
 	cinfo.dither_mode = JDITHER_NONE;
 	cinfo.scale_denom = CalcScaleDenom(cinfo.image_width, cinfo.image_height, width, height);
-	/* NOTE: bug: divides by scale_num instead of the scale_denom just computed. */
-	cinfo.output_width = cinfo.image_width / cinfo.scale_num;
-	cinfo.output_height = cinfo.image_height / cinfo.scale_num;
+	cinfo.output_width = cinfo.image_width / cinfo.scale_denom;
+	cinfo.output_height = cinfo.image_height / cinfo.scale_denom;
 	jpeg_start_decompress(&cinfo);
 
 	*out = RawImgGenerator::GenerateSizedImage(RawImg::TYPE_DIB, cinfo.output_width, cinfo.output_height);

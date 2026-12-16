@@ -25,6 +25,8 @@ NodeListImpl::NodeListImpl()
 	fFirst = 0;
 	fLast = 0;
 	fLength = 0;
+	fCacheElem = 0;
+	fCacheIndex = 0;
 }
 
 NodeImpl *NodeListImpl::insertFirst(NodeImpl *node)
@@ -39,6 +41,7 @@ NodeImpl *NodeListImpl::insertFirst(NodeImpl *node)
 	fFirst = elem;
 	node->AddOwner();
 	fLength++;
+	fCacheElem = 0;
 	return node;
 }
 
@@ -61,9 +64,22 @@ NodeImpl *NodeListImpl::Item(unsigned long index)
 {
 	if (index >= fLength)
 		return 0;
-	NodeListElement *elem = fFirst;
-	for (unsigned long i = 0; i < index; i++)
+	NodeListElement *elem;
+	unsigned long i;
+	if (fCacheElem && index >= fCacheIndex) {
+		elem = fCacheElem;
+		i = fCacheIndex;
+	} else if (fCacheElem && index + 1 == fCacheIndex && fCacheElem->fPrev) {
+		elem = fCacheElem->fPrev;
+		i = index;
+	} else {
+		elem = fFirst;
+		i = 0;
+	}
+	for (; i < index; i++)
 		elem = elem->fNext;
+	fCacheElem = elem;
+	fCacheIndex = index;
 	return elem->node();
 }
 
@@ -111,6 +127,7 @@ NodeImpl *NodeListImpl::removeItem(NodeImpl *node)
 			cur->RemoveOwner();
 			delete elem;
 			fLength--;
+			fCacheElem = 0;
 			return cur;
 		}
 	}
@@ -171,6 +188,8 @@ NodeListImpl::NodeListImpl(const NodeListImpl *other)
 	fFirst = 0;
 	fLast = 0;
 	fLength = 0;
+	fCacheElem = 0;
+	fCacheIndex = 0;
 	for (NodeListElement *elem = other->fFirst; elem; elem = elem->fNext) {
 		NodeImpl *clone = elem->node()->CloneNode(true);
 		NodeListElement *e = new NodeListElement(clone);

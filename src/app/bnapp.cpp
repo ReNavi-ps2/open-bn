@@ -824,6 +824,8 @@ static int createGameTables(sqlite *db)
 	}
 	if (!scan && !dbRun(db, sqlite_mprintf("create table sce_game_scan(%s)", g_scanColumns)))
 		return 0;
+	sqlite_exec(db, "create index idx_sce_game_attr on sce_game(content_attr)", 0, 0, 0);
+	sqlite_exec(db, "create index idx_sce_game_scan_part on sce_game_scan(part)", 0, 0, 0);
 	return 1;
 }
 

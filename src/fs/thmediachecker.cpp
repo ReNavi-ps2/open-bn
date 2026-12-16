@@ -23,6 +23,16 @@
  * bytes) followed by the 96 bytes of the INQUIRY reply. */
 static int g_cdvdIoctlBuf;
 static unsigned char g_modesenseOutBuf[36 + 96];
+static int s_cdvdFd = -1;
+static int s_usbNonVfatDev = -1;
+
+static void freeUsbList(list<bb_usb_entry *> &l)
+{
+	list<bb_usb_entry *>::iterator it;
+	for (it = l.begin(); it != l.end(); it++)
+		delete *it;
+	l.clear();
+}
 
 thMediaChecker *pMediaChecker;  /* the singleton instance */
 
@@ -66,6 +76,13 @@ ScsiCmdBlock cmd;
 
 thMediaChecker::~thMediaChecker()
 {
+	if (s_cdvdFd >= 0) {
+		close(s_cdvdFd);
+		s_cdvdFd = -1;
+	}
+	freeUsbList(m_usbSrcList);
+	freeUsbList(m_usbDestList);
+	m_usbAddedList.clear();
 	pMediaChecker = 0;
 }
 
@@ -454,12 +471,14 @@ do_close:
 not_mounted:
 		if (usb_status != 0)
 			goto tail;
+		if (s_usbNonVfatDev != -1)
+			goto tail;
 		ms_status = MS_Check_Device(-1);
 		if (ms_status != 0)
 			goto tail;
 		close(fd);
 		m_usbChanged = 1;
-		m_usbSrcList.clear();
+		freeUsbList(m_usbSrcList);
 
 tail:
 		if (m_abortFlag != 0)
@@ -483,14 +502,18 @@ wait:
 /* Reads the CDVD disc type from /dev/ps2cdvdstat into cdvd_type. */
 int thMediaChecker::MediaCheckCDVD()
 {
-	int fd = open("/dev/ps2cdvdstat", O_RDONLY);
-	if (fd < 0)
-		return fd;
+	if (s_cdvdFd < 0) {
+		s_cdvdFd = open("/dev/ps2cdvdstat", O_RDONLY);
+		if (s_cdvdFd < 0)
+			return s_cdvdFd;
+	}
 
-	int ret = ioctl(fd, 0x40045602, &g_cdvdIoctlBuf);
-	if (ret < 0)
-		return close(fd);
-	close(fd);
+	int ret = ioctl(s_cdvdFd, 0x40045602, &g_cdvdIoctlBuf);
+	if (ret < 0) {
+		close(s_cdvdFd);
+		s_cdvdFd = -1;
+		return ret;
+	}
 
 	pthread_mutex_lock(&cdvd_type_mutex);
 	int type = g_cdvdIoctlBuf;
@@ -516,7 +539,7 @@ void thMediaChecker::MediaCheckUSBStorage()
 	FILE *fp;
 
 	m_usbAddedList.clear();
-	m_usbDestList.clear();
+	freeUsbList(m_usbDestList);
 	m_usbChanged = 0;
 	m_usbStorageSeen = 0;
 
@@ -531,11 +554,13 @@ void thMediaChecker::MediaCheckUSBStorage()
 	entry = 0;
 	while (fgets(buf, 255, fp) != 0) {
 		if (m_abortFlag != 0) {
+			delete entry;
 			fclose(fp);
 			return;
 		}
 		switch (buf[0]) {
 		case 'T':
+			delete entry;
 			entry = new bb_usb_entry;
 			state = 1;
 			if (entry == 0) {
@@ -575,7 +600,10 @@ void thMediaChecker::MediaCheckUSBStorage()
 			break;
 		}
 	}
+	delete entry;
 	usb_remove_entry();
+	if (m_usbStorageSeen == 0)
+		s_usbNonVfatDev = -1;
 	fclose(fp);
 }
 
@@ -742,8 +770,10 @@ void thMediaChecker::usb_add_entry(bb_usb_entry *entry)
 		found = 1;
 		break;
 	}
-	if (found)
+	if (found) {
+		delete entry;
 		return;
+	}
 
 	entry->keepFlag = 1;
 	m_usbSrcList.push_back(entry);
@@ -759,6 +789,8 @@ void thMediaChecker::usb_remove_entry()
 	list<bb_usb_entry *>::iterator it = m_usbSrcList.begin();
 	while (it != m_usbSrcList.end()) {
 		if ((*it)->keepFlag == 0) {
+			if ((*it)->dev == s_usbNonVfatDev)
+				s_usbNonVfatDev = -1;
 			m_usbChanged = 1;
 			m_usbDestList.push_back(*it);
 			it = m_usbSrcList.erase(it);
@@ -822,6 +854,7 @@ int thMediaChecker::mounter()
 				ms_status = 1;
 				continue;
 			}
+			int lastErr = 0;
 			for (i = 0; i < 20; i++) {
 				sprintf(dev, "%s", kDevSdPart[PORT]);
 				r = mount(dev, "/mnt/storage0", "vfat", flags, "codepage=932,iocharset=utf8");
@@ -834,17 +867,26 @@ int thMediaChecker::mounter()
 				}
 				if (r == 0) {
 					mount_dev_no = (*it)->dev;
+					s_usbNonVfatDev = -1;
 					usb_status = 1;
 					mount_port = PORT;
 					ret = 1;
 					break;
 				}
+				lastErr = errno;
+				if (lastErr == EINVAL || lastErr == ENODEV || lastErr == ENXIO || lastErr == EIO)
+					break;
 			}
 			if (r != -1)
 				continue;
+			if (lastErr == EINVAL) {
+				s_usbNonVfatDev = (*it)->dev;
+				ret = 0;
+				continue;
+			}
 			if (mount_dev_no == -1) {
 				umount("/mnt/storage0");
-				m_usbSrcList.clear();
+				freeUsbList(m_usbSrcList);
 				ret = 1;
 				continue;
 			}
@@ -857,6 +899,8 @@ int thMediaChecker::mounter()
 				usb_status = 1;
 				ret = 1;
 			} else {
+				if (errno == EINVAL)
+					s_usbNonVfatDev = (*it)->dev;
 				ret = 0;
 			}
 		}
@@ -866,12 +910,14 @@ int thMediaChecker::mounter()
 				continue;
 			if ((*it)->cls != 8)
 				continue;
-			while ((r = umount("/mnt/storage0")) != 0)
-				sleep(1);
-			usb_status = 0;
-			mount_dev_no = 0;
-			if (r == -1) {  /* redundant as written */
+			r = umount("/mnt/storage0");
+			if (r == 0) {
+				usb_status = 0;
+				mount_dev_no = 0;
+			} else if (r == -1) {
 				for (i = 0; i < 20; i++) {
+					if (m_abortFlag != 0)
+						break;
 					sleep(1);
 					r = umount("/mnt/storage0");
 					if (r == 0) {
@@ -893,7 +939,7 @@ int thMediaChecker::mounter()
 	if (external_unmount == 1 && usb_status == 1) {
 		r = umount("/mnt/storage0");
 		if (r == 0) {
-			m_usbSrcList.clear();
+			freeUsbList(m_usbSrcList);
 			usb_status = 0;
 			mount_dev_no = 0;
 		} else if (r == -1) {

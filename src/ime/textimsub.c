@@ -53,6 +53,7 @@ static int g_flushCount = 0;
 static int g_texHandle = -1;             /* fd of the raw symbol file */
 static volatile int g_threadStop = 1;        /* stops the service thread */
 static volatile int g_texsymArg = 0;
+static pthread_cond_t g_texsymCond = PTHREAD_COND_INITIALIZER;
 static pthread_t g_threadId = -1;          /* service thread id (pthread_join) */
 
 /* Mutex of the symbol cache. */
@@ -246,8 +247,9 @@ static void *textimsub_thread(void *arg)
 	while (!g_threadStop) {
 		pthread_mutex_lock(&g_texsymMutex);
 		if (lastBase == g_texsymArg && lastArg == g_texsymArg) {
+			if (!g_threadStop)
+				pthread_cond_wait(&g_texsymCond, &g_texsymMutex);
 			pthread_mutex_unlock(&g_texsymMutex);
-			usleep(100000);
 			continue;
 		}
 		if (lastBase != g_texsymArg) {
@@ -560,6 +562,7 @@ int textimsub_texsym_use(int sym, int base)
 			return 0;
 	}
 	g_texsymArg = base;
+	pthread_cond_signal(&g_texsymCond);
 	if (g_texsymTex >= 0)
 		TextIM_arg.texRelease(g_texsymTex);
 	g_texsymTex = -1;
@@ -607,7 +610,10 @@ void textimsub_shutdown(void)
 	void *ret;
 	int i;
 
+	pthread_mutex_lock(&g_texsymMutex);
 	g_threadStop = 1;
+	pthread_cond_signal(&g_texsymCond);
+	pthread_mutex_unlock(&g_texsymMutex);
 	pthread_join(g_threadId, &ret);
 
 	g_threadId = -1;

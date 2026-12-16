@@ -663,6 +663,7 @@ void XMLString::ReplaceData(unsigned long offset, unsigned long count, XMLString
 	if (tail)
 		Append(tail->GetBytes(), tail->ByteLength(), tail->CharLength());
 	delete tail;
+	delete selfCopy;
 }
 
 bool XMLString::EqualsIgnoreCase(const XMLString *other) const

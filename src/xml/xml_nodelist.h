@@ -34,6 +34,8 @@ public:
 	/* 0x10 */ NodeListElement *fFirst;
 	/* 0x14 */ NodeListElement *fLast;
 	/* 0x18 */ unsigned fLength;
+	NodeListElement *fCacheElem;
+	unsigned long fCacheIndex;
 };
 
 class NodeList {

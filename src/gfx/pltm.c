@@ -951,9 +951,9 @@ __inline__ int PLTM_IsDirty(void *font_, int count, int start, struct PLTM_Strin
 		struct PLTM_CacheItem *item;
 		int mode;
 
-		item = &q->itemArrayBase[idx];
 		if (idx < 0)
 			return 1;
+		item = &q->itemArrayBase[idx];
 		if (g->charSize != item->charSize || g->code != item->code) {
 			dirty = 1;
 			g->index = -1;
@@ -2990,10 +2990,7 @@ static void *BitmapThread(struct PLTM_Font *font)
 	for (;;) {
 		struct PLTM_ReqQueue *q = &font->bitmapQueue;
 
-		while (pthread_mutex_trylock(&q->mutex) == 16) {
-			PLTM_DPRINT((0, "====trylock failed in PT_Bitmap====\n"));
-			usleep(1000);
-		}
+		pthread_mutex_lock(&q->mutex);
 		PLTM_DPRINT((0, "==%s(%s)==\n", "PT_Bitmap", "A"));
 		while (q->queued == 0 && q->closing == 0) {
 			PLTM_DPRINT((0, "Bitmap:SLEEP\n"));

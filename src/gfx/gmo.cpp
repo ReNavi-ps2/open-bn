@@ -2132,18 +2132,19 @@ static void gmo_apply_curve(GmoFCurve *blob, float frame, float *out)
 	/* Key search: there is at least one key and frame is not before the first.
 	   k1 advances only while a next key exists, so past the last one k0 == k1
 	   (step on the last key). */
-	if (nkeys > 0) {
-		float *v = k1 + 1;
-		if (!(frame < *k1)) {
-			do {
-				k0 = k1;
-				v += blob->nvalues;
-				if (++i >= blob->nkeys)
-					break;
-				k1 = v;
-				v = k1 + 1;
-			} while (!(frame < *k1));
+	if (nkeys > 0 && !(frame < *k0)) {
+		int stride = 1 + blob->nvalues;
+		int lo = 0;
+		int hi = nkeys - 1;
+		while (lo < hi) {
+			int mid = (lo + hi + 1) >> 1;
+			if (!(frame < blob->data[mid * stride]))
+				lo = mid;
+			else
+				hi = mid - 1;
 		}
+		k0 = blob->data + lo * stride;
+		k1 = (lo + 1 < nkeys) ? (k0 + stride) : k0;
 	}
 
 	int type = blob->type;

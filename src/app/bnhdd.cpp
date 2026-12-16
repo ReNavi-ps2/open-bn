@@ -6,6 +6,7 @@
 #include <stdio.h>
 
 #include <string.h>
+#include <unistd.h>
 #include "lib/scepfsd.h"
 
 #include "fs/bbfileaccess.h"
@@ -68,10 +69,13 @@ int bnHddGetPartitionSize(char *path)
 		r = BBpfsUnMount(s);
 		if (r == 0 || r == 2)
 			break;
+		usleep(10000);
 		i++;
-	} while (i < 1000);
-	if (r != 0 && r != 2)
+	} while (i < 50);
+	if (r != 0 && r != 2) {
+		BBpfsClearDisableMounter();
 		return -1;
+	}
 
 	p = g_hddPathBuf;
 	for (i = 0; i < 3; i++) {
@@ -94,8 +98,10 @@ int bnHddGetPartitionSize(char *path)
 	name = g_hddNameBuf;
 	sprintf(name, "hdd0:%s", path + 5);
 	total = bn_hdd_part_size(name);
-	if (total < 0)
+	if (total < 0) {
+		BBpfsClearDisableMounter();
 		return total;
+	}
 	g_hddPathBuf[1] = 'C';
 	fd = scepfsDopen("hdd0:");
 	if (fd < 0) {

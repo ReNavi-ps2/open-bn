@@ -404,11 +404,11 @@ int InputDataFilterBMP::GetRawData32Bit(ImageRGBA *img)
 					break;
 				}
 			}
+			free(rowbuf);
 		} else {
 			err = EICL_ERR_NO_MEMORY;
 		}
 	}
-	/* NOTE: bug: the row buffer is never freed. */
 	return err;
 }
 
@@ -426,8 +426,7 @@ fail:
 	*outWidth = m_bih.biWidth;
 	*outHeight = m_bih.biHeight;
 	*out = new ImageRGBA(m_bih.biWidth, m_bih.biHeight, alpha, ImageRGBA::RGBA8888);
-	/* NOTE: bug: tests out instead of *out. */
-	if (!out)
+	if (!*out)
 		goto noMem;
 	if (m_bih.biCompression == 0) {
 		if (m_bih.biBitCount == 24)

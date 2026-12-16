@@ -153,7 +153,7 @@ src/dnas/dnas2m61_rsa.c
 src/dnas/dnas2m12_rand.c
 src/dnas/dnas2m12_des.c | -g | -g2
 src/dnas/dnas2m12_rsa.c | -g | -g2
-ref/rcom-1.1.0/bsafe_t.c | -Iref/rcom-1.1.0 -g | -g2
+ref/rcom-1.1.0/bsafe_t.c | -Iref/rcom-1.1.0 -g -Os | -g2
 src/dnas/dnas2m12_rc6.c | -g | -g2
 src/dnas/dnas2m11_identity.c | -D__NO_STRING_INLINES
 src/dnas/dnas2m11_rand.c | -g | -g2
@@ -173,42 +173,42 @@ src/dnas/dnas_inflate.c | -fno-exceptions
 src/dnas/dnas1core.c | -g | -g2
 src/dnas/dnas1msg.c | -g | -g2
 src/dnas/dnas1recv.c | -g | -g2
-ref/rcom-1.1.0/kit_24byte.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/kit_des8.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/ki.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_keytype_error.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/kit_rsapublic_ber.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/kit_rsapublic.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/keyinfo_ber.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_item_equal.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_des.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_desx.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_ecb.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_des_ede.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_cbc_il.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_algtype_error.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_ofb.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_cfb_pipe.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_ofb_pipe.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_rc2.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_rc5.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_rc6.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_pkcs_rsapub.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_cbc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_am_desdec.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_am_desenc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_am_desededec.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_am_desedeenc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_am_ecb.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_am_rc6enc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_am_rc6dec.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_am_rsa.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_attributes.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_alg.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_mempool.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_encdec.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_key.c | -Iref/rcom-1.1.0 -g | -g2
+ref/rcom-1.1.0/kit_24byte.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/kit_des8.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/ki.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_keytype_error.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/kit_rsapublic_ber.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/kit_rsapublic.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/keyinfo_ber.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_item_equal.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_des.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_desx.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_ecb.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_des_ede.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_cbc_il.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_algtype_error.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_ofb.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_cfb_pipe.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_ofb_pipe.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_rc2.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_rc5.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_rc6.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_pkcs_rsapub.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_cbc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_am_desdec.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_am_desenc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_am_desededec.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_am_desedeenc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_am_ecb.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_am_rc6enc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_am_rc6dec.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_am_rsa.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_attributes.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_alg.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_mempool.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_encdec.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_key.c | -Iref/rcom-1.1.0 -g -Os | -g2
 src/dnas/dnaspwrap_area.c | -g | -g2
 src/dnas/dnaspwrap_cleanid.c
 src/dnas/dnas2m60_des.c
@@ -239,50 +239,50 @@ src/dnas/dnas2m11_unscr_xor1.c
 src/dnas/dnas2m11_unscr_xor2.c
 src/dnas/dnas2m11_unscr_rot_mix.c
 src/dnas/dnas2m11_sha1.c
-ref/rcom-1.1.0/asn.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/oldber.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/asn_alloc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/berder.c | -Iref/rcom-1.1.0 | -g2
-ref/rcom-1.1.0/a_encdec.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/asn_stream.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/a_stream.c | -Iref/rcom-1.1.0 -g | -g2
+ref/rcom-1.1.0/asn.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/oldber.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/asn_alloc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/berder.c | -Iref/rcom-1.1.0 -Os | -g2
+ref/rcom-1.1.0/a_encdec.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/asn_stream.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/a_stream.c | -Iref/rcom-1.1.0 -g -Os | -g2
 src/rcom/umempool.c
 src/rcom/descore.c
 src/rcom/desimpl.c
-ref/rcom-1.1.0/a_misc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/rc6_enc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/rc6_dec.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/rc6_unsupported.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/rc6_init.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/rc6_pqtable.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/alg.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/cmp.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/cmp_a2.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/cmp_realloc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/cmp_addinplace.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/cmp_shl.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/a_modular_ops.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_gencrypt.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_infocache.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_keyinfo.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/kit_misc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/kit_integer_items.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/kit_8byte.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/kit_pkcs_rsaprivate.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/ah.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/ah_choose.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/ah_rsapub.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_rc5_64.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_aes.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_cbc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_cfb.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_choose_null.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_rsapub.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_reset_iv.c | -Iref/rcom-1.1.0 -fno-common -g | -g2
-ref/rcom-1.1.0/alga.c | -Iref/rcom-1.1.0
-ref/rcom-1.1.0/bsafe_algobj.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_resize.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_hwchooser.c | -Iref/rcom-1.1.0 -g | -g2
+ref/rcom-1.1.0/a_misc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/rc6_enc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/rc6_dec.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/rc6_unsupported.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/rc6_init.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/rc6_pqtable.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/alg.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/cmp.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/cmp_a2.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/cmp_realloc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/cmp_addinplace.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/cmp_shl.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/a_modular_ops.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_gencrypt.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_infocache.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_keyinfo.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/kit_misc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/kit_integer_items.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/kit_8byte.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/kit_pkcs_rsaprivate.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/ah.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/ah_choose.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/ah_rsapub.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_rc5_64.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_aes.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_cbc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_cfb.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_choose_null.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_rsapub.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_reset_iv.c | -Iref/rcom-1.1.0 -fno-common -g -Os | -g2
+ref/rcom-1.1.0/alga.c | -Iref/rcom-1.1.0 -Os
+ref/rcom-1.1.0/bsafe_algobj.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_resize.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_hwchooser.c | -Iref/rcom-1.1.0 -g -Os | -g2
 src/dnas/dnas2m12_scramble.c
 src/dnas/dnas2m12_scr_xor1.c
 src/dnas/dnas2m12_scr_xor2.c
@@ -297,16 +297,16 @@ src/dnas/dnas2m12_unscr_rot_mix.c
 src/dnas/dnas2m12_unscr_mix3.c
 src/dnas/dnas2m11_exclusion.c
 src/dnas/dnas2m11_xform_desc.c
-ref/rcom-1.1.0/alg_errcode.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/cmp_modexp.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/cmp_modular.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/cmp_mont.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/cmp_div.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/cmp_vecmul.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/ah_chooseenc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/ah_rsaenc.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_cbc_iv8.c | -Iref/rcom-1.1.0 -g | -g2
-ref/rcom-1.1.0/bsafe_ai_ecaccel.c | -Iref/rcom-1.1.0 -fno-common -g | -g2
+ref/rcom-1.1.0/alg_errcode.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/cmp_modexp.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/cmp_modular.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/cmp_mont.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/cmp_div.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/cmp_vecmul.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/ah_chooseenc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/ah_rsaenc.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_cbc_iv8.c | -Iref/rcom-1.1.0 -g -Os | -g2
+ref/rcom-1.1.0/bsafe_ai_ecaccel.c | -Iref/rcom-1.1.0 -fno-common -g -Os | -g2
 src/dnas/dnas2m12_exclusion.c
 src/dnas/dnas2m12_xform_desc.c
 src/rcom/checksurrender.c
@@ -386,11 +386,11 @@ ref/libmng-1.0.3/libmng_cms.c | -DMNG_SUPPORT_READ -DMNG_SUPPORT_WRITE -DMNG_SUP
 ref/libmng-1.0.3/libmng_display.c | -DMNG_SUPPORT_READ -DMNG_SUPPORT_WRITE -DMNG_SUPPORT_DISPLAY -DMNG_ERROR_TELLTALE -Iref/libmng-1.0.3 -Iref/zlib-1.1.4 -Iref/jpeg-6b -g | -g2
 ref/libmng-1.0.3/libmng_error.c | -DMNG_SUPPORT_READ -DMNG_SUPPORT_WRITE -DMNG_SUPPORT_DISPLAY -DMNG_ERROR_TELLTALE -Iref/libmng-1.0.3 -Iref/zlib-1.1.4 -Iref/jpeg-6b -g | -g2
 ref/libmng-1.0.3/libmng_filter.c | -DMNG_SUPPORT_READ -DMNG_SUPPORT_WRITE -DMNG_SUPPORT_DISPLAY -DMNG_ERROR_TELLTALE -Iref/libmng-1.0.3 -Iref/zlib-1.1.4 -Iref/jpeg-6b -g | -g2
-ref/giflib-4.1.0/egif_lib.c | -Iref/giflib-4.1.0 -O0 -g | -g2
-ref/giflib-4.1.0/dgif_lib.c | -Iref/giflib-4.1.0 -O0 -g | -g2
-ref/giflib-4.1.0/gifalloc.c | -Iref/giflib-4.1.0 -O0 -g | -g2
-ref/giflib-4.1.0/gif_err.c | -Iref/giflib-4.1.0 -O0 -g | -g2
-ref/giflib-4.1.0/quantize.c | -Iref/giflib-4.1.0 -O0 -g | -g2
+ref/giflib-4.1.0/egif_lib.c | -Iref/giflib-4.1.0 -O2 -g | -g2
+ref/giflib-4.1.0/dgif_lib.c | -Iref/giflib-4.1.0 -O2 -g | -g2
+ref/giflib-4.1.0/gifalloc.c | -Iref/giflib-4.1.0 -O2 -g | -g2
+ref/giflib-4.1.0/gif_err.c | -Iref/giflib-4.1.0 -O2 -g | -g2
+ref/giflib-4.1.0/quantize.c | -Iref/giflib-4.1.0 -O2 -g | -g2
 ref/zlib-1.1.3/crc32.c | -Iref/zlib-1.1.3 -O3
 ref/zlib-1.1.3/deflate.c | -Iref/zlib-1.1.3 -O3
 ref/zlib-1.1.3/trees.c | -Iref/zlib-1.1.3 -O3
@@ -444,36 +444,36 @@ ref/jpeg-6b/jutils.c | -Iref/jpeg-6b
 ref/jpeg-6b/jerror.c | -Iref/jpeg-6b
 ref/jpeg-6b/jmemmgr.c | -Iref/jpeg-6b
 ref/jpeg-6b/jmemnobs.c | -Iref/jpeg-6b
-ref/tiff-3.4beta037/tif_aux.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_close.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_dir.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_dirinfo.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_dirread.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_error.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_getimage.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_flush.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_open.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_read.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_swab.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_strip.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_tile.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_unix.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -DHAVE_MMAP -g | -g2
-ref/tiff-3.4beta037/tif_warning.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_write.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_compress.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_dirwrite.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_codec.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_dumpmode.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_fax3.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_fax3sm.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_luv.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_lzw.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_next.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_packbits.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_predict.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
-ref/tiff-3.4beta037/tif_thunder.c | -Iref/tiff-3.4beta037 -O1 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_aux.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_close.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_dir.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_dirinfo.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_dirread.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_error.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_getimage.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_flush.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_open.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_read.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_swab.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_strip.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_tile.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_unix.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -DHAVE_MMAP -g | -g2
+ref/tiff-3.4beta037/tif_warning.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_write.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_compress.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_dirwrite.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_codec.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_dumpmode.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_fax3.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_fax3sm.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_luv.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_lzw.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_next.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_packbits.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_predict.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
+ref/tiff-3.4beta037/tif_thunder.c | -Iref/tiff-3.4beta037 -O2 -DHOST_BIGENDIAN=0 -g | -g2
 src/lib/scepfsd.c | -fno-builtin
-src/memcard/scemc.c | -O0 -g | -g2
+src/memcard/scemc.c | -Os -g | -g2
 src/memcard/vmc.c
 src/memcard/card.c
 src/ime/textim.c | -fno-common
@@ -628,465 +628,465 @@ src/http/scehttpredirect.c
 src/http/scehttp_mem.c | -fno-common
 src/http/scehttps.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0
 src/http/scebase64.c
-ref/rcom-1.1.0/cert.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/cert_oid.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/pem/pem_asn1rd.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/pem/pem_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/pem/pem_lib_readbio.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_obj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509name.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_cmp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_getpub.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_ext.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_notbefore.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_notbefore_buf.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_rcom.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_notafter.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_pubkey_bits.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_serial_buf.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x_all.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x_all_namedup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_dup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_verify.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_pubkey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_cinf.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_x509.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/d2i_pu.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/d2i_pr.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/i2d_pu.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/f_int.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/i2d_dsap.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/d2i_dsap.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_exten.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/t_x509.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_object.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/i2t_object_ex.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_object_d2i.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_obj_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_name_entry.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_name.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_name_d2i.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_name_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_name_entry_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/asn1_lib_infend.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/asn1_lib_getobj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/asn1_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/asn1_lib_objsize.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/asn1_lib_octnew.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/asn1_lib_strnew.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/asn1_lib_adderr.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_int.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_int_get.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_print_i2d.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_print_d2i.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_print.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/names.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/names_bynid.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s2_clnt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s2_pkt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_clnt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_pkt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s23_clnt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s23_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s23_pkt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/t1_clnt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/t1_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/t1_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_err2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_sess.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_ciph.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_evp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_rsa.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_rsa_use_pkey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_rsa_ctx_cert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_set_cert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_rsa_ctx_cert_file.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_rsa_ctx_pkey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_rsa_ctx_pkey_file.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_libinit.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_evp_setup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_libcleanup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s2_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s2_cipher.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s2_mac.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_finish_mac.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s2_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s2_lib_keymat.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s2_lib_buf.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_lib_reneg.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_cert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_cert_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_cert_type.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_cert_verify.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_data.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_clear.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_io.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_rw.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_ctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_ctxctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_getciph.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_ciphbyid.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_ciplist.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_ctx.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_appvfy.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_setvfy.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_cache.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_hshake.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_connect_state.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_badmeth.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_version.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_wbio.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_access.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_ok.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_feature.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_both.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_both_cert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_both_bufs.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_rbuf.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_time.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/cert_setup.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/ssl -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_all.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/objects/o_names.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/objects/obj_dat.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/objects/obj_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/objects/obj_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/pem/pem_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/pem/pem_pwd.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/pem/pem_all.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/pem/pem_all_pkey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_d2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_v3.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/by_file.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_vfy.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/by_dir.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_cmp2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_lookup_ctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_lu.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_st_addcert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_st_addcrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_st_ctx.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_lu_getsub.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_lu_retrieve.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_sigtype.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x_all_extdup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x_all_crlbio.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x_all_digest.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_bitstr.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_octet.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_type.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_set.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_d2i_fp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_digest.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_algor.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_val.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_crl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/d2i_s_pr.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/d2i_s_pu.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/i2d_s_pu.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_bool.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/asn1_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_bytes.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_object_a2d.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_object_create.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/asn1_lib_strcmp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_utctm.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_utctm_d2i.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_utc_check.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_prtstr_d2i.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/conf/conf_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/proxy_err.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_rsa.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_dsa.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_dsaparams_dup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_set_pkey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/s3_lib_partread.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_lib_exidx.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_sess_hash.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/ssl/ssl_sess_cmp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/cert_err.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/sslc-2.1.0/crypto/pem/pem_all_crl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_def.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_time.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_gpp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_lu_lookup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/x509/x509_lu_bysubj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/a_utctm_set.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/rsa_sign_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/rsa_saos_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dsa/dsa_sign_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dsa/dsa_vrf_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dsa/dsa_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/asn1/x_sig.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bss_file.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/b_print.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bf_buff.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_acc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bss_sock.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bss_mem.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_lib_read.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_lib_write.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_lib_gets.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_lib_int_ctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_lib_ctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_lib_push.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_lib_pop.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bio/bio_lib_retry.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/bn_rand.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_modexp2_mont.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_modexp_mont.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 | -g2
-ref/rcom-1.1.0/bn_modmul.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_genexp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_frommont.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_mont_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_me.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/bn_word2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_bnme.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/bn/bn_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/bn_lshift.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_mul.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_mulnorm.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_sqr.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_sqrnorm.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_modinv.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_modinv_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_numbits_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_numbits.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_lib_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_lib_ctxnew.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_ctx.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_expand2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_lib2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_set_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_convert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_compare.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_mulrec.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_sqrrec.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_modmulmont.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_frommont2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_mont.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_mont_init.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_div.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_mod.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_add.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_uadd.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_usub.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_sub.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_sub_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_mulcomba8.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_sqrcomba8.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_sqrcomba4.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/sslc-2.1.0/crypto/buffer/buffer.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/buffer/buf_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/x509tc_err.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/sslc-2.1.0/crypto/des/fcrypt_full.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g -DDES_PTR | -g2
-ref/sslc-2.1.0/crypto/des/fcrypt_body.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g -DDES_PTR | -g2
-ref/sslc-2.1.0/crypto/lhash/lhash.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/stack/sk_set_cmp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/stack/sk_dup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/stack/sk_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/stack/sk_delete.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/stack/stack.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/stack/sk_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/hmac/hmac.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/hmac_err.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/sslc-2.1.0/crypto/md5/md5_one.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_load.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_put.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_get.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_vals.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_remove.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_getst.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_nlib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_adata.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/digest.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/e_rc4.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/e_cbc_3d.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/e_cbc_d.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/e_cbc_r2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/m_md5_digest.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/encode.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/p_sign.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/p_verify.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/p_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/m_md5.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/m_sha1_digest.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/m_sha1.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/m_md2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/e_null.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/m_dss1.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_key.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_bytes_to_key.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_enc_init.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_enc_ctxnew.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_enc_dec.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_enc_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_enc_cleanup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_lib_iv.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_md_init.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_md.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/ex_data.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_lock.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/r_mem.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_diag.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/r_rand.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_rand_sha1.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/r_rand_def.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_time.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_time_func.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_mtime.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_mtime_set.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/des/read_pwd.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dh/dh_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/pk_default_dh.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dh/dh_meth_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dh/dh_size.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dh/dh_obj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/pk_default.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dsa/dsa_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dsa/dsa_set_hooks.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_get_eitem.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_meth_dh.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_dh_cleanup.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_dh.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_dh_generate.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_dh_compute.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/pk_default_rsacb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/rsa_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/rsa_obj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/rsa_obj_verify.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/rsa_obj_sign.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/rsa_obj_crypt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/rsa_asn1.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/rsa_asn1_private.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/rsa_asn1_encode.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/rsa_pk.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
+ref/rcom-1.1.0/cert.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/cert_oid.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/pem/pem_asn1rd.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/pem/pem_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/pem/pem_lib_readbio.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_obj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509name.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_cmp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_getpub.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_ext.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_notbefore.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_notbefore_buf.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_rcom.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_notafter.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_pubkey_bits.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_serial_buf.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x_all.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x_all_namedup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_dup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_verify.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_pubkey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_cinf.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_x509.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/d2i_pu.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/d2i_pr.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/i2d_pu.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/f_int.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/i2d_dsap.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/d2i_dsap.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_exten.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/t_x509.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_object.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/i2t_object_ex.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_object_d2i.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_obj_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_name_entry.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_name.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_name_d2i.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_name_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_name_entry_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/asn1_lib_infend.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/asn1_lib_getobj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/asn1_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/asn1_lib_objsize.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/asn1_lib_octnew.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/asn1_lib_strnew.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/asn1_lib_adderr.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_int.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_int_get.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_print_i2d.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_print_d2i.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_print.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/names.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/names_bynid.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s2_clnt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s2_pkt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_clnt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_pkt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s23_clnt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s23_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s23_pkt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/t1_clnt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/t1_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/t1_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_err2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_sess.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_ciph.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_evp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_rsa.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_rsa_use_pkey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_rsa_ctx_cert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_set_cert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_rsa_ctx_cert_file.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_rsa_ctx_pkey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_rsa_ctx_pkey_file.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_libinit.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_evp_setup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_libcleanup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s2_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s2_cipher.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s2_mac.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_finish_mac.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s2_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s2_lib_keymat.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s2_lib_buf.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_lib_reneg.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_cert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_cert_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_cert_type.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_cert_verify.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_data.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_clear.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_io.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_rw.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_ctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_ctxctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_getciph.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_ciphbyid.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_ciplist.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_ctx.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_appvfy.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_setvfy.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_cache.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_hshake.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_connect_state.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_badmeth.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_version.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_wbio.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_access.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_ok.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_feature.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_both.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_both_cert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_both_bufs.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_rbuf.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_time.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/cert_setup.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/ssl -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_all.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/objects/o_names.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/objects/obj_dat.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/objects/obj_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/objects/obj_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/pem/pem_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/pem/pem_pwd.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/pem/pem_all.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/pem/pem_all_pkey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_d2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_v3.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/by_file.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_vfy.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/by_dir.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_cmp2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_lookup_ctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_lu.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_st_addcert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_st_addcrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_st_ctx.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_lu_getsub.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_lu_retrieve.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_sigtype.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x_all_extdup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x_all_crlbio.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x_all_digest.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_bitstr.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_octet.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_type.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_set.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_d2i_fp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_digest.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_algor.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_val.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_crl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/d2i_s_pr.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/d2i_s_pu.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/i2d_s_pu.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_bool.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/asn1_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_bytes.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_object_a2d.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_object_create.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/asn1_lib_strcmp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_utctm.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_utctm_d2i.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_utc_check.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_prtstr_d2i.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/conf/conf_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/proxy_err.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_rsa.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_dsa.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_dsaparams_dup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_set_pkey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/s3_lib_partread.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_lib_exidx.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_sess_hash.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/ssl/ssl_sess_cmp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/cert_err.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/sslc-2.1.0/crypto/pem/pem_all_crl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_def.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_time.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_gpp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_lu_lookup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/x509/x509_lu_bysubj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/a_utctm_set.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/rsa_sign_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/rsa_saos_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/dsa/dsa_sign_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/dsa/dsa_vrf_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/dsa/dsa_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/asn1/x_sig.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bss_file.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/b_print.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bf_buff.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_acc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bss_sock.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bss_mem.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_lib_read.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_lib_write.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_lib_gets.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_lib_int_ctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_lib_ctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_lib_push.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_lib_pop.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bio/bio_lib_retry.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/bn_rand.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_modexp2_mont.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_modexp_mont.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os | -g2
+ref/rcom-1.1.0/bn_modmul.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_genexp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_frommont.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_mont_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_me.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/bn_word2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_bnme.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/bn/bn_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/bn_lshift.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_mul.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_mulnorm.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_sqr.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_sqrnorm.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_modinv.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_modinv_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_numbits_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_numbits.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_lib_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_lib_ctxnew.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_ctx.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_expand2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_lib2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_set_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_convert.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_compare.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_mulrec.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_sqrrec.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_modmulmont.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_frommont2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_mont.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_mont_init.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_div.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_mod.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_add.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_uadd.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_usub.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_sub.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_sub_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_mulcomba8.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_sqrcomba8.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_sqrcomba4.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/sslc-2.1.0/crypto/buffer/buffer.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/buffer/buf_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/x509tc_err.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/sslc-2.1.0/crypto/des/fcrypt_full.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g -DDES_PTR | -g2
+ref/sslc-2.1.0/crypto/des/fcrypt_body.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g -DDES_PTR | -g2
+ref/sslc-2.1.0/crypto/lhash/lhash.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/stack/sk_set_cmp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/stack/sk_dup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/stack/sk_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/stack/sk_delete.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/stack/stack.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/stack/sk_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/hmac/hmac.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/hmac_err.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/sslc-2.1.0/crypto/md5/md5_one.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_load.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_put.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_get.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_vals.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_remove.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_getst.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_nlib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_adata.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/digest.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/e_rc4.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/e_cbc_3d.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/e_cbc_d.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/e_cbc_r2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/m_md5_digest.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/encode.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/p_sign.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/p_verify.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/p_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/m_md5.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/m_sha1_digest.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/m_sha1.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/m_md2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/e_null.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/m_dss1.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_key.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_bytes_to_key.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_enc_init.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_enc_ctxnew.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_enc_dec.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_enc_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_enc_cleanup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_lib_iv.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_md_init.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_md.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/ex_data.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_lock.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/r_mem.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_diag.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/r_rand.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_rand_sha1.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/r_rand_def.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_time.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_time_func.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_mtime.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_mtime_set.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/des/read_pwd.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/dh/dh_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/pk_default_dh.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/dh/dh_meth_free.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/dh/dh_size.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/dh/dh_obj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/pk_default.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/dsa/dsa_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/dsa/dsa_set_hooks.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_get_eitem.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_meth_dh.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_dh_cleanup.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_dh.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_dh_generate.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_dh_compute.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/pk_default_rsacb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/rsa_err.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/rsa_obj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/rsa_obj_verify.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/rsa_obj_sign.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/rsa_obj_crypt.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/rsa_asn1.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/rsa_asn1_private.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/rsa_asn1_encode.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/rsa_pk.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
 src/rcom/sio_retry.c | -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/sio_err.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -O0 -g | -g2
+ref/rcom-1.1.0/sio_err.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Os -g | -g2
 src/rcom/sio_nbio.c | -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/bn_mulw.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_subw.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_lshift1.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_rshift.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_me_ctx.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/bn_me_modexp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_lib_dup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_2scomp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_add_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/sslc-2.1.0/crypto/des/set_key.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/des/des_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g -DDES_PTR | -g2
-ref/sslc-2.1.0/crypto/des/ecb_enc_data.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rc2/rc2_skey_bn.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/rc2_enc.c | -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/rc2 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rc4/rc4_skey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rc4/rc4_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_eitem.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_eitems_new.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_eitems_free.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_eitems_add.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_eitem_items.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_eitem_ops.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_eitems_find.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/md2/md2_dgst.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/md5/md5_dgst.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -DPURIFY -O0 -g | -g2
-ref/sslc-2.1.0/crypto/sha/sha1dgst.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_tbl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_state.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/err/err_set_data.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_enc2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_encrypt_update.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/evp/evp_md_set.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/time_mi_time.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/time_mi.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/time_mi_import.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/time_mi_data.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/time_mi_export.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dh/dh_meth_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/dsa/dsa_internal.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_unimplemented.c | -O0 -g | -g2
-ref/rcom-1.1.0/pk_ctx_new.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_priv_enc.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_pub_dec.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_sign.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_pub_enc.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_get_info.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_meth_rsa.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_rsa_cleanup.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_rsa_init.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/bn_me_data.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/pk_rsa.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_rsa_privenc.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_rsa_crt.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_rsa_privdec.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_rsa_verify.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_rsa_pubdec.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/rsa_pk1.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/rsa_pk1_check1.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/rsa_ssl.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/rsa_ssl_check.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_rsa_get.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/pk_rsa_key.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/sslc-2.1.0/crypto/rsa/rsa_obj_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
+ref/rcom-1.1.0/bn_mulw.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_subw.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_lshift1.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_rshift.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_me_ctx.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/bn_me_modexp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_lib_dup.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_2scomp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_add_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/sslc-2.1.0/crypto/des/set_key.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/des/des_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g -DDES_PTR | -g2
+ref/sslc-2.1.0/crypto/des/ecb_enc_data.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rc2/rc2_skey_bn.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/rc2_enc.c | -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/rc2 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rc4/rc4_skey.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rc4/rc4_enc.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_eitem.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_eitems_new.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_eitems_free.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_eitems_add.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_eitem_items.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_eitem_ops.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_eitems_find.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/md2/md2_dgst.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/md5/md5_dgst.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -DPURIFY -Os -g | -g2
+ref/sslc-2.1.0/crypto/sha/sha1dgst.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_tbl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_state.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/err/err_set_data.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_enc2.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_encrypt_update.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/evp/evp_md_set.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/time_mi_time.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/time_mi.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/time_mi_import.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/time_mi_data.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/time_mi_export.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/sslc-2.1.0/crypto/dh/dh_meth_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/dsa/dsa_internal.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_unimplemented.c | -Os -g | -g2
+ref/rcom-1.1.0/pk_ctx_new.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_priv_enc.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_pub_dec.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_sign.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_pub_enc.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_get_info.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_meth_rsa.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_rsa_cleanup.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_rsa_init.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/bn_me_data.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/pk_rsa.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_rsa_privenc.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_rsa_crt.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_rsa_privdec.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_rsa_verify.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_rsa_pubdec.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/rsa_pk1.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/rsa_pk1_check1.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/rsa_ssl.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/rsa_ssl_check.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_rsa_get.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/pk_rsa_key.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/sslc-2.1.0/crypto/rsa/rsa_obj_new.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Os -g | -g2
 src/rcom/sio_ioctl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/bn_rshift1.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_lib_getword.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_lib_maskbits.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/bn_word_arith.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2
-ref/rcom-1.1.0/r_eitem_new.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/r_eitem_copy.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_ctx.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_default_cb.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_ctx_core.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_ctx_code.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_ctx_decode.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_ctx_init.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_ctx_init_read.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/time_mi_offset.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/rsa_pk1_type2.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_rsa_privdec.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_rsa_pubdec.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_rsa_pubenc.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/ber_parse.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/ber_item.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/ber_set_all.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/ber_read.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/ber_sk_grow.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/ber_sk_free.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/bn_me_word.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -O0 -g | -g2
-ref/rcom-1.1.0/bn_modexp_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 | -g2
-ref/rcom-1.1.0/bn_mont_useit.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_ctx_initmeth.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_all_funcs.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/op_read_funcs.c | -Iref/rcom-1.1.0 -O0 -g | -g2
+ref/rcom-1.1.0/bn_rshift1.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_lib_getword.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_lib_maskbits.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/bn_word_arith.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os -g | -g2
+ref/rcom-1.1.0/r_eitem_new.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/r_eitem_copy.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_ctx.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_default_cb.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_ctx_core.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_ctx_code.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_ctx_decode.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_ctx_init.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_ctx_init_read.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/time_mi_offset.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/rsa_pk1_type2.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_rsa_privdec.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_rsa_pubdec.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_rsa_pubenc.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/ber_parse.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/ber_item.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/ber_set_all.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/ber_read.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/ber_sk_grow.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/ber_sk_free.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/bn_me_word.c | -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/include -Os -g | -g2
+ref/rcom-1.1.0/bn_modexp_word.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -Os | -g2
+ref/rcom-1.1.0/bn_mont_useit.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_ctx_initmeth.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_all_funcs.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/op_read_funcs.c | -Iref/rcom-1.1.0 -Os -g | -g2
 src/rcom/op_finish.c | -O0 -g | -g2
 src/rcom/op_mark.c | -O0 -g | -g2
 src/rcom/op.c | -O0 -g | -g2
 src/rcom/op_asn1_get.c | -O0 -g | -g2
 src/rcom/op_asn1_check.c | -O0 -g | -g2
 src/rcom/op_if.c | -O0 -g | -g2
-ref/rcom-1.1.0/op_load.c | -Iref/rcom-1.1.0 -O0 -g | -g2
+ref/rcom-1.1.0/op_load.c | -Iref/rcom-1.1.0 -Os -g | -g2
 src/rcom/op_undef.c | -O0 -g | -g2
-ref/rcom-1.1.0/ber_set_long.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/ber_get_long.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/ber_cmp_tag.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/ber_prefix_append.c | -Iref/rcom-1.1.0 -O0 -g | -g2
-ref/rcom-1.1.0/ber_under.c | -Iref/rcom-1.1.0 -O0 -g | -g2
+ref/rcom-1.1.0/ber_set_long.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/ber_get_long.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/ber_cmp_tag.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/ber_prefix_append.c | -Iref/rcom-1.1.0 -Os -g | -g2
+ref/rcom-1.1.0/ber_under.c | -Iref/rcom-1.1.0 -Os -g | -g2
 src/lib/ccc.c
 src/cfd/cfd2.c | -g | -g2
 src/cfd/cfd_rand.c | -g | -g2

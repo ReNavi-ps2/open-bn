@@ -733,15 +733,14 @@ static int fwGs_setBufEnvImpl(int idx, int addr, short psm, short w, short h, sh
 /* Registers a buffer in the first free slot (0..31); -1 if the table is full. */
 int fwGsSetBufEnv(int addr, short psm, short w, short h, short ztest, short zpsm, short clear)
 {
-	int idx = 0;
+	int idx;
 
-	if (g_fwGsBufEnvAlloc[0] == 1) {
-		do {
-			if (idx >= 32)
-				return -1;
-			idx++;
-		} while (g_fwGsBufEnvAlloc[idx] == 1);
+	for (idx = 0; idx < 32; idx++) {
+		if (g_fwGsBufEnvAlloc[idx] == 0)
+			break;
 	}
+	if (idx >= 32)
+		return -1;
 	return fwGs_setBufEnvImpl(idx, addr, psm, w, h, ztest, zpsm, clear);
 }
 

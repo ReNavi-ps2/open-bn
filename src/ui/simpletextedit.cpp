@@ -41,6 +41,7 @@ static pthread_t s_fontThreadId;
 
 
 static pthread_mutex_t s_registryMutex;
+static pthread_cond_t s_fontThreadCond = PTHREAD_COND_INITIALIZER;
 
 
 /* Default vertex tables (position and RGBA color, plus uv in kTextQuad) copied by
@@ -448,18 +449,15 @@ static void *SteFontThread(void *arg)
 	s_fontThreadStarting = 0;
 	while (s_fontThreadStarting == 0) {
 		j = 0;
-		if (pthread_mutex_trylock(&s_registryMutex) != 0) {
-			usleep(1000);
-			continue;
-		}
+		pthread_mutex_lock(&s_registryMutex);
 		for (i = 0; i < STE_MAX_EDITORS; i++) {
 			e = s_registry[i];
 			if (e && (e->m_needRedraw || e->m_drawLine) && e->visible)
 				j = 1;
 		}
 		if (!j) {
+			pthread_cond_wait(&s_fontThreadCond, &s_registryMutex);
 			pthread_mutex_unlock(&s_registryMutex);
-			usleep(1000);
 			continue;
 		}
 		n = 0;
@@ -1642,6 +1640,8 @@ unlock:
 			update_bg_displines();
 		check_cursorpos(true);
 		int ok = DrawThis_update(g);
+		if (visible && (m_needRedraw || m_drawLine))
+			pthread_cond_signal(&s_fontThreadCond);
 		pthread_mutex_unlock(&s_registryMutex);
 		if (!ok)
 			return;

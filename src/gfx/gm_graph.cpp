@@ -675,31 +675,43 @@ inline void gm_graph::RotateZ(float angle)
 
 inline void gm_graph::Scale(const vec4 &v)
 {
-	mat4 m = mat4_scale(v.x, v.y, v.z);
-	fCurMatrixPtr->mult_matrix(m);
+	if (v.x == 1.0f && v.y == 1.0f && v.z == 1.0f)
+		return;
+	mat4 &top = fCurMatrixPtr->fBase[fCurMatrixPtr->fDepth];
+	top.m0.x *= v.x;
+	top.m0.y *= v.x;
+	top.m0.z *= v.x;
+	top.m0.w *= v.x;
+	top.m1.x *= v.y;
+	top.m1.y *= v.y;
+	top.m1.z *= v.y;
+	top.m1.w *= v.y;
+	top.m2.x *= v.z;
+	top.m2.y *= v.z;
+	top.m2.z *= v.z;
+	top.m2.w *= v.z;
+	fCurMatrixPtr->fDerivedValid = 0;
 	fFlagsC |= 1 << fCurMatrixMode;
 }
 
 inline void gm_graph::Scale(float x, float y, float z)
 {
-	float m[16];
-	m[0] = x;
-	m[1] = 0.0f;
-	m[2] = 0.0f;
-	m[3] = 0.0f;
-	m[4] = 0.0f;
-	m[5] = y;
-	m[6] = 0.0f;
-	m[7] = 0.0f;
-	m[8] = 0.0f;
-	m[9] = 0.0f;
-	m[10] = z;
-	m[11] = 0.0f;
-	m[12] = 0.0f;
-	m[13] = 0.0f;
-	m[14] = 0.0f;
-	m[15] = 1.0f;
-	(fCurMatrixPtr)->mult_matrix(*(const mat4 *)m);
+	if (x == 1.0f && y == 1.0f && z == 1.0f)
+		return;
+	mat4 &top = fCurMatrixPtr->fBase[fCurMatrixPtr->fDepth];
+	top.m0.x *= x;
+	top.m0.y *= x;
+	top.m0.z *= x;
+	top.m0.w *= x;
+	top.m1.x *= y;
+	top.m1.y *= y;
+	top.m1.z *= y;
+	top.m1.w *= y;
+	top.m2.x *= z;
+	top.m2.y *= z;
+	top.m2.z *= z;
+	top.m2.w *= z;
+	fCurMatrixPtr->fDerivedValid = 0;
 	fFlagsC |= 1 << fCurMatrixMode;
 }
 
@@ -1240,12 +1252,16 @@ inline void gm_graph::DisableLight(int idx, bool clearFlag)
 
 inline void gm_graph::Color(const vec4 &c)
 {
+	if (fColor.x == c.x && fColor.y == c.y && fColor.z == c.z && fColor.w == c.w)
+		return;
 	fColor = c;
 	fFlagsB |= 0x80000;
 }
 
 inline void gm_graph::Color(float r, float g, float b, float a)
 {
+	if (fColor.x == r && fColor.y == g && fColor.z == b && fColor.w == a)
+		return;
 	const vec4 &c = vec4(r, g, b, a);
 	fFlagsB |= 0x80000;
 	fColor = c;
@@ -1253,12 +1269,16 @@ inline void gm_graph::Color(float r, float g, float b, float a)
 
 inline void gm_graph::Diffuse(const vec4 &c)
 {
+	if (fDiffuse.x == c.x && fDiffuse.y == c.y && fDiffuse.z == c.z && fDiffuse.w == c.w)
+		return;
 	fDiffuse = c;
 	fFlagsB |= 0x100000;
 }
 
 inline void gm_graph::Diffuse(float r, float g, float b, float a)
 {
+	if (fDiffuse.x == r && fDiffuse.y == g && fDiffuse.z == b && fDiffuse.w == a)
+		return;
 	const vec4 &c = vec4(r, g, b, a);
 	fFlagsB |= 0x100000;
 	fDiffuse = c;
@@ -1817,6 +1837,8 @@ inline void gm_graph::SetLayer(int idx)
 inline void gm_graph::BlendFunc(int mode)
 {
 	gm_layer *l = fCurLayerPtr;
+	if (l->fBlendSrc == mode)
+		return;
 	l->fBlendSrc = mode;
 	int idx = fCurLayerIndex;
 	fLayerActiveMask |= 0x10000 << idx;
@@ -1928,6 +1950,8 @@ inline void gm_graph::TexFilter(int a, int b)
 
 inline void gm_graph::TexWrap(int a, int b)
 {
+	if (fCurLayerPtr->fTexWrapA == a && fCurLayerPtr->fTexWrapB == b)
+		return;
 	fCurLayerPtr->fTexWrapA = a;
 	fCurLayerPtr->fTexWrapB = b;
 	fLayerActiveMask |= 4096 << fCurLayerIndex;
@@ -1935,12 +1959,18 @@ inline void gm_graph::TexWrap(int a, int b)
 
 inline void gm_graph::TexCrop(const vec4 &c)
 {
+	if (fCurLayerPtr->fTexCrop.x == c.x && fCurLayerPtr->fTexCrop.y == c.y && fCurLayerPtr->fTexCrop.z == c.z
+	    && fCurLayerPtr->fTexCrop.w == c.w)
+		return;
 	fCurLayerPtr->fTexCrop = c;
 	fLayerActiveMask |= 0x10000000 << fCurLayerIndex;
 }
 
 inline void gm_graph::TexCrop(float x, float y, float z, float w)
 {
+	if (fCurLayerPtr->fTexCrop.x == x && fCurLayerPtr->fTexCrop.y == y && fCurLayerPtr->fTexCrop.z == z
+	    && fCurLayerPtr->fTexCrop.w == w)
+		return;
 	const vec4 &c = vec4(x, y, z, w);
 	fCurLayerPtr->fTexCrop = c;
 	fLayerActiveMask |= 0x10000000 << fCurLayerIndex;

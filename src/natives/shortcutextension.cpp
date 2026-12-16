@@ -271,6 +271,7 @@ void ShortcutExtension_Init()
 					string text(data);
 
 					ShortcutParse(&s_shortcuts[i], text);
+					free(data);
 				} else {
 					free(data);
 					fclose(fp);

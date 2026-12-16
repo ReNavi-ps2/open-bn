@@ -501,7 +501,8 @@ static void ModelFetchUrl(thJob *job)
 					job->m_int[MODEL_JOB_SIZE] = size;
 					return;
 				}
-				return;  /* NOTE: bug: the file buffer leaks when decoding fails */
+				free(buf);
+				return;
 			}
 			job->m_ptr[0] = buf;
 			job->m_int[MODEL_JOB_SIZE] = size;

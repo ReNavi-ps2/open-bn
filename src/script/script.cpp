@@ -600,9 +600,9 @@ void Script::SendMessage(int a, int b, int c, int d, int e)
 
 int Script::RecvMessage(int &a, int &b, int &c, int &d, int &e)
 {
-	if (int_queue.begin() != int_queue.end()) {
-		MessageInt m = *int_queue.begin();
-		int_queue.erase(int_queue.begin());
+	if (!int_queue.empty()) {
+		MessageInt m = int_queue.front();
+		int_queue.pop_front();
 		a = m.a;
 		b = m.b;
 		c = m.c;
@@ -615,8 +615,8 @@ int Script::RecvMessage(int &a, int &b, int &c, int &d, int &e)
 
 int Script::PeekMessage(int &a, int &b, int &c, int &d, int &e)
 {
-	if (int_queue.begin() != int_queue.end()) {
-		MessageInt m = *int_queue.begin();
+	if (!int_queue.empty()) {
+		MessageInt m = int_queue.front();
 		a = m.a;
 		b = m.b;
 		c = m.c;
@@ -629,8 +629,8 @@ int Script::PeekMessage(int &a, int &b, int &c, int &d, int &e)
 
 int Script::FindMessage(int key, int &b, int &c, int &d, int &e)
 {
-	if (!int_queue.empty()) {  /* redundant as written */
-		for (vector<MessageInt>::iterator it = int_queue.begin(); it != int_queue.end(); it++) {
+	if (!int_queue.empty()) {
+		for (deque<MessageInt>::iterator it = int_queue.begin(); it != int_queue.end(); it++) {
 			if (key == (*it).a) {
 				b = (*it).b;
 				c = (*it).c;
@@ -653,9 +653,9 @@ void Script::SendMessage(int key, const string &value)
 
 int Script::RecvMessage(int &key, string &value)
 {
-	if (string_queue.begin() != string_queue.end()) {
-		MessageStr m = *string_queue.begin();
-		string_queue.erase(string_queue.begin());
+	if (!string_queue.empty()) {
+		MessageStr m = string_queue.front();
+		string_queue.pop_front();
 		key = m.key;
 		value = m.value;
 		return 1;
@@ -665,8 +665,8 @@ int Script::RecvMessage(int &key, string &value)
 
 int Script::PeekMessage(int &key, string &value)
 {
-	if (string_queue.begin() != string_queue.end()) {
-		MessageStr m = *string_queue.begin();
+	if (!string_queue.empty()) {
+		MessageStr m = string_queue.front();
 		key = m.key;
 		value = m.value;
 		return 1;
@@ -676,9 +676,9 @@ int Script::PeekMessage(int &key, string &value)
 
 int Script::FindMessage(int key, string &value)
 {
-	if (string_queue.empty())  /* redundant as written */
+	if (string_queue.empty())
 		return 0;
-	for (vector<MessageStr>::iterator it = string_queue.begin(); it != string_queue.end(); it++) {
+	for (deque<MessageStr>::iterator it = string_queue.begin(); it != string_queue.end(); it++) {
 		if (key == (*it).key) {
 			value = (*it).value;
 			string_queue.erase(it);

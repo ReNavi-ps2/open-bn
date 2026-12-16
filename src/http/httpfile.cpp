@@ -736,9 +736,8 @@ int HttpFile::keep_auth(int type, const char *key, void *cred, int proxy, int mo
 		break;
 	}
 	default:
-		/* NOTE: bug: p and its semaphore are leaked */
 		rc = -1;
-		goto done;
+		goto fail_cleanup;
 	}
 
 	if (rc < 0)
@@ -762,7 +761,7 @@ fail_cleanup:
 			free_user_pass((user_pass *)p->data);
 			free(p->data);
 		}
-		/* NOTE: bug: no break, so case 1 frees p->data a second time */
+		break;
 	case 1:
 		if (p->data) {
 			free_digest((sceHTTPDigest *)p->data);
@@ -770,8 +769,10 @@ fail_cleanup:
 		}
 		break;
 	}
-	if (p)
+	if (p) {
+		sce_sema_deletesema(p->res);
 		free(p);
+	}
 done:
 	return rc;
 }

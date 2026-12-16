@@ -1032,7 +1032,6 @@ int thFileOperation::remove_directory(string &dir, string &name, bool flag)
 int thFileOperation::copy_file(string src, string dst, bool flag)
 {
 	char pfsStr[5] = "pfs:";
-	char buf[8192];
 	char big[65536];
 	struct stat st;
 
@@ -1069,44 +1068,22 @@ int thFileOperation::copy_file(string src, string dst, bool flag)
 
 	int n;
 	int w;
-	if (bothPfs) {
-		memset(big, 0, 65536);
-		while ((n = BBreadCPP(sfd, big, 65536)) > 0) {
-			w = BBwriteCPP(dfd, big, n);
-			if (w <= 0) {
-				BBcloseCPP(dfd);
-				BBcloseCPP(sfd);
-				if (m_dstDevType == 2)
-					checkPFS(w);
-				if (w == 0)
-					w = -1;
-				return w;
-			}
-			if (w < n) {
-				n = -1;
-				goto copied;
-			}
-			calcPercent(n);
+	while ((n = BBreadCPP(sfd, big, 65536)) > 0) {
+		w = BBwriteCPP(dfd, big, n);
+		if (w <= 0) {
+			BBcloseCPP(dfd);
+			BBcloseCPP(sfd);
+			if (m_dstDevType == 2)
+				checkPFS(w);
+			if (w == 0)
+				w = -1;
+			return w;
 		}
-	} else {
-		memset(buf, 0, 8192);
-		while ((n = BBreadCPP(sfd, buf, 8192)) > 0) {
-			w = BBwriteCPP(dfd, buf, n);
-			if (w <= 0) {
-				BBcloseCPP(dfd);
-				BBcloseCPP(sfd);
-				if (m_dstDevType == 2)
-					checkPFS(w);
-				if (w == 0)
-					w = -1;
-				return w;
-			}
-			if (w < n) {
-				n = -1;
-				goto copied;
-			}
-			calcPercent(n);
+		if (w < n) {
+			n = -1;
+			goto copied;
 		}
+		calcPercent(n);
 	}
 
 copied:
@@ -1212,21 +1189,25 @@ int thFileOperation::copy_file_ps1vmc(string src, string dst, bool unused, bool 
 		off = 0;
 		size = 0;
 		n = 0;
-		while (1) {
-			n = BBreadCPP(fd, buf + off, 8192);
+		while (off < sizeof(buf)) {
+			int want = (int)(sizeof(buf) - off);
+			if (want > 65536)
+				want = 65536;
+			n = BBreadCPP(fd, buf + off, want);
 			if (n < 0) {
 				BBcloseCPP(fd);
 				if (m_srcDevType == 2)
 					checkPFS(n);
 				return n;
 			}
-			size += n;
-			if (n < 8192)
+			if (n == 0)
 				break;
+			size += n;
+			off += n;
 			calcPercent(n);
-			off += 8192;
+			if (n < want)
+				break;
 		}
-		calcPercent(n);
 		BBcloseCPP(fd);
 	}
 
@@ -1251,19 +1232,23 @@ int thFileOperation::copy_file_ps1vmc(string src, string dst, bool unused, bool 
 		off = 0;
 		int m = 0;
 		while (off < size) {
-			m = BBwriteCPP(fd, buf + off, 8192);
+			int want = (int)(size - off);
+			if (want > 65536)
+				want = 65536;
+			m = BBwriteCPP(fd, buf + off, want);
 			if (m < 0) {
 				BBcloseCPP(fd);
 				if (m_dstDevType == 2)
 					checkPFS(m);
 				return m;
 			}
-			if (m < 8192)
+			if (m == 0)
 				break;
 			calcPercent(m);
-			off += 8192;
+			off += m;
+			if (m < want)
+				break;
 		}
-		calcPercent(m);
 		BBcloseCPP(fd);
 	}
 
@@ -1280,7 +1265,7 @@ int thFileOperation::copy_file_ps1vmc(string src, string dst, bool unused, bool 
 int thFileOperation::move_file(string src, string dst, bool flag)
 {
 	char pfsStr[5] = "pfs:";
-	char buf[8192];
+	char buf[65536];
 	struct stat st;
 
 	int pfsPair = 0;
@@ -1313,11 +1298,9 @@ int thFileOperation::move_file(string src, string dst, bool flag)
 		return -1;
 	}
 
-	memset(buf, 0, 8192);
-
 	int n;
 	while (1) {
-		n = BBreadCPP(sfd, buf, 8192);
+		n = BBreadCPP(sfd, buf, sizeof(buf));
 		if (n <= 0)
 			break;
 		int w = BBwriteCPP(dfd, buf, n);

@@ -147,6 +147,7 @@ int thDBAccess::dbOpen()
 		m_rc = -1;
 		return 0;
 	}
+	sqlite_exec(m_db, "PRAGMA cache_size=200;", 0, 0, 0);
 	m_connectionStatus = 0;
 	struct timeval endTime;
 	gettimeofday(&endTime, 0);

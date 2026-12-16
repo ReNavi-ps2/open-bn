@@ -196,7 +196,8 @@ static char *http_read_line(struct sceHTTPClient *conn, int *plen)
 				HTTP_SET_ERROR(conn, SCE_HTTP_ERR_NOMEM);
 				goto fail;
 			}
-			buf = nb;  /* NOTE: bug: p still points into the old buffer */
+			buf = nb;
+			p = buf + len;
 		}
 	}
 	*plen = len;

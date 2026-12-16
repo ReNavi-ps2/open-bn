@@ -496,16 +496,21 @@ int TRYInstaller::copyFileHddAttr(int fd, void *buf, unsigned int nbyte)
    Returns -27620 open, -27606 short read, -27621 short write. */
 int TRYInstaller::copyFile(TRYAbstFS *fs, char *path, unsigned long long size, int flag)
 {
-	char buf[8192];
+	char stackBuf[8192];
+	char *heapBuf = (char *)malloc(65536);
+	char *buf = heapBuf ? heapBuf : stackBuf;
+	int bufSize = heapBuf ? 65536 : (int)sizeof(stackBuf);
 	int total = 0;
 	int fd, n, len;
 
 	fd = fs->Open(path, 0x602, 0666);
-	if (fd < 0)
+	if (fd < 0) {
+		free(heapBuf);
 		return -27620;
+	}
 
 	while (size != 0) {
-		len = (size > 8192) ? 8192 : (int)size;
+		len = (size > (unsigned long long)bufSize) ? bufSize : (int)size;
 		n = _sce_dnas_ar_nokey_read_body(buf, len, flag);
 		if (n != len) {
 			n = -27606;
@@ -530,28 +535,35 @@ int TRYInstaller::copyFile(TRYAbstFS *fs, char *path, unsigned long long size, i
 		pthread_mutex_unlock(m_mutex);
 	}
 	fs->Close(fd);
+	free(heapBuf);
 	return total;
 
 error:
 	fs->Close(fd);
+	free(heapBuf);
 	return n;
 }
 
 /* Copies `size` bytes from the package source (m_srcFs/m_srcFd) to fs:path,
-   opened O_WRONLY|O_CREAT|O_TRUNC 0666, in chunks of at most 8192 bytes.
+   opened O_WRONLY|O_CREAT|O_TRUNC 0666, in chunks of up to 64 KB.
    Returns -27611/-27613 on a short read/write (closing the file) and -27612
    if the open fails. */
 int TRYInstaller::createJacketFile(TRYAbstFS *fs, char *path, unsigned long long size)
 {
-	char buf[8192];
+	char stackBuf[8192];
+	char *heapBuf = (char *)malloc(65536);
+	char *buf = heapBuf ? heapBuf : stackBuf;
+	int bufSize = heapBuf ? 65536 : (int)sizeof(stackBuf);
 	int ret;
 
 	int fd = fs->Open(path, 0x602, 438);
-	if (fd < 0)
+	if (fd < 0) {
+		free(heapBuf);
 		return -27612;
+	}
 
 	while (size != 0) {
-		int chunk = (size < 8192) ? size : 8192;
+		int chunk = (size < (unsigned long long)bufSize) ? (int)size : bufSize;
 		ret = m_srcFs->Read(m_srcFd, buf, chunk);
 		if (ret != chunk) {
 			ret = -27611;
@@ -565,10 +577,12 @@ int TRYInstaller::createJacketFile(TRYAbstFS *fs, char *path, unsigned long long
 		size -= ret;
 	}
 	fs->Close(fd);
+	free(heapBuf);
 	return 0;
 
 error:
 	fs->Close(fd);
+	free(heapBuf);
 	return ret;
 }
 

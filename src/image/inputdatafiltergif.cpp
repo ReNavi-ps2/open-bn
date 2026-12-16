@@ -266,94 +266,49 @@ int InputDataFilterGIF::GetProps(PgProps *props)
 			props->SetBitsPerPixel(gif->SColorResolution);
 			props->SetFormat((PgProps::PgFormat)128);
 			ret = 1;
-			rawBuf = (unsigned char *)malloc(gif->SHeight * gif->SWidth);
-			if (rawBuf) {
-				imageDone = 0;
-				animated = 0;
-				ok = 1;
-				do {
-					if (!DGifGetRecordType(gif, &recordType))
-						break;
-					switch (recordType) {
-					case IMAGE_DESC_RECORD_TYPE: {
-						int top, width, height;
-						unsigned char *buf;
-						int i, j;
-						int left;
+			animated = 0;
+			ok = 1;
+			do {
+				if (!DGifGetRecordType(gif, &recordType))
+					break;
+				switch (recordType) {
+				case IMAGE_DESC_RECORD_TYPE: {
+					int top, width, height, left;
 
-						if (!DGifGetImageDesc(gif))
-							goto errStop;
-						left = gif->Image.Left;
-						width = gif->Image.Width;
-						top = gif->Image.Top;
-						height = gif->Image.Height;
-						if (gif->SWidth < left + width)
-							goto errStop;
-						if (gif->SHeight < top + height)
-							goto errStop;
-						buf = (unsigned char *)malloc(width);
-						if (buf == 0)
-							goto allocFail;
-						if (gif->Image.Interlace) {
-							for (i = 0; i < 4; i++) {
-								for (j = top + InterlacedOffset[i]; j < top + height;
-								    j += InterlacedJumps[i]) {
-									lineOk = DGifGetLine(gif, buf, width);
-									if (lineOk) {
-										if (imageDone == 0)
-											memcpy(rawBuf + j * gif->SWidth
-											        + left,
-											    buf, width);
-									} else
-										break;
-								}
-								if (lineOk == 0)
-									break;
-							}
-						} else {
-							for (i = top; i < top + height; i++) {
-								lineOk = DGifGetLine(gif, buf, width);
-								if (lineOk) {
-									if (imageDone == 0)
-										memcpy(rawBuf + i * gif->SWidth + left,
-										    buf, width);
-								} else
-									break;
-							}
-						}
-						imageDone = 1;
-						ok = 0;
-						free(buf);
-						break;
-allocFail:
-						imageDone = 0;
-						ok = 0;
-						break;
+					if (!DGifGetImageDesc(gif))
+						goto errStop;
+					left = gif->Image.Left;
+					width = gif->Image.Width;
+					top = gif->Image.Top;
+					height = gif->Image.Height;
+					if (gif->SWidth < left + width)
+						goto errStop;
+					if (gif->SHeight < top + height)
+						goto errStop;
+					ok = 0;
+					break;
 errStop:
-						ok = 0;
-						break;
-					}
-					case EXTENSION_RECORD_TYPE:
-						if (!DGifGetExtension(gif, &extCode, &extData))
+					ok = 0;
+					break;
+				}
+				case EXTENSION_RECORD_TYPE:
+					if (!DGifGetExtension(gif, &extCode, &extData))
+						goto errStop;
+					while (extData != 0) {
+						if ((extCode == 249 && (extData[2] || extData[3]))
+						    || (extCode == 255 && extData[0] >= 10
+						        && strncasecmp((char *)extData + 1, "NETSCAPE", 8) == 0))
+							animated = 1;
+						if (!DGifGetExtensionNext(gif, &extData))
 							goto errStop;
-						while (extData != 0) {
-							if ((extCode == 249 && (extData[2] || extData[3]))
-							    || (extCode == 255 && extData[0] >= 10
-							        && strncasecmp((char *)extData + 1, "NETSCAPE", 8)
-							            == 0))
-								animated = 1;
-							if (!DGifGetExtensionNext(gif, &extData))
-								goto errStop;
-						}
-						break;
-					case TERMINATE_RECORD_TYPE:
-						break;
-					default:
-						break;
 					}
-				} while (recordType != TERMINATE_RECORD_TYPE && ok);
-				free(rawBuf);
-			}
+					break;
+				case TERMINATE_RECORD_TYPE:
+					break;
+				default:
+					break;
+				}
+			} while (recordType != TERMINATE_RECORD_TYPE && ok);
 			props->SetImageType((PgProps::ImageType)animated);
 			DGifCloseFile(gif);
 		} else {
@@ -567,6 +522,7 @@ finish:
 	}
 	goto out;
 badSize:
+	DGifCloseFile(gif);
 	return EICL_ERR_FORMAT;
 openFail:
 	ret = EICL_ERR_STREAM;

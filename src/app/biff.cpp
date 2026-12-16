@@ -181,32 +181,25 @@ static void BiffMailJob(thJob *job)
 	if (proto < 0 || proto > 1)
 		return;
 
-	int pid = fork();
+	char uidl[256];
+	char lock[256];
+
+	sprintf(uidl, "/contents/mailer/bn/mailconf/uidl/%s-%s", server.c_str(), user.c_str());
+	sprintf(lock, "/contents/mailer/bn/mailconf/uidl/lock");
+
+	int pid = vfork();
 	switch (pid) {
 	case -1:
 		job->m_int[BIFF_JOB_RESULT] = BIFF_RETRY;
 		break;
-	case 0: {
-		char uidl[256];
-		char lock[256];
-
-		sprintf(uidl, "/contents/mailer/bn/mailconf/uidl/");
-		strcat(uidl, server.c_str());
-		strcat(uidl, "-");
-		strcat(uidl, user.c_str());
-		strcat(uidl, "");
-		sprintf(lock, "/contents/mailer/bn/mailconf/uidl/");
-		strcat(lock, "lock");
-		strcat(lock, "");
-		/* NOTE: bug: the argument list is not terminated by a null pointer */
+	case 0:
 		execl("/opt0/bn/tools/pop3check", "/opt0/bn/tools/pop3check", server.c_str(), port.c_str(),
-		    protocol.c_str(), user.c_str(), password.c_str(), uidl, lock);
-		exit(POP3CHECK_FAILED);
-	}
+		    protocol.c_str(), user.c_str(), password.c_str(), uidl, lock, (char *)0);
+		_exit(POP3CHECK_FAILED);
 	default: {
 		int status;
 
-		if (wait(&status) <= 0)
+		if (waitpid(pid, &status, 0) <= 0)
 			job->m_int[BIFF_JOB_RESULT] = BIFF_RETRY;
 		else if (!WIFEXITED(status))
 			job->m_int[BIFF_JOB_RESULT] = BIFF_RETRY;

@@ -351,7 +351,7 @@ void Cloud::CheckPosRange()
 			particles[i].z = z - 1.0f;
 	}
 
-	for (int i = 0; i < num_particles; i++) { /* NOTE: bug: bounded by the count of the first array */
+	for (int i = 0; i < num_dparticles; i++) {
 		float x = dparticles[i].x;
 		if (x < -1.5f)
 			dparticles[i].x = x + 3.0f;
@@ -394,12 +394,12 @@ void Cloud::DrawThis(gm_graph &g)
 	mat4 bb(mv[0], mv[4], mv[8], 0.0f, mv[1], mv[5], mv[9], 0.0f, mv[2], mv[6], mv[10], 0.0f, mp[12], mp[13],
 	    mp[14], 1.0f);
 
-	s_quadA[0].x = -0.3f;
-	s_quadA[0].y = -0.25f;
-	s_quadA[0].z = 0.0f;
-	s_quadA[1].x = 0.3f;
-	s_quadA[1].y = 0.25f;
-	s_quadA[1].z = 0.0f;
+	static gmVertexPCT s_cloudBatch[36];
+	float sx = 0.3f * local_scale.x;
+	float sy = 0.25f * local_scale.y;
+	float dx = bb.m0.x * sx + bb.m1.x * sy;
+	float dy = bb.m0.y * sx + bb.m1.y * sy;
+	float dz = bb.m0.z * sx + bb.m1.z * sy;
 
 	if (animate_noise) {
 		s_phase = (s_frame << 12) / 216000;
@@ -408,6 +408,8 @@ void Cloud::DrawThis(gm_graph &g)
 			s_frame -= 216000;
 	}
 
+	g.LoadMatrix(GM_MATRIX_MODEL, s_unitMatrix);
+
 	if (cloud_tex) {
 		if (((const int *)cloud_tex)[cloud_tex_id]) {
 			g.SetEnableBits(g.fFlagsE | GM_ENABLE_TEXTURE);
@@ -415,22 +417,38 @@ void Cloud::DrawThis(gm_graph &g)
 		} else {
 			g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_TEXTURE);
 		}
+		int n = 0;
 		for (int i = 0; i < num_sprites; i++) {
 			int a = CalcAlphaValue(alpha_shape, (vec4 *)&particles[i]);
 			if (a > 255)
 				a = 255;
 			if (a > 0) {
-				cloud_copy_color(s_quadA[0].color.c, particles, i);
-				cloud_copy_color(s_quadA[1].color.c, particles, i);
-				unsigned char *al = &s_quadA[0].color.c[3];
-				al[24] = a;
-				al[0] = a;
-				g.SetArrays(s_quadA, GM_VERTEX_PCT, 2, 1, 0, 0);
-				bb.m3 = *psave * *(const vec4 *)&particles[i];
-				g.LoadMatrix(GM_MATRIX_MODEL, bb);
-				g.Scale(local_scale);
-				g.DrawArrays(GM_PRIM_SPRITE, 0, 2, 1, 0);
+				vec4 c = *psave * *(const vec4 *)&particles[i];
+				gmVertexPCT *v0 = &s_cloudBatch[n * 2];
+				gmVertexPCT *v1 = v0 + 1;
+				v0->x = c.x - dx;
+				v0->y = c.y - dy;
+				v0->z = c.z - dz;
+				v0->u = 0.0f;
+				v0->v = 0.0f;
+				v1->x = c.x + dx;
+				v1->y = c.y + dy;
+				v1->z = c.z + dz;
+				v1->u = 1.0f;
+				v1->v = 1.0f;
+				cloud_copy_color(v0->color.c, particles, i);
+				v0->color.c[3] = (unsigned char)a;
+				v1->color.rgba = v0->color.rgba;
+				if (++n == 18) {
+					g.SetArrays(s_cloudBatch, GM_VERTEX_PCT, 36, 1, 0, 0);
+					g.DrawArrays(GM_PRIM_SPRITE, 0, 2, 18, 0);
+					n = 0;
+				}
 			}
+		}
+		if (n > 0) {
+			g.SetArrays(s_cloudBatch, GM_VERTEX_PCT, n * 2, 1, 0, 0);
+			g.DrawArrays(GM_PRIM_SPRITE, 0, 2, n, 0);
 		}
 	}
 
@@ -442,22 +460,38 @@ void Cloud::DrawThis(gm_graph &g)
 			g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_TEXTURE);
 		}
 		g.BlendFunc(GM_BLEND_ALPHA);
+		int n = 0;
 		for (int i = 0; i < num_dsprites; i++) {
 			int a = CalcAlphaValue(alpha_shape, (vec4 *)&dparticles[i]);
 			if (a > 255)
 				a = 255;
 			if (a > 0) {
-				cloud_copy_color(s_quadA[0].color.c, dparticles, i);
-				cloud_copy_color(s_quadA[1].color.c, dparticles, i);
-				unsigned char *al = &s_quadA[0].color.c[3];
-				al[24] = a >> 2;
-				al[0] = a >> 2;
-				g.SetArrays(s_quadA, GM_VERTEX_PCT, 2, 1, 0, 0);
-				bb.m3 = *psave * *(const vec4 *)&dparticles[i];
-				g.LoadMatrix(GM_MATRIX_MODEL, bb);
-				g.Scale(local_scale);
-				g.DrawArrays(GM_PRIM_SPRITE, 0, 2, 1, 0);
+				vec4 c = *psave * *(const vec4 *)&dparticles[i];
+				gmVertexPCT *v0 = &s_cloudBatch[n * 2];
+				gmVertexPCT *v1 = v0 + 1;
+				v0->x = c.x - dx;
+				v0->y = c.y - dy;
+				v0->z = c.z - dz;
+				v0->u = 0.0f;
+				v0->v = 0.0f;
+				v1->x = c.x + dx;
+				v1->y = c.y + dy;
+				v1->z = c.z + dz;
+				v1->u = 1.0f;
+				v1->v = 1.0f;
+				cloud_copy_color(v0->color.c, dparticles, i);
+				v0->color.c[3] = (unsigned char)(a >> 2);
+				v1->color.rgba = v0->color.rgba;
+				if (++n == 18) {
+					g.SetArrays(s_cloudBatch, GM_VERTEX_PCT, 36, 1, 0, 0);
+					g.DrawArrays(GM_PRIM_SPRITE, 0, 2, 18, 0);
+					n = 0;
+				}
 			}
+		}
+		if (n > 0) {
+			g.SetArrays(s_cloudBatch, GM_VERTEX_PCT, n * 2, 1, 0, 0);
+			g.DrawArrays(GM_PRIM_SPRITE, 0, 2, n, 0);
 		}
 	}
 

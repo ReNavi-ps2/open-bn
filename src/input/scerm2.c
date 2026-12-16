@@ -178,6 +178,8 @@ int sceRm2Read(unsigned short *out1, unsigned char *out2)
 		return -1;
 
 	raw = rm2_read_raw();
+	if (raw == 0)
+		return -1;
 
 	memcpy(buf, raw, 32);
 
@@ -215,6 +217,8 @@ int sceRm2GetState(void)
 		return 4;
 
 	p = rm2_read_raw();
+	if (p == 0)
+		return 4;
 	if (p->state == 3 && p->reqState == 2)
 		return 2;
 	return p->state;

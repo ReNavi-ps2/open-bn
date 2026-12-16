@@ -111,7 +111,7 @@ static int _execute(const char *path, char **argv)
 	int status;
 	pid_t pid;
 
-	pid = fork();
+	pid = vfork();
 	if (pid == 0) {
 		execv(path, argv);
 		_exit(127);
@@ -750,7 +750,9 @@ static int _netConfBackup_async(int)
 	}
 	sprintf(path, "/var/ps2/network/%s", _str_devname[1]);
 	if (lstat(path, &st) < 0) {
-		if (system("mkdir -p /var/ps2/network/mc 1>/dev/null 2>/dev/null") != 0)
+		mkdir("/var/ps2", 0755);
+		mkdir("/var/ps2/network", 0755);
+		if (mkdir("/var/ps2/network/mc", 0755) < 0 && errno != EEXIST)
 			return -1;
 	}
 	if (_call_cpnc("-E", "/var/ps2/network/hdd/netcnf000.dat", "/var/ps2/network/mc/netcnf000.dat", NULL) != 0)
@@ -806,7 +808,9 @@ static int _netConfRestore_async(int)
 		return rslt;
 	sprintf(path, "/var/ps2/network/%s", _str_devname[1]);
 	if (lstat(path, &st) < 0) {
-		if (system("mkdir -p /var/ps2/network/mc 1>/dev/null 2>/dev/null") != 0)
+		mkdir("/var/ps2", 0755);
+		mkdir("/var/ps2/network", 0755);
+		if (mkdir("/var/ps2/network/mc", 0755) < 0 && errno != EEXIST)
 			return -1;
 	}
 	sprintf(path, "mc%1d0:/%s", cmd_slot, _str_mcname);

@@ -720,16 +720,18 @@ static cell AMX_NATIVE_CALL n_imgGetPixels(AMX *amx, cell *params)
 		return 0;
 	}
 	size = h * rowb;
+	need = h * rowb;
+	if ((unsigned int)(params[6] * 4) < need)
+		goto err;
 	buf = (unsigned char *)malloc(size);
+	if (buf == 0)
+		goto err;
 	if (x == 0 && w == img->width) {
 		memcpy(buf, (unsigned char *)img->pixels + y * pitch, size);
 	} else {
 		for (i = 0; i < params[4]; i++)
 			memcpy(buf + i * rowb, (unsigned char *)img->pixels + (y + i) * pitch + xb, rowb);
 	}
-	need = h * rowb;
-	if ((unsigned int)(params[6] * 4) < need)
-		goto err;
 	amx_GetAddr(amx, params[5], &dest);
 	memcpy(dest, buf, need);
 	free(buf);

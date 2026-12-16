@@ -7,6 +7,7 @@
 #define SCRIPT_H
 
 #include <vector>
+#include <deque>
 #include <string>
 #include <map>
 #include <list>
@@ -50,8 +51,8 @@ public:
 	/* 0x90 */ unsigned int
 	    flags; /* 0x1 held until its window starts, 0x2 network script, 0x4 busy, 0x8 HTTPS busy, 0x10 wipe program on free */
 	/* 0x94 */ vector<int> int_list; /* the list of the list* natives */
-	/* 0xA0 */ vector<MessageInt> int_queue; /* integer messages */
-	/* 0xAC */ vector<MessageStr> string_queue; /* string messages */
+	/* 0xA0 */ deque<MessageInt> int_queue; /* integer messages */
+	/* 0xAC */ deque<MessageStr> string_queue; /* string messages */
 	/* 0xB8 */ map<unsigned int, void *> user_data;
 	/* 0xC4 */ vector<CallbackData> callbacks[CALLBACK_TYPE_COUNT];
 	/* 0xDC */ map<string, string> args; /* "key=value;..." argument string, read by GetArg */
