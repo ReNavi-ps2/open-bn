@@ -307,9 +307,10 @@ def compile_unit(src, cflags, asflags, obj=OBJ):
         err = [l for l in r.stderr.splitlines() if 'error' in l.lower()][:5] or r.stderr.splitlines()[-5:]
         return True, [f'{src}: compilation failed'] + [f'    {l}' for l in err]
     implicit = re.findall(r"implicit declaration of function [`'\"]?(\w+)", r.stderr)
-    # an error in our code; the third-party libraries of ref/ have a few as shipped, and so has the
-    # OpenMG core of player.so (src/modules/player/tcore/, Sony's code, as the original was built)
-    if implicit and src.startswith('src/') and not src.startswith('src/modules/player/tcore/'):
+    # an error in our code; the third-party libraries of ref/ have a few as shipped, and so have the
+    # OpenMG core of player.so (src/modules/player/tcore/, Sony's code, as the original was built) and
+    # the libgcc members of the modules (src/modules/libgcc/, sections of ref/gcc-2.95.2/libgcc2.c)
+    if implicit and src.startswith('src/') and not src.startswith(('src/modules/player/tcore/', 'src/modules/libgcc/')):
         return True, [f'{src}: implicit declaration of {", ".join(sorted(set(implicit)))}']
     r = run(gas)
     if r.returncode:
