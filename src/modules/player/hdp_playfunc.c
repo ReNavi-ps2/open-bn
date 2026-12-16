@@ -31,12 +31,29 @@
 
 static HDP_COMMAND_QUEUE *Queue = NULL; /* the inner queue */
 
+/*
+ * The attempts of omgInit. It fails (INIT ERR in the music channel) when the channel starts by itself on a newly
+ * inserted disc, probably while the drive still identifies the disc: the clock the DRM checks is in the same
+ * MECHACON. The page waits for omgState -1 meanwhile.
+ */
+#define OMG_INIT_TRIES 10
+
+/* omgInit, retried a second apart up to OMG_INIT_TRIES times; returns the result of the last attempt. */
+static int omgInitRetry(void)
+{
+	int ret, tries;
+
+	for (tries = 1; (ret = omgInit()) != 0 && tries < OMG_INIT_TRIES; tries++)
+		usleep(1000000);
+	return ret;
+}
+
 /* Opens the OpenMG library if it is closed, closes it if it is open. */
 static void OpenMGXInit(void)
 {
 	if (gHdpCommon.omgState == -1 || gHdpCommon.omgState == 0) {
 		gHdpCommon.omgState = -1;
-		if (omgInit() != 0)
+		if (omgInitRetry() != 0)
 			gHdpCommon.omgState = 0;
 		else
 			gHdpCommon.omgState = 1;
