@@ -363,11 +363,9 @@ int CdRippingThread(void *arg)
 		sprintf(sql,
 		    "'%s', '%s%d', '%s', '%04d-%02d-%02d %02d:%02d:%02d', '%d', '%d', '%02d:%02d:%02d', '0', '%s', "
 		    "'/opt0/bn/openmg/ripping.tur', '', '%s%d', '%s'",
-		    name, bnMusicStrings[MUSIC_TRACK], iEntryCount + 1, cdrip.path, date[0],
-		    date[1], date[2], date[3], date[4], date[5], iEntryCount + 1, size, h, m, s,
-		    bnMusicStrings[MUSIC_UNKNOWN],
-		    bnMusicStrings[MUSIC_TRACK_SJIS],
-		    iEntryCount + 1, bnMusicStrings[MUSIC_UNKNOWN_SJIS]);
+		    name, bnMusicStrings[MUSIC_TRACK], iEntryCount + 1, cdrip.path, date[0], date[1], date[2], date[3],
+		    date[4], date[5], iEntryCount + 1, size, h, m, s, bnMusicStrings[MUSIC_UNKNOWN],
+		    bnMusicStrings[MUSIC_TRACK_SJIS], iEntryCount + 1, bnMusicStrings[MUSIC_UNKNOWN_SJIS]);
 		database_method("scei_jukebox", "INSERT", sql,
 		    "albumname, songname, url, importdate, trackno, datasize, length, format, artistname, "
 		    "usagerule, albumname2, songname2, artistname2");
