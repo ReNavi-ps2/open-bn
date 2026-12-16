@@ -20,7 +20,8 @@ no compiler produced are extracted from it at build time.
   native PS2 program. It loads further modules from `bn/modules/` (music,
   movies, photos, mail, ...); the ones in this repository are built with it
   (`top.so`, the Top Menu, `photo.so`, the photo pages, `moviedata.so`, the titles and
-  thumbnails of the movies, and `netconf.so`, the network settings, so far).
+  thumbnails of the movies, `netconf.so`, the network settings, and `player.so`, the music
+  channel, so far).
 - Compiler: Sony gcc 2.95.2 (`mipsEEel-linux`, 2.95.2-3a); assembler and linker:
   Sony binutils 2.9EE. Both are rebuilt from the PS2 Linux Kit sources.
 - Linked libraries (SSLeay, SQLite, zlib, libpng, libjpeg, libtiff, libmng,
@@ -28,7 +29,9 @@ no compiler produced are extracted from it at build time.
   in `ref/`.
 - Original executable: `orig/bn-jpn.elf`, SHA1
   `0bb9908a1d423edc77d116514003866898e5cf6b`. The build takes from it only the
-  bytes no compiler produces (see [`docs/building.md`](docs/building.md)).
+  bytes no compiler produces (see [`docs/building.md`](docs/building.md)). `player.so` takes
+  the OpenMG keys and certificates of its first setup from the original module,
+  `orig/modules/player.so` (SHA1 `10287cc8a7bc6b08b4312461c5418fd2c72e4b4d`, the Japanese one).
 - The pages of the interface run Small scripts (`/opt0/bn/script/*.bnx`): their
   sources are in `src/bnx/`, with the Small 2.1.0 compiler in `docker/small/`
   (see [`docs/scripts.md`](docs/scripts.md)).

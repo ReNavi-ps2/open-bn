@@ -1,0 +1,16 @@
+# Assets of the player module, extracted from the user's orig/modules/player.so at build time
+# (never committed: docs/original-bytes.md). tools/extract_assets.py checks the SHA1 and writes
+# assets/modules/player/<file>, included by a path relative to the source (tc_setup_ekb.c:
+# `#include "../../../../assets/modules/player/tcore/tc_pd_ekb_00010001.inc"`).
+#
+# name | address | bytes | sha1 | file in assets/modules/player/
+#
+# The EKBs, the device SAL and the security files (certificate, device node key, EKB) the OpenMG
+# core installs on its first setup (src/modules/player/tcore/tc_setup_ekb.c and
+# tc_setup_service_data.c).
+tc_pd_ekb_00010001 | 0x600DE170 | 684   | c62bbb602aa30881 | tcore/tc_pd_ekb_00010001.inc
+tc_pd_ekb_00010002 | 0x600DE41C | 516   | 51ddc4a01baa3102 | tcore/tc_pd_ekb_00010002.inc
+tc_pd_device_sal   | 0x600DE620 | 14866 | 67a556fdd76d9e54 | tcore/tc_pd_device_sal.inc
+tc_cert_import     | 0x600E2090 | 278   | b60c15d6775cc4dd | tcore/tc_cert_import.inc
+tc_dnk_import      | 0x600E21A8 | 10749 | 0ca66dae975812b1 | tcore/tc_dnk_import.inc
+tc_ekb_import      | 0x600E4BA8 | 4396  | 078c8956f5568794 | tcore/tc_ekb_import.inc

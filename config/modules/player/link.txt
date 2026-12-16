@@ -1,0 +1,10 @@
+# What the link of player.so (tools/relink/link_module.sh, docs/modules.md) has beyond that of every
+# module: one `key value` per line.
+# The original's DT_SONAME.
+soname player.so.0
+# The one version of its .gnu.version_d, VERS_1.0, exports only the three symbols bn looks up with
+# dlsym; ld 2.9EE keeps every other global in .dynsym, without a name and LOCAL, with its slot in the
+# global GOT. ld 2.9EE reads no comments in a version script.
+version-script config/modules/player/player.ver
+# The original was not stripped: it keeps .mdebug, .symtab and .strtab.
+strip no

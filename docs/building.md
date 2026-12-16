@@ -13,11 +13,14 @@ T=<target>` builds only `bn`, one module or the scripts (`script`); `T="bn top"`
 1. **Assets.** The rows of `config/assets.txt` are cut from `orig/bn-jpn.elf` into `assets/`, as the
    body of a C initializer that a source includes (`#include "../assets/chloe/stage1.inc"`): sound
    banks, VU1 microcode, the encrypted Chloe stages, the ATOK tables, DNAS keys and tables, CFD keys.
-   The SHA1 of each piece is checked.
+   The SHA1 of each piece is checked. A module with a `config/modules/<name>/assets.txt` takes its
+   pieces the same way from its original, `orig/modules/<name>.so`, into `assets/modules/<name>/`
+   (`player.so`: the EKBs and security files of the OpenMG core).
 2. **Units.** Every unit of `config/units.txt` is compiled with Sony gcc 2.95.2 at `-O2` plus the
    flags of its row, and assembled with gas 2.9EE into `build/obj/<unit>/out.o`. A unit is rebuilt
    only if its command changed or a file in gcc's dependency list is newer than its object. An
-   implicit function declaration is an error in `src/` (gcc 2.95 only warns about it).
+   implicit function declaration is an error in `src/` (gcc 2.95 only warns about it), except in
+   the OpenMG core of `player.so` (`src/modules/player/tcore/`), built as Sony built it.
 3. **Link.** The shared libraries are copied into `build/libs/`; ld 2.9EE links, with its
    built-in script, the kit's `crt1.o`/`crti.o`/`crtbegin.o`, the units in the order of
    `config/units.txt`, then `crtend.o`/`crtn.o`, libgcc and the libraries; the result is stripped
@@ -95,7 +98,8 @@ wget -O top.so.new http://<pc>:8000/modules/top.so && chmod 700 top.so.new && mv
 `top.so` is loaded by the Top Menu (`/opt0/bn/script/top.xml`) at every boot, `photo.so`,
 `moviedata.so` and `netconf.so` by the pages whose scripts call their natives (`src/bnx/include/photo.inc`,
 `src/bnx/include/moviedata.inc`, `src/bnx/include/netconf.inc`: the photo pages, the movie pages, the downloads
-and the network settings).
+and the network settings), `player.so` by the music channel (`src/bnx/music/`, natives `playerCommand` and
+`playerSync`).
 
 The scripts go next to the encrypted modules, in `/opt0/bn/script/`, and run where a page names
 them: `<SCRIPT src="../parts/album_item.amx" ...>` (`docs/scripts.md`). The page XMLs come with

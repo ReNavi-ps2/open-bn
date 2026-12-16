@@ -2,8 +2,8 @@
 
 `src/` is the Sony code decompiled from scratch; `ref/` holds the libraries that `bn` links and
 that exist (or existed) as source outside Sony: each tree is the upstream release the binary was
-built from, with the changes Sony's build had. Every change below was read off the original code
-or data.
+built from, with the changes needed to reproduce the binary. Every change below was read off the
+original code or data; none is a tuning of the compiler output.
 
 How to read this file:
 
@@ -12,29 +12,56 @@ How to read this file:
 - **Build**: the units and their flags are rows of `config/units.txt` (the base command is `-O2`;
   a later `-O` in the row overrides it). Asflags `-g2` mean gas runs with `mips_optimize=1`: it
   does not move instructions into branch delay slots, so the `nop`s gcc left stay where they are.
+  Some units are compiled with the path the original build used, so that `__FILE__` (assert and
+  error messages) is the same string: `config/unit_paths.txt`.
 - **Deviations** come from a `diff -r` of the tree against the upstream archive; files only used
   to build the tree (configure output, generated sources) are listed apart.
+- A comment in a vendored file may not change the number of lines: `__LINE__` and `#line` reach the
+  binary through the asserts.
 
 The libraries are listed in alphabetical order of their directory.
 
-## gcc-2.95.2 — pieces of libgcc
+## d3des-5.09 — Richard Outerbridge's D3DES (player.so)
+
+- **Upstream**: D3DES V5.09 (public domain), `d3des.tar.gz` from
+  `ftp.funet.fi/pub/crypt/cryptography/symmetric/des/` (sha256
+  `c73ff45ea71945f98400b6c7a07980928919f31ed54b71b8b0f7cfa38e6016e2`): `d3des.c`, `d3des.h`, `readme`.
+- **Build**: one unit, `d3des.c`, at the base `-O2` with `-Iref/d3des-5.09`.
+- **Deviations**: the OpenMG core keeps the key schedule in the caller: `deskey(key, keyout)` and
+  `des(inblock, outblock, keys, mode)` take it as an argument (for `DE1` `des` reverses it into a local),
+  `usekey` is static and `cpkey` and the double/triple-length functions are gone; `KnL`, `KnR`, `Kn3`
+  and `Df_Key` stay, unused, as in the binary's `.data`.
+
+## gcc-2.95.2 — pieces of libgcc and crtstuff
 
 - **Upstream**: gcc 2.95.2, `docker/sonygcc/gcc-2.95.2.tar.gz` (the tarball the toolchain is built
   from; sha256 `064e1cb06ea5d2f4a07ec46c1c64d771f74d04f404b6a6766bca2477f7d72482`).
-- **Build**: `libgcc2.c` and `fp-bit.c` are not units: the `src/lib/` units define one
-  `L_<section>` and include them, as the libgcc build does (`L_moddi3` at `-g` with asflags `-g2`, `L_floatdisf`, `L_df_to_si`,
+- **Build**: `crtstuff.c` and `crtstuff_end.c` are units of their own (no flags). `libgcc2.c` and
+  `fp-bit.c` are not units: the `src/lib/` units define one `L_<section>` and include them, as the
+  libgcc build does (`L_moddi3` at `-g` with asflags `-g2`, `L_floatdisf`, `L_df_to_si`,
   `L_df_to_usi`, `L_si_to_df`), with `-Iref/gcc-2.95.2`. The libgcc members linked into the
-  modules (`docs/building.md`) are units of the module: `frame.c`, `cp/exception.cc`,
+  modules (`docs/modules.md`) are units of the module: `frame.c`, `cp/exception.cc`,
   `cp/tinfo.cc`, `cp/tinfo2.cc` and `cp/new.cc` directly, `L_eh` of `libgcc2.c`, `L_op_delete` of
   `cp/new2.cc` and `L_op_new` of `cp/new1.cc` through `src/modules/libgcc/`, with the flags of the
   libgcc build (`config/modules/top/units.txt`, `config/modules/moviedata/units.txt`).
 - **Same as upstream**: `libgcc2.c`, `longlong.h`, `fp-bit.c` (from `gcc/config/fp-bit.c`). They are
-  the vanilla files: the Sony patch of `libgcc2.c` (applied in the toolchain build) only touches
-  the `L_bb` section, which is not compiled here. For the modules: `frame.c`, `frame.h`, `eh-common.h`,
+  the vanilla files: the Sony patch of `libgcc2.c` (applied in the toolchain build) only has
+  hunks after the sections compiled here. For the modules: `frame.c`, `frame.h`, `eh-common.h`,
   `dwarf2.h`, `gthr.h`, `gthr-posix.h`, `gansidecl.h`, `cp/exception.cc`, `cp/new.cc`, `cp/new1.cc`, `cp/new2.cc`,
-  `cp/tinfo.cc`, `cp/tinfo.h`, `cp/tinfo2.cc` (from `gcc/`) and `ansidecl.h` (from `include/`).
+  `cp/tinfo.cc`, `cp/tinfo.h`, `cp/tinfo2.cc`, `machmode.h`, `machmode.def` (from `gcc/`), `ansidecl.h`
+  and `getopt.h` (from `include/`). `machmode.h` and `getopt.h` only add the types that the stabs of the
+  `-g` libgcc members of `player.so` record.
 - **Deviations**:
-  - `defaults.h`, `machmode.h`: empty placeholders; the compiled sections need nothing from them.
+  - `crtstuff.c` / `crtstuff_end.c`: only the functions that are in the binary, rebuilt from it
+    (the crtbegin half: `call_gmon_start`, `__do_global_dtors_aux`, `fini_dummy`, `frame_dummy`,
+    `init_dummy`; the crtend half: `__do_global_ctors_aux`, `init_dummy`). Upstream is one file
+    compiled twice (`-DCRT_BEGIN`, `-DCRT_END`); here it is two files because each unit is one
+    source. The section switches keep the upstream mechanism (an `asm` that moves the call into
+    `.init`/`.fini`), written as string literals instead of the target macros.
+  - `call_gmon_start` keeps the address of the weak `__gmon_start__` in a local before calling it
+    (the binary calls through the register, it does not reload the GOT slot).
+  - `defaults.h`: an empty placeholder; the compiled sections need nothing from it.
+  - `tm.h`: only the nine types of the target's `tm_file` chain that the stabs of `player.so` give.
   - `tconfig.h`: generated by the gcc build, written here with the target macros libgcc2.c and
     frame.c read (`WORDS_BIG_ENDIAN 0`, `BITS_PER_UNIT 8`, `LONG_DOUBLE_TYPE_SIZE 64`,
     `SUPPORTS_WEAK 1`, `DWARF2_UNWIND_INFO 1`, `STACK_GROWS_DOWNWARD`, `FIRST_PSEUDO_REGISTER 76`).
@@ -86,6 +113,17 @@ The libraries are listed in alphabetical order of their directory.
     smoothing case (`INPUT_SMOOTHING_SUPPORTED` stays defined).
   - `jdmarker.c`: `first_marker` returns `FALSE` after the `ERREXIT2` of a missing SOI, because
     the fork's `error_exit` returns.
+
+## linux-2.2.19 — kernel headers of the PSBBN build (player.so)
+
+- **Upstream**: Linux 2.2.19, `linux-2.2.19.tar.gz` from `mirrors.edge.kernel.org/pub/linux/kernel/v2.2/`
+  (sha256 `0c6859b6167490f90a448eac08086792c5a593dc3ff56c6dc1ee2e447948d0ff`): only the 35 headers that
+  `<linux/fs.h>` reads, with `include/asm` a link to `asm-mips`.
+- **Why**: PSBBN was built against the 2.2.19 kernel, and `hdp_playfunc.c` matches only with its headers;
+  with the kit's 2.2.1 headers the static names and a common differ.
+- **Build**: `-isystem ref/linux-2.2.19/include` in the row of `hdp_playfunc.c`
+  (`config/modules/player/units.txt`), before the kit's.
+- **Deviations**: none.
 
 ## libmng-1.0.3 — MNG animations
 
@@ -176,13 +214,24 @@ The libraries are listed in alphabetical order of their directory.
     and the property natives; the packed test is `> UCHAR_MAX` instead of `UNPACKEDMAX`.
   - `amxcons.cpp`: the module `smallext_cons`, only `getstring` and `printf`, both `return 0`.
 
+## snacc-1.3bbn — the C runtime of the snacc ASN.1 compiler (player.so)
+
+- **Upstream**: snacc 1.3, Debian's `snacc_1.3bbn.orig.tar.gz` (snapshot.debian.org, sha256
+  `351f268989a87ab4037eeb42e4312c96ad4590f1200e8831543880cfea40de69`): `c-lib/src/*.c`, `c-lib/inc/*.h`,
+  `snacc.h`, `policy.h`, `snaccconfig.h`.
+- **Build**: the `ebuf` variant, as the `.mdebug` names it: the units of `config/modules/player/units.txt`
+  at the base `-O2` with `-DUSE_EXP_BUF -Iref/snacc-1.3bbn -Iref/snacc-1.3bbn/c-lib/inc`.
+- **Deviations**: `asn-any.c` and `asn-any.h` use the two-argument `PrintFcn` of the interface before 1.3,
+  as the binary does.
+
 ## sqlite-2.7.2
 
 - **Upstream**: SQLite 2.7.2, the tarball of check-in `version-2.7.2`
   (https://www.sqlite.org/src/tarball/version-2.7.2/sqlite.tar.gz, generated by the server; the
   copy compared had sha256 `8c5cb45a89cf7e014f90b5c65e59aed6f23c1deaa59f80e7ac990d215c8c466f`).
 - **Build**: 22 units at the base `-O2 -g -DTHREADSAFE=1` (`-DHAVE_USLEEP=1` on `main.c` and
-  `os.c`), asflags `-g2`, with `-Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src`.
+  `os.c`), asflags `-g2`, with `-Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src`. The `src/` units
+  are compiled as `./src/<file>.c`, the path of the original build (`config/unit_paths.txt`).
 - **Generated** (`gen/`, what the upstream makefile produces): `parse.c`/`parse.h`/`parse.out` by
   lemon from `parse.y` (a copy of `src/parse.y`), `opcodes.c`/`opcodes.h`, and `sqlite.h` from
   `src/sqlite.h.in` (version 2.7.2, encoding iso8859); `lemon.c` is `tool/lemon.c` ported from
@@ -203,7 +252,7 @@ The libraries are listed in alphabetical order of their directory.
   own context, the `SSLCERT_*` layer, RCOM control commands, run-time buffer sizes). Many SSLeay
   files are split into several translation units, as the original build compiled them.
 - **Build**: 294 units at `-O0 -g`, asflags `-g2`; `-DDES_PTR` on three DES units, `-DPURIFY` on
-  `md5_dgst.c`.
+  `md5_dgst.c`. Units with a `__FILE__` use the original relative path (`config/unit_paths.txt`).
 
 ## tiff-3.4beta037 — libtiff
 
@@ -213,7 +262,9 @@ The libraries are listed in alphabetical order of their directory.
   292, as in the binary; the codecs present (CCITT, LZW, PackBits, ThunderScan, NeXT, SGILog,
   no JPEG/ZIP/PixarLog) agree.
 - **Build**: 28 units at `-O1 -DHOST_BIGENDIAN=0 -g`, asflags `-g2`; `tif_unix.c` adds
-  `-DHAVE_MMAP` (the binary has the mmap variants of `_tiffMapProc`/`_tiffUnmapProc`).
+  `-DHAVE_MMAP` (the binary has the mmap variants of `_tiffMapProc`/`_tiffUnmapProc`). The 8
+  units whose `__FILE__` is in the binary are compiled as `../libtiff/<file>.c`, the path of the original build
+  (`config/unit_paths.txt`).
 - **Generated**: `port.h` (written by hand after `BuildPortDotH()` of `configure`:
   `HOST_FILLORDER`, `HOST_BIGENDIAN 0`, `INLINE`, `GLOBALDATA`, `dblparam_t`), `tiffvers.h` (the
   version string), `tif_fax3sm.c` (the output of `mkg3states -c const`, as the upstream makefile

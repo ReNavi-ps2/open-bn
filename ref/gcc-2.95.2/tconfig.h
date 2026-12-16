@@ -1,7 +1,8 @@
 /* tconfig.h -- NOT a file of the gcc tarball: the gcc build GENERATES it
    (rule `tconfig.h` in the Makefile), including gansidecl.h (which brings
    ansidecl.h, from include/ of the tarball) and the chain of the target's
-   `tm_file`. This is the minimum needed to compile libgcc2.c
+   `tm_file` (config/mips/xm-mips.h includes tm.h; here tm.h has only the
+   types of that chain, for the stabs). This is the minimum needed to compile libgcc2.c
    for the target of this project (mipsel-linux, PS2 Linux Kit): only the
    macros that libgcc2.c (outside the L_bb/L_trampoline sections) and
    frame.c actually read.
@@ -27,6 +28,7 @@
 #define GCC_TCONFIG_SHIM_H
 
 #include "gansidecl.h"
+#include "tm.h"
 
 #define WORDS_BIG_ENDIAN 0
 #define BITS_PER_UNIT 8

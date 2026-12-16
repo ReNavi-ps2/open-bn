@@ -17,11 +17,15 @@ TARGET all of them are built.
 3. Link: the shared libraries go into build/libs/ (from build/dl/, tools/fetch.py, and the kit);
    ld 2.9EE links the crt files and the units in the order of config/units.txt; the result is
    stripped into build/bn.elf.
-A module is built the same way from config/modules/<name>/units.txt, without assets: its objects
-go into build/modules/<name>/obj/, and ld -shared links them with the crt files, without libraries
-(the undefined symbols of a module are resolved by bn and the libraries it has loaded), into
+A module is built the same way from config/modules/<name>/units.txt: its objects go into
+build/modules/<name>/obj/, and ld -shared links them with the crt files, without libraries (the
+undefined symbols of a module are resolved by bn and the libraries it has loaded), into
 build/modules/<name>.so; every symbol it imports must be defined by build/bn.elf or one of those
-libraries, as bn's dlopen requires.
+libraries, as bn's dlopen requires. A module with a config/modules/<name>/assets.txt
+(name | address | bytes | sha1 prefix | file) takes those bytes from its original,
+orig/modules/<name>.so, into assets/modules/<name>/<file>; config/modules/<name>/link.txt, if
+present, has one `key value` per line: soname <name> (default <name>.so), version-script <file>
+(ld --version-script) and `strip no` (the module is ld's output, not stripped).
 
 4. Scripts: every src/bnx/<path>.sma is compiled by the Small compiler (docs/scripts.md) into
    build/script/<path>.amx, a plain AMX program that bn loads without decrypting it when a page
@@ -191,6 +195,57 @@ def assets():
     return wrote
 
 
+def module_assets(name):
+    """Writes the changed assets of a module (config/modules/<name>/assets.txt, from
+    orig/modules/<name>.so, each checked against its SHA1 prefix); returns how many."""
+    conf, orig = f'{MODULES}/{name}/assets.txt', f'orig/modules/{name}.so'
+    if not os.path.exists(conf):
+        return 0
+    if not os.path.exists(orig):
+        fail(f'{orig} missing: the assets of {name}.so are cut from the original module (see {conf})')
+    from elftools.elf.elffile import ELFFile
+    import io
+    raw = open(orig, 'rb').read()
+    secs = [s.header for s in ELFFile(io.BytesIO(raw)).iter_sections()
+            if s.header.sh_type != 'SHT_NOBITS' and s.header.sh_size]
+    wrote = 0
+    for asset, addr, size, want, dest in rows(conf):
+        a, n = int(addr, 16), int(size)
+        h = next((h for h in secs if h.sh_addr <= a and a + n <= h.sh_addr + h.sh_size), None)
+        if h is None:
+            fail(f'asset {asset}: 0x{a:x}+{n} is outside the sections of {orig}')
+        b = raw[h.sh_offset + a - h.sh_addr:][:n]
+        if not sha1(b).startswith(want.lower()):
+            fail(f'asset {asset}: SHA1 of 0x{a:x}+{n} of {orig} does not start with {want}')
+        text = '\n'.join([f'/* {asset}: from {orig} (tools/build.py), do not edit. */']
+                         + ['    ' + ', '.join(f'0x{x:02x}' for x in b[i:i + 12]) + ','
+                            for i in range(0, n, 12)]) + '\n'
+        path = os.path.join('assets', 'modules', name, dest)
+        if not os.path.exists(path) or open(path).read() != text:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, 'w').write(text)
+            wrote += 1
+    return wrote
+
+
+def link_options(name):
+    """(soname, ld options, strip) of a module from config/modules/<name>/link.txt."""
+    soname, opts, strip = f'{name}.so', '', True
+    p = f'{MODULES}/{name}/link.txt'
+    for key, val in (l.split(None, 1) for l in (r[0] for r in rows(p))) if os.path.exists(p) else ():
+        if key == 'soname':
+            soname = val
+        elif key == 'version-script':
+            if not os.path.exists(val):
+                fail(f'{p}: {val} missing')
+            opts += f' --version-script {val}'
+        elif key == 'strip' and val == 'no':
+            strip = False
+        else:
+            fail(f'{p}: unknown option {key} {val}')
+    return soname, opts, strip
+
+
 def check_toolchain():
     if os.environ.get('NO_CHECK_TOOLCHAIN') == '1':
         return
@@ -207,9 +262,19 @@ def compile_cmds(src, cflags, asflags, d):
     # the unit's -I before the kit's headers: a header of the unit is not hidden by a system header
     # with the same name (glibc has an err.h, SSL-C has its own). The kit's headers are system headers:
     # g++ 2.95 rejects in a user header the `char ip_opts[40]` member of `struct ip_opts` of <bits/in.h>,
-    # which every C++ unit including <netinet/in.h> reads (netconf.so).
-    inc = ' '.join([INC_CXX if is_cxx else INC_C] + [f for f in flags if f.startswith('-I')] + [f'-isystem {KIT}/usr/include'])
-    rest = ' '.join(f for f in flags if not f.startswith('-I'))
+    # which every C++ unit including <netinet/in.h> reads (netconf.so). A unit's -isystem directory
+    # (the 2.2.19 kernel headers of ref/linux-2.2.19, player.so) comes before the kit's too.
+    incs, rest = [], []
+    it = iter(flags)
+    for f in it:
+        if f.startswith('-I'):
+            incs.append(f)
+        elif f == '-isystem':
+            incs += [f, next(it)]
+        else:
+            rest.append(f)
+    inc = ' '.join([INC_CXX if is_cxx else INC_C] + incs + [f'-isystem {KIT}/usr/include'])
+    rest = ' '.join(rest)
     cc = f'{TOOL}/g++' if is_cxx else f'{TOOL}/gcc -Wimplicit-function-declaration'
     return (f'{cc} -B{TOOL}/ -S -O2 {inc} {rest} {FIXED_TIME} -Wp,-MD,{d}/out.d -o {d}/out.s {src}',
             f'{AS} -mips2 -m5900 {asflags} -o {d}/out.o {d}/out.s')
@@ -242,8 +307,9 @@ def compile_unit(src, cflags, asflags, obj=OBJ):
         err = [l for l in r.stderr.splitlines() if 'error' in l.lower()][:5] or r.stderr.splitlines()[-5:]
         return True, [f'{src}: compilation failed'] + [f'    {l}' for l in err]
     implicit = re.findall(r"implicit declaration of function [`'\"]?(\w+)", r.stderr)
-    # an error in our code; the third-party libraries of ref/ have a few as shipped
-    if implicit and src.startswith('src/'):
+    # an error in our code; the third-party libraries of ref/ have a few as shipped, and so has the
+    # OpenMG core of player.so (src/modules/player/tcore/, Sony's code, as the original was built)
+    if implicit and src.startswith('src/') and not src.startswith('src/modules/player/tcore/'):
         return True, [f'{src}: implicit declaration of {", ".join(sorted(set(implicit)))}']
     r = run(gas)
     if r.returncode:
@@ -300,12 +366,14 @@ def link_module(name, units, obj):
     for p in (unstripped, so):
         if os.path.exists(p):
             os.remove(p)
-    r = run(f'{LD} -m elf32lsmip -shared -soname {name}.so -o {unstripped} -Map {d}/{name}.map {" ".join(objs)}')
+    soname, opts, strip = link_options(name)
+    r = run(f'{LD} -m elf32lsmip -shared -soname {soname}{opts} -o {unstripped} -Map {d}/{name}.map '
+            f'{" ".join(objs)}')
     if r.returncode:
         fail(f'link of {name}.so failed\n{r.stderr}')
     for l in r.stderr.splitlines():
         print(f'warning: ld: {l}', file=sys.stderr)
-    r = run(f'{STRIP} -o {so} {unstripped}')
+    r = run(f'{STRIP} -o {so} {unstripped}') if strip else run(f'cp {unstripped} {so}')
     if r.returncode:
         fail(f'strip: {r.stderr.strip()}')
     check_imports(so)
@@ -439,6 +507,10 @@ def main():
     if '--no-assets' not in args and any(t.is_bn for t in tgts):
         n = assets()
         print(f'assets     {n} written' if n else 'assets     up to date')
+    for t in tgts:
+        if not t.is_bn and '--no-assets' not in args and os.path.exists(f'{MODULES}/{t.name}/assets.txt'):
+            n = module_assets(t.name)
+            print(f'assets     {t.name}: {n} written' if n else f'assets     {t.name}: up to date')
     with ThreadPoolExecutor(jobs) as ex:
         res = {t.name: list(ex.map(lambda u: compile_unit(*u, t.obj), units)) for t, units in work}
     errs = []
