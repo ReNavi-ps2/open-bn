@@ -1,0 +1,11 @@
+# Assets of the ispconf module, extracted from the user's orig/modules/ispconf.so at build time
+# (never committed: docs/original-bytes.md). tools/extract_assets.py checks the SHA1 and writes
+# assets/modules/ispconf/<file>, included by a path relative to the source (ispconf.cpp:
+# `#include "../../../assets/modules/ispconf/encrypted_auth_data.inc"`).
+#
+# name | address | bytes | sha1 | file in assets/modules/ispconf/
+#
+# The pass phrase and the encrypted authentication data that the module gives to sceDNAS2Init to
+# download the ISP settings (src/modules/ispconf/ispconf.cpp).
+pass_phrase         | 0x60032CE0 | 8     | b74431d2fa3e956b | pass_phrase.inc
+encrypted_auth_data | 0x60032CE8 | 65856 | 82764bdbb5a1d467 | encrypted_auth_data.inc

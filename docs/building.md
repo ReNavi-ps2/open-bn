@@ -98,8 +98,8 @@ wget -O top.so.new http://<pc>:8000/modules/top.so && chmod 700 top.so.new && mv
 `top.so` is loaded by the Top Menu (`/opt0/bn/script/top.xml`) at every boot, `photo.so`,
 `moviedata.so` and `netconf.so` by the pages whose scripts call their natives (`src/bnx/include/photo.inc`,
 `src/bnx/include/moviedata.inc`, `src/bnx/include/netconf.inc`: the photo pages, the movie pages, the downloads
-and the network settings), `player.so` by the music channel (`src/bnx/music/`, natives `playerCommand` and
-`playerSync`).
+and the network settings), `player.so` by the music channel (`src/bnx/music/`, native `playerExecCommand`). `ispconf.so` is built
+but no ReNavi script loads it (the ISP update flow was removed from `src/bnx/`).
 
 The scripts go next to the encrypted modules, in `/opt0/bn/script/`, and run where a page names
 them: `<SCRIPT src="../parts/album_item.amx" ...>` (`docs/scripts.md`). The page XMLs come with
