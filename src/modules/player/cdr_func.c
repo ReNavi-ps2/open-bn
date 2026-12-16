@@ -18,6 +18,21 @@
 /* The bytes of a second of CD audio: 44.1 kHz, 16-bit stereo. */
 #define CDRIP_BYTES_PER_SEC (CD_FRAMES * CD_FRAMESIZE_RAW)
 
+/* The read attempts of the IOP for one request of the ps2cdvd driver (asm/ps2/cdrom.h of the kernel). */
+#define PS2CDVDIO_CHANGETRYCNT _IO('V', 5)
+
+/*
+ * The speed of the rip. At the maximum (20) the drive of the console reads no CD-DA: EIO after 15 s, then no audio
+ * at any speed for minutes. 4x reads the same bytes as 1x.
+ */
+#define CDRIP_SPEED 4
+/*
+ * The IOP attempts while ripping: a block the kernel cannot read costs up to 16 reads of 50 attempts each, 60-100 s;
+ * with 5 it costs 6-12 s and good blocks read the same.
+ */
+#define CDRIP_TRYCOUNT 5
+#define CDVD_TRYCOUNT  50 /* the kernel's default, back after the rip */
+
 CDRIP cdrip;
 static pthread_t cdripping;
 
@@ -61,11 +76,15 @@ static int CdStop(void)
 	if (cdrip.fd < 0) {
 		return -1;
 	}
-	if (ioctl(cdrip.fd, CDROM_SELECT_SPEED, 2) >= 0) {
-		cdrip.ra.addr.lba = cdrip.lba[0];
-		cdrip.ra.nframes = 32;
-		ioctl(cdrip.fd, CDROMREADAUDIO, &cdrip.ra);
-	}
+	/*
+	 * The read of the first frames at 2x is needed: after a rip with errors the audio output clicked every second
+	 * until something read from the start of the disc.
+	 */
+	ioctl(cdrip.fd, CDROM_SELECT_SPEED, 2);
+	ioctl(cdrip.fd, PS2CDVDIO_CHANGETRYCNT, CDVD_TRYCOUNT);
+	cdrip.ra.addr.lba = cdrip.lba[0];
+	cdrip.ra.nframes = 32;
+	ioctl(cdrip.fd, CDROMREADAUDIO, &cdrip.ra);
 	close(cdrip.fd);
 	cdrip.fd = -1;
 	return 0;
@@ -140,7 +159,8 @@ int CdRippingThread(void *arg)
 		retcode = -255;
 		goto out;
 	}
-	err = ioctl(cdrip.fd, CDROM_SELECT_SPEED, 20);
+	ioctl(cdrip.fd, CDROM_SELECT_SPEED, CDRIP_SPEED);
+	ioctl(cdrip.fd, PS2CDVDIO_CHANGETRYCNT, CDRIP_TRYCOUNT);
 	iEntryCount = 0;
 	for (iTrkCount = cdrip.tochdr.cdth_trk0; iTrkCount <= cdrip.tochdr.cdth_trk1 + 1; iTrkCount++) {
 		cdrip.lba[iEntryCount] = cdrip.toc[iEntryCount].cdte_addr.lba;
@@ -202,7 +222,6 @@ int CdRippingThread(void *arg)
 		ofs = 0;
 		while (cdrip.ra.addr.lba < end) {
 			ret = -255;
-read:
 			if (cdrip.cancel) {
 				cdrip.status = 0;
 				if (cdrip.fd > 0) {
@@ -226,32 +245,25 @@ read:
 					retcode = -255;
 					goto out;
 				}
-				ioctl(cdrip.fd, CDROM_SELECT_SPEED, 2);
+				ioctl(cdrip.fd, CDROM_SELECT_SPEED, CDRIP_SPEED);
 				printf("CDROMREADAUDIO error:%d(retry=%d)\n", err, r);
 			}
-			if (err == 0) {
-				bytes = n * CD_FRAMESIZE_RAW;
-				if (write(iPcmFd, cdrip.buf + ofs * CD_FRAMESIZE_RAW, bytes) != bytes) {
-					cdrip.status = 0;
-					CdStop();
-					retcode = -255;
-					goto out;
-				}
-				frames = cdrip.ra.nframes;
-				cdrip.ra.addr.lba += frames;
-			} else {
+			if (err != 0) {
 				printf("CDROMREADAUDIO error SECTOR = %d LENGTH = %d\n", cdrip.ra.addr.lba,
 				    cdrip.ra.nframes);
-				if ((stats.disc_type == CDP_DISC_PSCDDA || stats.disc_type == CDP_DISC_PS2CDDA)
-				    && (cdrip.toc[iEntryCount + 1].cdte_ctrl & CDROM_DATA_TRACK)) {
-					if (--cdrip.ra.nframes > 0) {
-						goto read;
-					}
-					break;
-				}
-				retcode = ret;
+				/* an unreadable block (32 frames, 0.43 s) is written as silence instead of ending the rip */
+				bzero(cdrip.buf + ofs * CD_FRAMESIZE_RAW, n * CD_FRAMESIZE_RAW);
+				err = 0;
+			}
+			bytes = n * CD_FRAMESIZE_RAW;
+			if (write(iPcmFd, cdrip.buf + ofs * CD_FRAMESIZE_RAW, bytes) != bytes) {
+				cdrip.status = 0;
+				CdStop();
+				retcode = -255;
 				goto out;
 			}
+			frames = cdrip.ra.nframes;
+			cdrip.ra.addr.lba += frames;
 			iRipSector += cdrip.ra.nframes;
 			cdrip.ra.nframes = 32;
 			n = 32;
