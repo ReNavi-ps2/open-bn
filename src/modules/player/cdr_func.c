@@ -303,7 +303,7 @@ read:
 	database_method("scei_jukebox", "BEGIN", 0, 0);
 	for (iTrkCount = 1; iTrkCount < 1000; iTrkCount++) {
 		bzero(name, sizeof(name));
-		sprintf(name, "%s%d", "\xe3\x82\xa2\xe3\x83\xab\xe3\x83\x90\xe3\x83\xa0", iTrkCount);
+		sprintf(name, "%s%d", "Album", iTrkCount);
 		sprintf(sql, "format = -1 AND albumname = '%s'", name);
 		r = database_method("scei_jukebox", "SELECT", "albumname", sql);
 		if (r == 0) {
@@ -350,11 +350,10 @@ read:
 		sprintf(sql,
 		    "'%s', '%s%d', '%s', '%04d-%02d-%02d %02d:%02d:%02d', '%d', '%d', '%02d:%02d:%02d', '0', '%s', "
 		    "'/opt0/bn/openmg/ripping.tur', '', '%s%d', '%s'",
-		    name, "\xe3\x83\x88\xe3\x83\xa9\xe3\x83\x83\xe3\x82\xaf", iEntryCount + 1, cdrip.path, date[0],
+		    name, "Track", iEntryCount + 1, cdrip.path, date[0],
 		    date[1], date[2], date[3], date[4], date[5], iEntryCount + 1, size, h, m, s,
-		    "\xe4\xb8\x8d\xe6\x98\x8e",
-		    "\x83g\x83\x89\x83"
-		    "b\x83N",
+		    "Unknown",
+		    "Track",
 		    iEntryCount + 1, "\x95s\x96\xbe");
 		database_method("scei_jukebox", "INSERT", sql,
 		    "albumname, songname, url, importdate, trackno, datasize, length, format, artistname, "
@@ -374,7 +373,7 @@ read:
 	    "'%s', '%s', '%04d-%02d-%02d %02d:%02d:%02d', '%s', '%d', '%02d:%02d:%02d', '-1', '%d', '%d', '%s', '', "
 	    "'%s'",
 	    name, discid, date[0], date[1], date[2], date[3], date[4], date[5], cdrip.dir, tracks, h, m, s, r + 1,
-	    total, "\xe4\xb8\x8d\xe6\x98\x8e", "\x95s\x96\xbe");
+	    total, "Unknown", "\x95s\x96\xbe");
 	database_method("scei_jukebox", "INSERT", sql,
 	    "albumname, discid, importdate, url, trackno, length, format, album_no, datasize, artistname, "
 	    "albumname2, artistname2");

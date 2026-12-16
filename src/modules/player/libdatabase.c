@@ -238,9 +238,9 @@ int dbSalvageContents(void)
 				sec = secs % 3600 % 60;
 				sprintf(length, "%02d:%02d:%02d", hour, min, sec);
 				sprintf(values, "'%s', %d, '%s%d', '%s%d', %d, '%s', 0, now(), '%s', '%s'", pcm,
-				    pcmStat.st_size, "\343\202\242\343\203\253\343\203\220\343\203\240", albumNo,
-				    "\343\203\210\343\203\251\343\203\203\343\202\257", track, track, discs[i]->d_name,
-				    length, "\344\270\215\346\230\216");
+				    pcmStat.st_size, "Album", albumNo,
+				    "Track", track, track, discs[i]->d_name,
+				    length, "Unknown");
 				database_method(DB_TABLE, "INSERT", values,
 				    "url, datasize, albumname, songname, trackno, discid, format, importdate, length, artistname");
 			}
@@ -251,8 +251,8 @@ int dbSalvageContents(void)
 				sec = secs % 3600 % 60;
 				sprintf(length, "%02d:%02d:%02d", hour, min, sec);
 				sprintf(values, "%d, '%s%d', '%s/%s', %d, '%s', %d, -1, '%s'", albumNo,
-				    "\343\202\242\343\203\253\343\203\220\343\203\240", albumNo, dir, albums[j]->d_name,
-				    tracks, length, total, "\344\270\215\346\230\216");
+				    "Album", albumNo, dir, albums[j]->d_name,
+				    tracks, length, total, "Unknown");
 				albumNo++;
 				database_method(DB_TABLE, "INSERT", values,
 				    "album_no, albumname, url, trackno, length, datasize, format, artistname");
@@ -356,7 +356,7 @@ int database_init(void)
 	strcpy(sql, "format = -2");
 	if (database_method(DB_TABLE, "SELECT", "oid", sql) <= 0) {
 		sprintf(sql, "'0', '%s1', -2, '%04d-%02d-%02d %02d:%02d:%02d'",
-		    "\343\201\212\346\260\227\343\201\253\345\205\245\343\202\212", tm.tm_year + 1900, tm.tm_mon + 1,
+		    "Favorite", tm.tm_year + 1900, tm.tm_mon + 1,
 		    tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
 		database_method(DB_TABLE, "INSERT", sql, "url, albumname, format, importdate");
 	}
