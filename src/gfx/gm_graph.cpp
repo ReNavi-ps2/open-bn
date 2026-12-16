@@ -1252,16 +1252,12 @@ inline void gm_graph::DisableLight(int idx, bool clearFlag)
 
 inline void gm_graph::Color(const vec4 &c)
 {
-	if (fColor.x == c.x && fColor.y == c.y && fColor.z == c.z && fColor.w == c.w)
-		return;
 	fColor = c;
 	fFlagsB |= 0x80000;
 }
 
 inline void gm_graph::Color(float r, float g, float b, float a)
 {
-	if (fColor.x == r && fColor.y == g && fColor.z == b && fColor.w == a)
-		return;
 	const vec4 &c = vec4(r, g, b, a);
 	fFlagsB |= 0x80000;
 	fColor = c;
@@ -1269,16 +1265,12 @@ inline void gm_graph::Color(float r, float g, float b, float a)
 
 inline void gm_graph::Diffuse(const vec4 &c)
 {
-	if (fDiffuse.x == c.x && fDiffuse.y == c.y && fDiffuse.z == c.z && fDiffuse.w == c.w)
-		return;
 	fDiffuse = c;
 	fFlagsB |= 0x100000;
 }
 
 inline void gm_graph::Diffuse(float r, float g, float b, float a)
 {
-	if (fDiffuse.x == r && fDiffuse.y == g && fDiffuse.z == b && fDiffuse.w == a)
-		return;
 	const vec4 &c = vec4(r, g, b, a);
 	fFlagsB |= 0x100000;
 	fDiffuse = c;
@@ -1837,8 +1829,6 @@ inline void gm_graph::SetLayer(int idx)
 inline void gm_graph::BlendFunc(int mode)
 {
 	gm_layer *l = fCurLayerPtr;
-	if (l->fBlendSrc == mode)
-		return;
 	l->fBlendSrc = mode;
 	int idx = fCurLayerIndex;
 	fLayerActiveMask |= 0x10000 << idx;
@@ -1950,8 +1940,6 @@ inline void gm_graph::TexFilter(int a, int b)
 
 inline void gm_graph::TexWrap(int a, int b)
 {
-	if (fCurLayerPtr->fTexWrapA == a && fCurLayerPtr->fTexWrapB == b)
-		return;
 	fCurLayerPtr->fTexWrapA = a;
 	fCurLayerPtr->fTexWrapB = b;
 	fLayerActiveMask |= 4096 << fCurLayerIndex;
@@ -1959,18 +1947,12 @@ inline void gm_graph::TexWrap(int a, int b)
 
 inline void gm_graph::TexCrop(const vec4 &c)
 {
-	if (fCurLayerPtr->fTexCrop.x == c.x && fCurLayerPtr->fTexCrop.y == c.y && fCurLayerPtr->fTexCrop.z == c.z
-	    && fCurLayerPtr->fTexCrop.w == c.w)
-		return;
 	fCurLayerPtr->fTexCrop = c;
 	fLayerActiveMask |= 0x10000000 << fCurLayerIndex;
 }
 
 inline void gm_graph::TexCrop(float x, float y, float z, float w)
 {
-	if (fCurLayerPtr->fTexCrop.x == x && fCurLayerPtr->fTexCrop.y == y && fCurLayerPtr->fTexCrop.z == z
-	    && fCurLayerPtr->fTexCrop.w == w)
-		return;
 	const vec4 &c = vec4(x, y, z, w);
 	fCurLayerPtr->fTexCrop = c;
 	fLayerActiveMask |= 0x10000000 << fCurLayerIndex;
