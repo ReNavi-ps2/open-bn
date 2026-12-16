@@ -13,6 +13,7 @@
 #include <sys/ioctl.h>
 #include "cdp_common.h"
 #include "hdp_common.h"
+#include "app/uistrings.h"
 
 /* The bytes of a second of CD audio: 44.1 kHz, 16-bit stereo. */
 #define CDRIP_BYTES_PER_SEC (CD_FRAMES * CD_FRAMESIZE_RAW)
@@ -303,7 +304,7 @@ read:
 	database_method("scei_jukebox", "BEGIN", 0, 0);
 	for (iTrkCount = 1; iTrkCount < 1000; iTrkCount++) {
 		bzero(name, sizeof(name));
-		sprintf(name, "%s%d", "Album", iTrkCount);
+		sprintf(name, "%s%d", bnMusicStrings[MUSIC_ALBUM], iTrkCount);
 		sprintf(sql, "format = -1 AND albumname = '%s'", name);
 		r = database_method("scei_jukebox", "SELECT", "albumname", sql);
 		if (r == 0) {
@@ -350,11 +351,11 @@ read:
 		sprintf(sql,
 		    "'%s', '%s%d', '%s', '%04d-%02d-%02d %02d:%02d:%02d', '%d', '%d', '%02d:%02d:%02d', '0', '%s', "
 		    "'/opt0/bn/openmg/ripping.tur', '', '%s%d', '%s'",
-		    name, "Track", iEntryCount + 1, cdrip.path, date[0],
+		    name, bnMusicStrings[MUSIC_TRACK], iEntryCount + 1, cdrip.path, date[0],
 		    date[1], date[2], date[3], date[4], date[5], iEntryCount + 1, size, h, m, s,
-		    "Unknown",
-		    "Track",
-		    iEntryCount + 1, "\x95s\x96\xbe");
+		    bnMusicStrings[MUSIC_UNKNOWN],
+		    bnMusicStrings[MUSIC_TRACK_SJIS],
+		    iEntryCount + 1, bnMusicStrings[MUSIC_UNKNOWN_SJIS]);
 		database_method("scei_jukebox", "INSERT", sql,
 		    "albumname, songname, url, importdate, trackno, datasize, length, format, artistname, "
 		    "usagerule, albumname2, songname2, artistname2");
@@ -373,7 +374,7 @@ read:
 	    "'%s', '%s', '%04d-%02d-%02d %02d:%02d:%02d', '%s', '%d', '%02d:%02d:%02d', '-1', '%d', '%d', '%s', '', "
 	    "'%s'",
 	    name, discid, date[0], date[1], date[2], date[3], date[4], date[5], cdrip.dir, tracks, h, m, s, r + 1,
-	    total, "Unknown", "\x95s\x96\xbe");
+	    total, bnMusicStrings[MUSIC_UNKNOWN], bnMusicStrings[MUSIC_UNKNOWN_SJIS]);
 	database_method("scei_jukebox", "INSERT", sql,
 	    "albumname, discid, importdate, url, trackno, length, format, album_no, datasize, artistname, "
 	    "albumname2, artistname2");
