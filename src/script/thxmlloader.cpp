@@ -28,6 +28,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <list>
+#include <set>
 #include "xml/xml_nodelist.h"
 #include "app/systemoptions.h"
 #include "app/variables.h"
@@ -405,7 +406,7 @@ static bool isAmxName(const string &src)
    of bn are installed as plain "<path>.amx" only, while the pages of Sony, the
    translations and the network channels still name them "<path>" or
    "<path>.bnx". Otherwise, as in Sony's bn, ".bnx" is added to a name without
-   it (".amx" is kept). Network modules are not probed. */
+   it (".amx" is kept). Network modules: networkTwin. */
 static string modulePath(const string &src)
 {
 	size_t n = src.length();
@@ -467,6 +468,63 @@ static bool wholeAmx(const void *img, int size)
 	return hdr.magic == AMX_MAGIC && (hdr.file_version == 5 || hdr.file_version == 6) && hdr.size == size
 	    && (int)AMX_HEADER_V6_SIZE <= hdr.cod && hdr.cod <= hdr.dat && hdr.dat <= hdr.hea && hdr.hea <= hdr.stp
 	    && hdr.size <= hdr.stp;
+}
+
+/* Not in Sony's bn: the plain twin of a network module. A network module named
+   "<path>.bnx" is fetched as "<path>.amx" first: a server may keep the plain
+   program beside the signed one (psbbn.ru does), so the page skips the DNAS
+   decryption, while Sony's bn, which never asks for ".amx", keeps the ".bnx".
+   The twin is taken only when the server gives a whole AMX program; otherwise
+   the ".bnx" is fetched as before, and the miss is kept for the rest of the
+   session so that a page without twins costs one request more only once. */
+static pthread_mutex_t s_noTwinLock = PTHREAD_MUTEX_INITIALIZER;
+static std::set<string> s_noTwin;
+
+static bool wholeAmx(const void *img, int size);
+
+static bool wholeAmxFile(const char *path)
+{
+	unsigned char hdr[AMX_HEADER_V6_SIZE];
+	struct stat st;
+	bool ok = false;
+	int fd = open(path, O_RDONLY);
+
+	if (fd < 0)
+		return false;
+	if (fstat(fd, &st) == 0 && read(fd, hdr, sizeof(hdr)) == (ssize_t)sizeof(hdr)) {
+		AMX_HEADER h;
+
+		memcpy(&h, hdr, sizeof(hdr));
+		ok = h.size == st.st_size && wholeAmx(hdr, (int)h.size);
+	}
+	close(fd);
+	return ok;
+}
+
+static string networkTwin(HttpFile &hf, sceHttpFileRequestArg *arg, const string &src, string &url)
+{
+	size_t n = src.length();
+	string amx;
+	bool miss;
+
+	if (n < 4 || strcasecmp(src.c_str() + n - 4, ".bnx") != 0)
+		return src;
+	amx = src.substr(0, n - 4) + ".amx";
+	pthread_mutex_lock(&s_noTwinLock);
+	miss = s_noTwin.find(amx) != s_noTwin.end();
+	pthread_mutex_unlock(&s_noTwinLock);
+	if (miss)
+		return src;
+	if (hf.Request(amx, 0, 1, arg) == 200 && wholeAmxFile((const char *)hf)) {
+		if (*arg->done_flag != 0)
+			hf.save_cookie();
+		url = (const char *)hf;
+		return amx;
+	}
+	pthread_mutex_lock(&s_noTwinLock);
+	s_noTwin.insert(amx);
+	pthread_mutex_unlock(&s_noTwinLock);
+	return src;
 }
 
 /* Whether the module image img starts with the AMX signature. */
@@ -1069,9 +1127,15 @@ int thXmlLoader::threadProc()
 					if (s != 0 && s.get_nodeType() != 0) {
 						string src = (const char *)s.get_nodeValue().GetBufferPointer();
 						src = modulePath(GetFullPath(m_dir, src, m_clientPsmlVersion));
+						string twin;
+						if (isNetworkUri(src.c_str()))
+							src = networkTwin(hf, &arg, src, twin);
 						/* Fetch of the module: a single pass. */
 						for (;;) {  /* redundant as written */
-							if (isNetworkUri(src.c_str())) {
+							if (!twin.empty()) {
+								ret = 200;
+								url = twin;
+							} else if (isNetworkUri(src.c_str())) {
 								ret = hf.Request(src, 0, 1, &arg);
 								if (done != 0)
 									hf.save_cookie();

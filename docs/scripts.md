@@ -23,7 +23,10 @@ A page names the module it loads in a `<SCRIPT>` element, and the extension says
   `src/script/thxmlloader.cpp`);
 - `src="../parts/album_item"` (the form of Sony's pages, to which `bn` adds `.bnx`) or `.bnx`: a
   module encrypted and signed by Sony, verified and decrypted as before. The network channels
-  load theirs this way.
+  load theirs this way, with one step more: a network `<path>.bnx` is asked for as
+  `<path>.amx` first (`networkTwin`), and that plain twin is used when the server gives a whole
+  AMX program, which spares the decryption (psbbn.ru keeps a twin beside each `.bnx`). Otherwise
+  `bn` takes the `.bnx`, and remembers the miss for the rest of the session.
 
 A plain module is loaded from anywhere: the network, a disc, a USB device, `pfs:`, the cache
 of the network pages. It is refused only when it is not a whole AMX program (the AMX signature,
