@@ -84,7 +84,7 @@ struct DownloadRequest {
 	/* 0x000 */ char content_type[256]; /* of the HTTP response */
 	/* 0x100 */ int phase;              /* PHASE_* */
 	/* 0x108 */ unsigned long long free_size; /* of the content partition */
-	/* 0x110 */ int abort;              /* set by downloadAbort */
+	/* 0x110 */ int abort;              /* stops the copy of a local file (Abort) */
 	/* 0x114 */ string tmp_file;        /* the file being written */
 	/* 0x118 */ DownloadData info;
 
@@ -469,10 +469,9 @@ static cell AMX_NATIVE_CALL n_downloadStart(AMX *amx, cell *params)
 }
 
 /*
- * downloadSync(&phase, &received, &size, &space): the phase of the download, the bytes received, the size of the
- * file, and 0 in space when the content partition does not have enough room for it. Returns 0 while the download
- * runs, 1 when it is done, -1 when it failed (the code is in downloadGetError), was never started or its result was
- * already taken.
+ * downloadSync(&phase, &received, &size, &space): the progress of the download; space is 0 when the content
+ * partition has no room for the file. Returns 0 while it runs, 1 when it is done, -1 when it failed
+ * (downloadGetError), was never started or its result was already taken.
  */
 static cell AMX_NATIVE_CALL n_downloadSync(AMX *amx, cell *params)
 {
@@ -567,8 +566,8 @@ static cell AMX_NATIVE_CALL n_downloadSuspend(AMX *amx, cell *params)
 }
 
 /*
- * downloadGetData(what, buf[], maxlength): copies the item what (DL_*) of the download into buf, a string truncated
- * to maxlength cells (maxlength*4-1 characters), or a number in buf[0].
+ * downloadGetData(what, buf[], maxlength): copies the item what (DL_*) of the download into buf, as a packed string
+ * cut short to fit maxlength cells, or as a number in buf[0].
  */
 static cell AMX_NATIVE_CALL n_downloadGetData(AMX *amx, cell *params)
 {
@@ -629,8 +628,8 @@ static cell AMX_NATIVE_CALL n_downloadGetData(AMX *amx, cell *params)
 	if (is_string) {
 		cell *dest;
 
-		if (params[3] * 4 < str.length() + 1)
-			str = str.substr(0, params[3] * 4 - 1);
+		if (params[3] * sizeof(cell) < str.length() + 1)
+			str = str.substr(0, params[3] * sizeof(cell) - 1);
 		if (!amx_addr_ok(amx, params[2], str.length() + params[2])) {
 			amx_RaiseError(amx, AMX_ERR_MEMACCESS);
 			return 0;

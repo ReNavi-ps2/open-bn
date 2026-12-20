@@ -21,9 +21,8 @@
 #include "modules/download/download.h"
 
 /*
- * Debug macros of the module. DL_TRACE(val) formats the name and the value of val into two buffers and logs
- * them, and yields val as an lvalue; the formatting is empty in this build. DL_ASSERT(e) is a release assert:
- * under NDEBUG e is only type-checked, never evaluated.
+ * DL_TRACE(val) formats the name and value of val into two buffers for a log and yields val; the formatting,
+ * DL_TRACE_FMT, is empty in this build. DL_ASSERT(e) is a release assert: under NDEBUG e is only type-checked.
  */
 #define DL_TRACE_FMT(name, value, val)
 #define DL_TRACE(val) (*({ char dl_name_[64]; char dl_value_[64]; DL_TRACE_FMT(dl_name_, dl_value_, val); &(val); }))
@@ -54,8 +53,8 @@ static inline int ExtNone(const string &ext)
 #include "app/systemoptions.h"
 
 /*
- * Blocks the signal sig (SIGUSR1, the one that interrupts the download thread) while the object lives; the
- * destructor unblocks it.
+ * Blocks the signal sig while the object lives, so that the SIGUSR1 of an abort cannot interrupt the work on a
+ * file. Every use in this file is a temporary, which unblocks the signal at once.
  */
 class SignalBlock {
 public:
@@ -109,9 +108,16 @@ enum {
 /* Data written to the local file, collected in sBuf and written in blocks of WRITE_BLOCK bytes. */
 #define WRITE_BLOCK 0x10000
 
+/* The buffers of an SQL statement and of a time stamp. */
+#define SQL_SIZE 1024
+#define STAMP_SIZE 64
+
+/* Whether the last command run by db failed. */
+#define DB_FAILED(db) ((db)->m_resultStatus != THDB_COMMAND_OK && (db)->m_resultStatus != THDB_TUPLES_OK)
+
 unsigned int sBufSize = 0;
 const char *ext_list_movie[] = { "pss", "psm", 0 };
-int type_list_movie[] = { MOVIE_CONTENT_PSS, MOVIE_CONTENT_PSS, MOVIE_CONTENT_REAL, 0 };
+int type_list_movie[] = { MOVIE_CONTENT_PSS, MOVIE_CONTENT_PSS, MOVIE_CONTENT_REAL, 0 }; /* REAL has no extension */
 const char *ext_list_photo[] = { "jpg", "jpeg", "png", "gif", "tiff", "tif", "bmp", 0 };
 unsigned char sBuf[0x14000] __attribute__((aligned(64)));
 
@@ -134,8 +140,8 @@ static int reset_dlcontents_tmp_dir();
 static void local_time(time_t *t);
 
 /*
- * Copies src into dst for a quoted SQL string, doubling its single quotes; a longer src is cut short at size - 2
- * characters. Returns 0, or -1 when a doubled quote ends at size - 2.
+ * Copies src into dst for a quoted SQL string, doubling its single quotes; a longer src is cut short to fit size
+ * bytes. Returns 0, or -1 when a doubled quote leaves room only for the NUL.
  */
 int replace_sql_str(char *dst, const char *src, int size)
 {
@@ -152,14 +158,13 @@ int replace_sql_str(char *dst, const char *src, int size)
 		}
 	}
 	dst[j++] = 0;
-	return j < size ? 0 : -1; /* NOTE: bug: the result does not tell whether src was cut short */
+	return j < size ? 0 : -1;
 }
 
 /*
- * Prepares the download of url into album: creates the temporary file (tmp_file, fd), finds the kind of content
- * (type) from the extension of url, checks the database (created: the album has to be created), reads the free
- * space of the content partition (free_size), and returns the functions that write, rewind, close and remove the
- * temporary file and install it once complete. Returns 0, or a negative error.
+ * Prepares the download of url into album: the kind of content (type) from the extension of url, the temporary
+ * file (tmp_file, fd) and the functions that write and install it, the free space of the content partition
+ * (free_size), and created when album is not in the database yet. Returns 0 or a negative error.
  */
 int download_LocalFileOpen(const string &url, const string &album, string &tmp_file, int &fd, int &type, bool &created,
     int (*&write)(int, unsigned char *, unsigned int), int (*&rewind)(int), int (*&close)(int),
@@ -314,8 +319,8 @@ static string url_file_base(string url)
  */
 static int precheck_movie_db(const string &album, bool &created)
 {
-	static char sql[1024]; /* unused, but part of the layout */
-	static char date[64];  /* unused, but part of the layout */
+	static char sql[SQL_SIZE];    /* unused, but part of the layout */
+	static char date[STAMP_SIZE]; /* unused, but part of the layout */
 	string album_uri;
 	struct tm tm; /* unused, but part of the layout */
 	int ret = 0;
@@ -336,7 +341,7 @@ static int precheck_movie_db(const string &album, bool &created)
 	db->setCommand(info);
 	db->start();
 	pthread_join(db->m_tid, 0);
-	if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK) {
+	if (DB_FAILED(db)) {
 		ret = DL_ERR_DATABASE;
 	} else {
 		created = false;
@@ -347,7 +352,7 @@ static int precheck_movie_db(const string &album, bool &created)
 			db->m_commandList.push_back(info);
 			db->start();
 			pthread_join(db->m_tid, 0);
-			if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK)
+			if (DB_FAILED(db))
 				ret = DL_ERR_DATABASE;
 			else if (db->getNumTuples() >= MAX_ALBUMS)
 				ret = DL_ERR_TOO_MANY_ALBUMS;
@@ -362,7 +367,7 @@ static int precheck_movie_db(const string &album, bool &created)
 			db->m_commandList.push_back(info);
 			db->start();
 			pthread_join(db->m_tid, 0);
-			if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK)
+			if (DB_FAILED(db))
 				ret = DL_ERR_DATABASE;
 			else if (db->getNumTuples() >= MAX_MOVIES)
 				ret = DL_ERR_ALBUM_FULL;
@@ -386,8 +391,8 @@ static int precheck_movie_db(const string &album, bool &created)
  */
 static int precheck_photo_db(const string &album, bool &created)
 {
-	static char sql[1024]; /* unused, but part of the layout */
-	static char date[64];  /* unused, but part of the layout */
+	static char sql[SQL_SIZE];    /* unused, but part of the layout */
+	static char date[STAMP_SIZE]; /* unused, but part of the layout */
 	string album_uri;
 	struct tm tm; /* unused, but part of the layout */
 	int ret = 0;
@@ -410,8 +415,8 @@ static int precheck_photo_db(const string &album, bool &created)
 	db->setCommand(info);
 	db->start();
 	pthread_join(db->m_tid, 0);
-	if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK) {
-		/* the table exists already: start again on a new connection */
+	if (DB_FAILED(db)) {
+		/* The table exists already: start again on a new connection. */
 		db->release();
 		db = new thDBAccess(0, 0);
 		info.cmd = THDB_CMD_OPEN;
@@ -427,7 +432,7 @@ static int precheck_photo_db(const string &album, bool &created)
 	db->setCommand(info);
 	db->start();
 	pthread_join(db->m_tid, 0);
-	if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK) {
+	if (DB_FAILED(db)) {
 		ret = DL_ERR_DATABASE;
 	} else {
 		created = false;
@@ -438,7 +443,7 @@ static int precheck_photo_db(const string &album, bool &created)
 			db->m_commandList.push_back(info);
 			db->start();
 			pthread_join(db->m_tid, 0);
-			if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK)
+			if (DB_FAILED(db))
 				ret = DL_ERR_DATABASE;
 			else if (db->getNumTuples() >= MAX_ALBUMS)
 				ret = DL_ERR_TOO_MANY_ALBUMS;
@@ -453,7 +458,7 @@ static int precheck_photo_db(const string &album, bool &created)
 			db->m_commandList.push_back(info);
 			db->start();
 			pthread_join(db->m_tid, 0);
-			if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK)
+			if (DB_FAILED(db))
 				ret = DL_ERR_DATABASE;
 			else if (db->getNumTuples() >= MAX_PHOTOS)
 				ret = DL_ERR_ALBUM_FULL;
@@ -486,8 +491,8 @@ static void local_time(time_t *t)
 static int install_movie(const string &src, const string &title, const string &album, string &uri, bool &created,
     int size)
 {
-	static char sql[1024];
-	static char date[64];
+	static char sql[SQL_SIZE];
+	static char date[STAMP_SIZE];
 	SignalBlock(SIGUSR1); /* NOTE: bug: a temporary, the signal is unblocked at once */
 	string album_dir;
 	string album_id;
@@ -527,7 +532,7 @@ static int install_movie(const string &src, const string &title, const string &a
 	db->m_commandList.push_back(info);
 	db->start();
 	pthread_join(db->m_tid, 0);
-	if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK) {
+	if (DB_FAILED(db)) {
 		ret = DL_ERR_DATABASE;
 		goto close;
 	}
@@ -554,7 +559,7 @@ static int install_movie(const string &src, const string &title, const string &a
 		db->m_commandList.push_back(info);
 		db->start();
 		pthread_join(db->m_tid, 0);
-		if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK) {
+		if (DB_FAILED(db)) {
 			ret = DL_ERR_ALBUM_INSERT;
 			goto close;
 		}
@@ -602,7 +607,7 @@ static int install_movie(const string &src, const string &title, const string &a
 	db->m_commandList.push_back(info);
 	db->start();
 	pthread_join(db->m_tid, 0);
-	if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK)
+	if (DB_FAILED(db))
 		ret = DL_ERR_CONTENT_INSERT;
 	else
 		ret = 0;
@@ -620,15 +625,15 @@ close:
 
 /*
  * Installs the downloaded photo src as title in album: adds the album to photo.db with its directory under
- * pfs:/__contents/contents/photo when precheck_photo_db found none (created), moves src into the album directory
- * under a free name (uri), adds the photo to photo.db and makes the first photo of the album its cover. Returns 0 or
- * a negative error.
+ * pfs:/__contents/contents/photo when precheck_photo_db found none (created), picks a free name (uri) in the album
+ * directory, adds the photo to photo.db, makes the first photo of the album its cover, and only then moves src
+ * there. Returns 0 or a negative error.
  */
 static int install_photo(const string &src, const string &title, const string &album, string &uri, bool &created,
     int size)
 {
-	static char sql[1024];
-	static char date[64];
+	static char sql[SQL_SIZE];
+	static char date[STAMP_SIZE];
 
 	printf("Downloader : install photo file.\n");
 	SignalBlock(SIGUSR1); /* NOTE: bug: a temporary, the signal is unblocked at once */
@@ -668,9 +673,9 @@ static int install_photo(const string &src, const string &title, const string &a
 	pthread_join(db->m_tid, 0);
 	if (created) {
 		{
-			/* release-build check that a time stamp fits buffers the size of dir and date (compiled out) */
-			char dir_name[64];
-			char date_name[64];
+			/* Compiled out: a check that a time stamp fits buffers the size of dir and date. */
+			char dir_name[STAMP_SIZE];
+			char date_name[STAMP_SIZE];
 
 			DL_ASSERT(({
 				char stamp_[20]; /* "YYYY-MM-DD_hh-mm-ss" */
@@ -678,7 +683,7 @@ static int install_photo(const string &src, const string &title, const string &a
 				sizeof(stamp_) <= sizeof(dir_name) && sizeof(stamp_) <= sizeof(date_name);
 			}));
 		}
-		char dir[64];
+		char dir[STAMP_SIZE];
 
 		time(&t);
 		tm = *gmtime(&t);
@@ -697,7 +702,7 @@ static int install_photo(const string &src, const string &title, const string &a
 		db->m_commandList.push_back(info);
 		db->start();
 		pthread_join(db->m_tid, 0);
-		if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK) {
+		if (DB_FAILED(db)) {
 			ret = DL_ERR_ALBUM_INSERT;
 			goto close;
 		}
@@ -714,7 +719,7 @@ static int install_photo(const string &src, const string &title, const string &a
 		db->m_commandList.push_back(info);
 		db->start();
 		pthread_join(db->m_tid, 0);
-		if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK) {
+		if (DB_FAILED(db)) {
 			ret = DL_ERR_DATABASE;
 			goto close;
 		}
@@ -756,7 +761,7 @@ static int install_photo(const string &src, const string &title, const string &a
 	db->m_commandList.push_back(info);
 	db->start();
 	pthread_join(db->m_tid, 0);
-	if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK) {
+	if (DB_FAILED(db)) {
 		ret = DL_ERR_CONTENT_INSERT;
 		goto close;
 	}
@@ -770,7 +775,7 @@ static int install_photo(const string &src, const string &title, const string &a
 	db->m_commandList.push_back(info);
 	db->start();
 	pthread_join(db->m_tid, 0);
-	if (db->m_resultStatus != THDB_COMMAND_OK && db->m_resultStatus != THDB_TUPLES_OK) {
+	if (DB_FAILED(db)) {
 		ret = DL_ERR_CONTENT_INSERT;
 		goto close;
 	}
@@ -797,6 +802,7 @@ static int local_file_write(int fd, unsigned char *buf, unsigned int size)
 
 	SignalBlock(SIGUSR1); /* NOTE: bug: a temporary, the signal is unblocked at once */
 	int ret = size;
+
 	if (sBufSize + size > sizeof(sBuf)) {
 		if (BBwriteCPP(fd, sBuf, sBufSize) != sBufSize)
 			ret = 0;
