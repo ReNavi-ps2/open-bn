@@ -12,6 +12,7 @@ env:
   IMAGE: akuhak/ps2-legacy-woody-slim:openbn
   ORIG_URL: https://archive.org/download/psbbn-definitive-patch-v4.1/language-pak-jpn-v1.1.0.tar.gz
   ORIG_SHA1: 0bb9908a1d423edc77d116514003866898e5cf6b
+  PLAYER_SHA1: 10287cc8a7bc6b08b4312461c5418fd2c72e4b4d
 
 jobs:
   # The style of src/ and tests/ (clang-format 23.1.5, tools/format.py). It does not change the binary,
@@ -41,13 +42,16 @@ jobs:
 
       - name: Original executable
         run: |
-          if ! echo "$ORIG_SHA1  orig/bn-jpn.elf" | sha1sum -c --status 2>/dev/null; then
-            mkdir -p orig && cd orig
+          if ! echo "$ORIG_SHA1  orig/bn-jpn.elf" | sha1sum -c --status 2>/dev/null || \
+             ! echo "$PLAYER_SHA1  orig/modules/player.so" | sha1sum -c --status 2>/dev/null; then
+            mkdir -p orig/modules && cd orig
             curl -fsSL --retry 3 -o pak.tar.gz "$ORIG_URL"
-            tar xzf pak.tar.gz ./__linux.4/bn/bn
+            tar xzf pak.tar.gz ./__linux.4/bn/bn ./__linux.4/bn/modules/player.so
             mv __linux.4/bn/bn bn-jpn.elf
+            mv __linux.4/bn/modules/player.so modules/player.so
             rm -r pak.tar.gz __linux.4
             echo "$ORIG_SHA1  bn-jpn.elf" | sha1sum -c
+            echo "$PLAYER_SHA1  modules/player.so" | sha1sum -c
           fi
 
       - name: Pull the image
@@ -73,4 +77,5 @@ jobs:
           path: |
             build/bn.elf
             build/modules/*.so
+            build/programs/pfsd/pfsd
             build/script.tar.gz

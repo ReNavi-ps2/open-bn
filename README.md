@@ -21,8 +21,9 @@ no compiler produced are extracted from it at build time.
   movies, photos, mail, ...); the ones in this repository are built with it
   (`top.so`, the Top Menu, `photo.so`, the photo pages, `moviedata.so`, the titles and
   thumbnails of the movies, `netconf.so`, the network settings, `player.so`, the music
-  channel, `ispconf.so`, the ISP settings downloaded with DNAS, and `download.so`, the
-  downloads of the channels, so far).
+  channel, `ispconf.so`, the ISP settings downloaded with DNAS, `download.so`, the
+  downloads of the channels, and `movie.so`, the movie player, so far). Standalone programs
+  such as `pfsd` (the PFS/APA daemon, `build/programs/pfsd/pfsd`) are built with it too.
 - Compiler: Sony gcc 2.95.2 (`mipsEEel-linux`, 2.95.2-3a); assembler and linker:
   Sony binutils 2.9EE. Both are rebuilt from the PS2 Linux Kit sources.
 - Linked libraries (SSLeay, SQLite, zlib, libpng, libjpeg, libtiff, libmng,
@@ -33,6 +34,8 @@ no compiler produced are extracted from it at build time.
   bytes no compiler produces (see [`docs/building.md`](docs/building.md)). `player.so` takes
   the OpenMG keys and certificates of its first setup from the original module,
   `orig/modules/player.so` (SHA1 `10287cc8a7bc6b08b4312461c5418fd2c72e4b4d`, the Japanese one).
+  `ispconf.so` takes its assets from `orig/modules/ispconf.so` (extracted automatically by
+  `tools/fetch.py` from the PSBBN Definitive Patch archive).
 - The pages of the interface run Small scripts (`/opt0/bn/script/*.bnx`): their
   sources are in `src/bnx/`, with the Small 2.1.0 compiler in `docker/small/`
   (see [`docs/scripts.md`](docs/scripts.md)).
@@ -61,11 +64,14 @@ Get the executable (it is the `bn` of the Japanese language pack distributed
 with the PSBBN Definitive Patch):
 
 ```sh
-mkdir -p orig && cd orig
+mkdir -p orig/modules && cd orig
 curl -LO 'https://archive.org/download/psbbn-definitive-patch-v4.1/language-pak-jpn-v1.1.0.tar.gz'
-tar xzf language-pak-jpn-v1.1.0.tar.gz './__linux.4/bn/bn' && mv __linux.4/bn/bn bn-jpn.elf
+tar xzf language-pak-jpn-v1.1.0.tar.gz './__linux.4/bn/bn' './__linux.4/bn/modules/player.so'
+mv __linux.4/bn/bn bn-jpn.elf && mv __linux.4/bn/modules/player.so modules/player.so
 rm -r language-pak-jpn-v1.1.0.tar.gz __linux.4
-sha1sum bn-jpn.elf    # 0bb9908a1d423edc77d116514003866898e5cf6b
+sha1sum bn-jpn.elf modules/player.so
+# 0bb9908a1d423edc77d116514003866898e5cf6b  bn-jpn.elf
+# 10287cc8a7bc6b08b4312461c5418fd2c72e4b4d  modules/player.so
 cd ..
 ```
 
@@ -89,7 +95,7 @@ toolchain with `make sony-gcc sony-binutils` (`make small` after one that change
 
 | Path | Contents |
 |---|---|
-| `src/` | the Sony code of `bn`, one folder per subsystem, and of its modules in `src/modules/` (see [`src/README.md`](src/README.md)) |
+| `src/` | the Sony code of `bn`, one folder per subsystem, of its modules in `src/modules/`, and of standalone programs in `src/programs/` (see [`src/README.md`](src/README.md)) |
 | `src/bnx/` | the Small scripts of the interface (`/opt0/bn/script/*.bnx`), as sources (see [`docs/scripts.md`](docs/scripts.md)) |
 | `ref/` | third-party libraries, as upstream sources plus the changes Sony's build had |
 | `config/` | the compilation units in link order with their flags (a module's in `config/modules/<name>/`), the assets taken from the original |
@@ -104,7 +110,7 @@ toolchain with `make sony-gcc sony-binutils` (`make small` after one that change
 Change the sources, then:
 
 ```sh
-make build          # build/bn.elf, build/modules/<name>.so, build/script.tar.gz (T=<target> for one)
+make build          # build/bn.elf, build/modules/<name>.so, build/programs/<name>/<name>, build/script.tar.gz (T=<target> for one)
 make compare        # the units whose object changed, against main (REF=<commit> for another)
 make test PS2=<ip>  # run the tests on the PS2 at <ip>
 ```

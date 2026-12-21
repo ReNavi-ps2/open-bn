@@ -5,8 +5,10 @@
 under `build/` and `assets/`, both gitignored.
 
 It builds `bn`, its modules, the shared objects `bn` loads from `/opt0/bn/modules/` (every directory
-`config/modules/<name>/` with a `units.txt` is one), and the scripts of the pages. `make build
-T=<target>` builds only `bn`, one module or the scripts (`script`); `T="bn top"` for several.
+`config/modules/<name>/` with a `units.txt` is one), standalone programs (every directory
+`config/programs/<name>/` with a `units.txt`, built into `build/programs/<name>/<name>`, currently
+`pfsd`), and the scripts of the pages. `make build T=<target>` builds only `bn`, one module, one
+program, or the scripts (`script`); `T="bn top pfsd"` for several.
 
 ## Steps of `tools/build.py`
 
@@ -15,7 +17,8 @@ T=<target>` builds only `bn`, one module or the scripts (`script`); `T="bn top"`
    banks, VU1 microcode, the encrypted Chloe stages, the ATOK tables, DNAS keys and tables, CFD keys.
    The SHA1 of each piece is checked. A module with a `config/modules/<name>/assets.txt` takes its
    pieces the same way from its original, `orig/modules/<name>.so`, into `assets/modules/<name>/`
-   (`player.so`: the EKBs and security files of the OpenMG core).
+   (`player.so`: the EKBs and security files of the OpenMG core; `ispconf.so`: extracted from
+   `orig/modules/ispconf.so`, fetched automatically by `tools/fetch.py`).
 2. **Units.** Every unit of `config/units.txt` is compiled with Sony gcc 2.95.2 at `-O2` plus the
    flags of its row, and assembled with gas 2.9EE into `build/obj/<unit>/out.o`. A unit is rebuilt
    only if its command changed or a file in gcc's dependency list is newer than its object. An

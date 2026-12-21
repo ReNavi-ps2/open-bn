@@ -53,6 +53,10 @@ DP_FILES = {  # tar member (the real file, not the symlink) -> sha1
     './__linux.4/bn/openmg/libocm.so.1.3': 'b594348548288815bfd054fb531b136ab55db067',
     './__linux.4/bn/usr/lib/libfreetype.so.6.1.0': '9be5fd94ac92f70a41393c7be831ceb13ec2f2e7',
 }
+# Original modules whose assets (config/modules/<name>/assets.txt) are cut from the tar at build time.
+DP_ORIG_MODULES = {
+    './__linux.4/bn/modules/ispconf.so': 'c820529de3858916b15df4ff2615e92e7e3144a5',
+}
 
 UNITY_URL = 'https://raw.githubusercontent.com/ThrowTheSwitch/Unity/v2.7.0/src'
 UNITY = f'{DL}/unity'
@@ -142,7 +146,9 @@ def fetch_gcc():
 
 def fetch_dp():
     dst = {m: f'{DP}/{os.path.basename(m)}' for m in DP_FILES}
-    if all(ok(dst[m], w) for m, w in DP_FILES.items()):
+    mod_dst = {m: f'orig/modules/{os.path.basename(m)}' for m in DP_ORIG_MODULES}
+    if all(ok(dst[m], w) for m, w in DP_FILES.items()) and all(
+            ok(mod_dst[m], w) for m, w in DP_ORIG_MODULES.items()):
         if VERBOSE:
             print(f'ok  {len(DP_FILES)} Definitive Patch files -> {DP} (cached)')
         return
@@ -150,6 +156,7 @@ def fetch_dp():
         print(f'fetch: downloading {DP_URL} (143 MB)')
         download(DP_URL, DP_TAR, DP_TAR_SHA1)
     os.makedirs(DP, exist_ok=True)
+    os.makedirs('orig/modules', exist_ok=True)
     with tarfile.open(DP_TAR, 'r:gz') as t:
         for m in DP_FILES:
             ti = t.getmember(m)
@@ -157,6 +164,15 @@ def fetch_dp():
                 sys.exit(f'error: {m} in the tar is not a regular file')
             with t.extractfile(ti) as src, open(dst[m], 'wb') as out:
                 out.write(src.read())
+        for m in DP_ORIG_MODULES:
+            ti = t.getmember(m)
+            if not ti.isfile():
+                sys.exit(f'error: {m} in the tar is not a regular file')
+            with t.extractfile(ti) as src, open(mod_dst[m], 'wb') as out:
+                out.write(src.read())
+    for m, w in DP_ORIG_MODULES.items():
+        if not ok(mod_dst[m], w):
+            sys.exit(f'error: unexpected sha1 of {mod_dst[m]}')
     for m, w in DP_FILES.items():
         if sha1(dst[m]) != w:
             sys.exit(f'error: unexpected sha1 of {dst[m]}')
