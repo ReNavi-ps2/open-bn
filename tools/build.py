@@ -392,14 +392,14 @@ def link_module(name, units, obj):
 
 
 def link_program(name, units, obj):
-    """build/programs/<name>: standalone executable linked with libpthread and libc."""
+    """build/programs/<name>/<name>: standalone executable linked with libpthread and libc."""
     libs()
     d = f'{PROGRAMS_OUT}/{name}'
-    out, unstripped = f'{PROGRAMS_OUT}/{name}', f'{d}/{name}.unstripped'
+    out, unstripped = f'{d}/{name}', f'{d}/{name}.unstripped'
     os.makedirs(d, exist_ok=True)
     objs = CRT_HEAD + [unit_dir(u[0], obj) + '/out.o' for u in units] + CRT_TAIL
     for p in (unstripped, out):
-        if os.path.exists(p) and os.path.isfile(p):
+        if os.path.exists(p):
             os.remove(p)
     r = run(f'{LD} -m elf32lsmip -dynamic-linker /lib/ld.so.1 -o {unstripped} -Map {d}/{name}.map '
             f'{" ".join(objs)} -L{LIBS} -rpath-link {LIBS} -lpthread -lc {GCCLIB}/libgcc.a')
