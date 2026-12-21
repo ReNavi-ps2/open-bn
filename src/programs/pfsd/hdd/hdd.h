@@ -45,7 +45,7 @@ typedef unsigned long long u_long64;
 #define APA_SECTOR_JOURNAL      8       /* journal destination list */
 #define APA_SECTOR_JOURNAL_DATA 10      /* journaled partition headers */
 
-#define APA_MIN_PARTSIZE    0x40000     /* 128 MB in sectors, doubled for each size class */
+#define APA_MIN_PARTSIZE    0x4000      /* 8 MB in sectors, doubled for each size class */
 
 /* fstype */
 #define APA_TYPE_FREE       0x0000      /* free space, "__empty" */

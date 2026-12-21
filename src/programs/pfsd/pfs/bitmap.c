@@ -256,14 +256,14 @@ void zshow(pfs_mount_t *mount)
 
 static inline int zonesToBytes(int zones)
 {
-	int extra = (zones % 8 != 0);
+	int extra = (zones % 8);
 
 	return zones / 8 + extra;
 }
 
 static inline int bytesToSectors(int bytes)
 {
-	int extra = (bytes % SECTOR_SIZE != 0);
+	int extra = (bytes % SECTOR_SIZE);
 
 	return bytes / SECTOR_SIZE + extra;
 }

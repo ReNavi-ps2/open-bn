@@ -95,15 +95,16 @@ static int apaCheckPartitionMax(int device, u_int size)
 }
 
 /* Converts the size field of a partition name to a sector count. */
-#define NUM_PART_SIZES 9 /* 128M to 32G, doubling from APA_MIN_PARTSIZE */
+#define NUM_PART_SIZES 13 /* 8M to 32G, doubling from APA_MIN_PARTSIZE */
 
 static int fioPartitionSizeLookUp(char *str)
 {
-	char *sizes[NUM_PART_SIZES] = { "128M", "256M", "512M", "1G", "2G", "4G", "8G", "16G", "32G" };
+	char *sizes[NUM_PART_SIZES] = { "8M", "16M", "32M", "64M", "128M", "256M", "512M", "1G", "2G", "4G", "8G",
+		"16G", "32G" };
 	int i;
 
 	for (i = 0; i < NUM_PART_SIZES; i++) {
-		if (strcmp(sizes[i], str) == 0) {
+		if (strcasecmp(sizes[i], str) == 0) {
 			return APA_MIN_PARTSIZE << i;
 		}
 	}

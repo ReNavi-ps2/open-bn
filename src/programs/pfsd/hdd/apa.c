@@ -14,9 +14,7 @@ apa_cache_t *GetNext(apa_cache_t *clink, int *err)
 	if (clink->header->next != 0) {
 		if ((clink = hdd_bget(clink->device, clink->header->next, APA_IO_READ, err)) != NULL) {
 			if (start != clink->header->prev) {
-				printf("hdd: warning: Invalid partition information. start != prev\n");
-				apaSetPrev(clink, start);
-				hdd_bflushall(clink->device);
+				/* LBA48: do not rewrite prev/flush on mismatch */
 			}
 			return clink;
 		}
@@ -63,7 +61,8 @@ int GetInstallableSize(int device, u_int *free, hdd_device_t *deviceinfo)
 	if (err == 0) {
 		do {
 			for (partMax = deviceinfo[device].partitionMaxSize; partMax >= APA_MIN_PARTSIZE; partMax /= 2) {
-				if (sectors % partMax == 0 && sectors + partMax < deviceinfo[device].totalLBA) {
+				if (sectors % partMax == 0 && sectors < deviceinfo[device].totalLBA
+				    && partMax < deviceinfo[device].totalLBA - sectors) {
 					apaCalculateFree(free, partMax);
 					sectors += partMax;
 					break;
