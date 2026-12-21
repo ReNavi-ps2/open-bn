@@ -498,7 +498,8 @@ void SceneWindow::Anim()
 		}
 	}
 
-	if (!s_bnReadySignaled && start_delay == 0 && mode == MODE_MAIN && strstr(uri.c_str(), "init_setup.xml") == 0) {
+	if (!s_bnReadySignaled && start_delay == 0 && mode == MODE_MAIN && strstr(uri.c_str(), "init_setup.xml") == 0
+	    && strstr(uri.c_str(), "exfat_setup.xml") == 0) {
 		if (strstr(uri.c_str(), "/top.xml") == 0 || SystemParam::padhelp_onoff != 0
 		    || ++s_topReadyFrames >= 150)
 			signalBnReady();

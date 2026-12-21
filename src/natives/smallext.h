@@ -46,6 +46,7 @@ extern AMX_NATIVE_INFO smallext_sys_p[];
 extern AMX_NATIVE_INFO smallext_play[];
 extern AMX_NATIVE_INFO smallext_shortcut[];
 extern AMX_NATIVE_INFO smallext_initterm_p[];
+extern AMX_NATIVE_INFO smallext_exfat_p[];
 
 /* True when [first,last] lies entirely in the script's data and heap (0..hea) or entirely in its stack (stk..stp). */
 static inline int amx_addr_ok(AMX *amx, cell first, cell last)

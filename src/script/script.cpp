@@ -163,6 +163,7 @@ void Script::Init()
 	RegistNativeTable(s_privateNatives, smallext_play, -1);
 	RegistNativeTable(s_privateNatives, smallext_shortcut, -1);
 	RegistNativeTable(s_privateNatives, smallext_initterm_p, -1);
+	RegistNativeTable(s_privateNatives, smallext_exfat_p, -1);
 }
 
 void Script::Exit()

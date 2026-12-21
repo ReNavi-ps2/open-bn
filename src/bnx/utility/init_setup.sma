@@ -17,6 +17,7 @@ enum
     STEP_START,     /* "START": none yet */
     STEP_SYSCONF,   /* "InitialSetup" */
     STEP_DBCONVERT, /* "DBConvert" */
+    STEP_EXFAT,     /* "ExfatSetup" */
     STEP_NETCONF,   /* "NetworkSetup" */
     STEP_SYSUPDATE  /* "SystemUpdate" */
 };
@@ -506,6 +507,10 @@ main()
         {
             mode = STEP_DBCONVERT;
         }
+        else if (!strcmp(arg, "ExfatSetup"))
+        {
+            mode = STEP_EXFAT;
+        }
         else if (!strcmp(arg, "NetworkSetup"))
         {
             mode = STEP_NETCONF;
@@ -528,6 +533,10 @@ main()
         if (mode < STEP_DBCONVERT)
         {
             check_dbconvert();
+        }
+        if (mode < STEP_EXFAT)
+        {
+            check_exfat();
         }
         if (mode < STEP_NETCONF)
         {
@@ -590,6 +599,22 @@ check_dbconvert()
         new url[256];
         get_tag_attr("LINK", "DBConvert", "href", url, 256);
         xmlLoadStart(url, _, _, XMLLOAD_MAIN);
+        wait_xml_load();
+        Destroy(Self());
+    }
+    return;
+}
+
+/* Goes to the exFAT setup wizard on an internal HDD when no exFAT partition exists yet. */
+check_exfat()
+{
+    new total_mb;
+    new apa_mb;
+    new max_gb;
+    new def_gb;
+    if (hddExfatQuery(total_mb, apa_mb, max_gb, def_gb))
+    {
+        xmlLoadStart("file:/opt0/bn/script/utility/exfat_setup.xml", _, _, XMLLOAD_MAIN);
         wait_xml_load();
         Destroy(Self());
     }

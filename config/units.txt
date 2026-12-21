@@ -61,6 +61,7 @@ src/natives/amxfloat.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions
 src/natives/hisextension.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions
 src/natives/natives_img.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions -DNDEBUG -fno-builtin
 src/natives/natives_initterm.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions -DNDEBUG
+src/natives/natives_exfat.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions -DNDEBUG
 src/natives/natives_list.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions
 src/natives/amxlong.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions
 src/natives/amxmath.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions
