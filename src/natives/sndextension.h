@@ -7,6 +7,8 @@
 
 void SndExtension_Init();
 void SndExtension_Exit();
+void bnDspInit(); /* sound driver setup and shutdown, also called by the movie module */
+void bnDspExit();
 
 /* SndExtension_Init in a thread of its own (the sound banks go to the SPU
    while the rest of the startup runs); SndExtension_WaitInit waits for it.
