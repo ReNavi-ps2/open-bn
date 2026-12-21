@@ -295,6 +295,15 @@ unsigned movieUpdateStatus(int vblanks)
 	return getPictureTag(vblanks);
 }
 
+static int isProgressiveMode(int fd_gs)
+{
+	struct ps2_gssreg reg;
+
+	reg.reg = PS2_GSSREG_SMODE1;
+	ioctl(fd_gs, PS2IOC_GGSSREG, &reg);
+	return (reg.val & 0x6000) == 0; /* SMODE1.CMOD == 0 (DTV/VESA progressive) */
+}
+
 static void signalThreads(void)
 {
 	if (g_waitDecodeThreadStart && g_readTh_canStartDecode)
@@ -326,18 +335,22 @@ static int updatePlayback(int vblanks)
 					g_mainTh_startSendPicture = 1;
 				else {
 					ps2_gs_gparam *gp = ps2_gs_get_gparam();
-					struct ps2_gssreg reg;
-					int field;
-					reg.reg = PS2_GSSREG_CSR;
-					ioctl(gp->fd_gs, PS2IOC_GGSSREG, &reg);
-					field = (int)(reg.val >> CSR_FIELD_SHIFT) & 1;
-					/* Start on the field the picture starts with */
-					if (field
-					    == ((int)((unsigned long long)voBuf.picture[voBufGetReadIndex(&voBuf)]
-					                  .coding.flags
-					            >> MPEG_FLAG_TOP_FIELD_FIRST_SHIFT)
-					        & 1))
+					if (isProgressiveMode(gp->fd_gs))
 						g_mainTh_startSendPicture = 1;
+					else {
+						struct ps2_gssreg reg;
+						int field;
+						reg.reg = PS2_GSSREG_CSR;
+						ioctl(gp->fd_gs, PS2IOC_GGSSREG, &reg);
+						field = (int)(reg.val >> CSR_FIELD_SHIFT) & 1;
+						/* Start on the field the picture starts with */
+						if (field
+						    == ((int)((unsigned long long)voBuf.picture[voBufGetReadIndex(&voBuf)]
+						                  .coding.flags
+						            >> MPEG_FLAG_TOP_FIELD_FIRST_SHIFT)
+						        & 1))
+							g_mainTh_startSendPicture = 1;
+					}
 				}
 				if (g_mainTh_startSendPicture) {
 					started = 1;
@@ -499,19 +512,24 @@ static MovieChain *selectPicture(int vblanks)
 			    || (attr->framesDisplayed > 0
 			        && g_dispPicInfo.frame - g_firstDispPicInfo.frame
 			            < attr->elapsedVblanks / VBLANKS_PER_FRAME)) {
-				struct ps2_gssreg reg;
-				int field;
-				reg.reg = PS2_GSSREG_CSR;
-				ioctl(gp->fd_gs, PS2IOC_GGSSREG, &reg);
-				field = (int)(reg.val >> CSR_FIELD_SHIFT) & 1;
-				/* Reads picture[-1] when the ring is empty; the result is then discarded */
-				if ((field
-				            == ((int)((unsigned long long)voBuf.picture[read].coding.flags
-				                    >> MPEG_FLAG_TOP_FIELD_FIRST_SHIFT)
-				                & 1)
-				        || !attr->framesDisplayed)
-				    && read >= 0)
-					index = read;
+				if (isProgressiveMode(gp->fd_gs)) {
+					if (read >= 0)
+						index = read;
+				} else {
+					struct ps2_gssreg reg;
+					int field;
+					reg.reg = PS2_GSSREG_CSR;
+					ioctl(gp->fd_gs, PS2IOC_GGSSREG, &reg);
+					field = (int)(reg.val >> CSR_FIELD_SHIFT) & 1;
+					/* Reads picture[-1] when the ring is empty; the result is then discarded */
+					if ((field
+					            == ((int)((unsigned long long)voBuf.picture[read].coding.flags
+					                    >> MPEG_FLAG_TOP_FIELD_FIRST_SHIFT)
+					                & 1)
+					        || !attr->framesDisplayed)
+					    && read >= 0)
+						index = read;
+				}
 			}
 		} else if (read >= 0) {
 			index = read;
