@@ -58,6 +58,8 @@ LIBS = 'build/libs'
 ELF = 'build/bn.elf'
 MODULES = 'config/modules'                              # config/modules/<name>/units.txt
 MODULES_OUT = 'build/modules'
+PROGRAMS = 'config/programs'                            # config/programs/<name>/units.txt
+PROGRAMS_OUT = 'build/programs'
 SCRIPT_SRC = 'src/bnx'                                  # src/bnx/<path>.sma
 SCRIPT_WORK = 'build/bnx'                               # the compiler runs in build/bnx/<path>/
 SCRIPT_OUT = 'build/script'                             # build/script/<path>.amx
@@ -127,28 +129,36 @@ def rows(path):
 
 
 class Target:
-    """bn or a module: its units file and the directory of its objects."""
+    """bn, a module or a program: its units file and the directory of its objects."""
 
-    def __init__(self, name):
+    def __init__(self, name, kind='bn'):
         self.name = name
-        self.is_bn = name == 'bn'
-        self.units = UNITS if self.is_bn else f'{MODULES}/{name}/units.txt'
-        self.obj = OBJ if self.is_bn else f'{MODULES_OUT}/{name}/obj'
+        self.kind = kind
+        self.is_bn = kind == 'bn'
+        if self.is_bn:
+            self.units, self.obj = UNITS, OBJ
+        elif kind == 'module':
+            self.units, self.obj = f'{MODULES}/{name}/units.txt', f'{MODULES_OUT}/{name}/obj'
+        else:
+            self.units, self.obj = f'{PROGRAMS}/{name}/units.txt', f'{PROGRAMS_OUT}/{name}/obj'
 
 
 def targets(names=(), root='.'):
-    """The targets named (all of them if none): bn first, then the modules in name order. root: the
+    """The targets named (all of them if none): bn first, then the modules, then the programs. root: the
     tree whose config/modules/ is listed (tools/compare.py)."""
     m = os.path.join(root, MODULES)
     mods = sorted(d for d in os.listdir(m) if os.path.exists(f'{m}/{d}/units.txt')) if os.path.isdir(m) else []
+    p = os.path.join(root, PROGRAMS)
+    progs = sorted(d for d in os.listdir(p) if os.path.exists(f'{p}/{d}/units.txt')) if os.path.isdir(p) else []
     for reserved in ('bn', 'script'):
-        if reserved in mods:
-            fail(f'{m}/{reserved}/: a module cannot be named {reserved}')
-    known = ['bn'] + mods
+        if reserved in mods or reserved in progs:
+            fail(f'{reserved}: a module or program cannot be named {reserved}')
+    kinds = {'bn': 'bn', **{n: 'module' for n in mods}, **{n: 'program' for n in progs}}
+    known = ['bn'] + mods + progs
     bad = [n for n in names if n not in known + ['script']]
     if bad:
         fail(f'unknown target {", ".join(bad)} (targets: {", ".join(known + ["script"])})')
-    return [Target(n) for n in known if not names or n in names]
+    return [Target(n, kinds[n]) for n in known if not names or n in names]
 
 
 def read_units(path=UNITS):
@@ -381,6 +391,29 @@ def link_module(name, units, obj):
     return so
 
 
+def link_program(name, units, obj):
+    """build/programs/<name>: standalone executable linked with libpthread and libc."""
+    libs()
+    d = f'{PROGRAMS_OUT}/{name}'
+    out, unstripped = f'{PROGRAMS_OUT}/{name}', f'{d}/{name}.unstripped'
+    os.makedirs(d, exist_ok=True)
+    objs = CRT_HEAD + [unit_dir(u[0], obj) + '/out.o' for u in units] + CRT_TAIL
+    for p in (unstripped, out):
+        if os.path.exists(p) and os.path.isfile(p):
+            os.remove(p)
+    r = run(f'{LD} -m elf32lsmip -dynamic-linker /lib/ld.so.1 -o {unstripped} -Map {d}/{name}.map '
+            f'{" ".join(objs)} -L{LIBS} -rpath-link {LIBS} -lpthread -lc {GCCLIB}/libgcc.a')
+    if r.returncode:
+        fail(f'link of {name} failed\n{r.stderr}')
+    for l in r.stderr.splitlines():
+        print(f'warning: ld: {l}', file=sys.stderr)
+    r = run(f'{STRIP} -o {out} {unstripped}')
+    if r.returncode:
+        fail(f'strip: {r.stderr.strip()}')
+    os.chmod(out, 0o755)
+    return out
+
+
 def scripts():
     """The sources of the scripts, src/bnx/<path>.sma, as <path>."""
     out = []
@@ -530,8 +563,10 @@ def main():
         if t.is_bn:
             link(units)
             print(f'linked     {ELF}')
-        else:
+        elif t.kind == 'module':
             print(f'linked     {link_module(t.name, units, t.obj)}')
+        else:
+            print(f'linked     {link_program(t.name, units, t.obj)}')
     if want_scripts:
         errs = build_scripts(jobs)
         if errs:
