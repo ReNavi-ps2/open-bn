@@ -124,14 +124,13 @@ void GsBufInit(int mode)
 		   show bands in 16 bits, so it is not the default. */
 		short psm = getenv("BN_FB16") ? PS2_GS_PSMCT16S : PS2_GS_PSMCT32;
 
-	case GSBUF_640x448:
 		fbuf0 = fwGsSetBufEnv(0, psm, 640, 448, FW_ZTEST_OFF, PS2_GS_PSMZ16, 1);
 		fbuf1 = fwGsSetBufEnv(fwGsGetBufSize(fbuf0), psm, 640, 448, FW_ZTEST_OFF, PS2_GS_PSMZ16, 1);
 		zbuf0 = fwGsSetBufEnv(fwGsGetBufSize(fbuf0) + fwGsGetBufSize(fbuf1), PS2_GS_PSMCT16, 640, 448,
 		    PS2_GS_ZGREATER, PS2_GS_PSMZ16S, 1);
 		zbuf1 = fwGsSetBufEnv(fwGsGetBufSize(fbuf0) + fwGsGetBufSize(fbuf1), PS2_GS_PSMCT16, 640, 448,
 		    FW_ZTEST_OFF, PS2_GS_PSMZ16S, 1);
-s_vramEnd = (fwGsGetBufSize(fbuf0) + fwGsGetBufSize(fbuf1) + fwGsGetBufSize(zbuf0)) * 32;
+		s_vramEnd = (fwGsGetBufSize(fbuf0) + fwGsGetBufSize(fbuf1) + fwGsGetBufSize(zbuf0)) * 32;
 		fwGsAttachZBuf(fbuf0, zbuf0);
 		fwGsAttachZBuf(fbuf1, zbuf0);
 		if (psm != 0) {

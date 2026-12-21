@@ -345,7 +345,8 @@ static int updatePlayback(int vblanks)
 						field = (int)(reg.val >> CSR_FIELD_SHIFT) & 1;
 						/* Start on the field the picture starts with */
 						if (field
-						    == ((int)((unsigned long long)voBuf.picture[voBufGetReadIndex(&voBuf)]
+						    == ((int)((unsigned long long)voBuf
+						                  .picture[voBufGetReadIndex(&voBuf)]
 						                  .coding.flags
 						            >> MPEG_FLAG_TOP_FIELD_FIRST_SHIFT)
 						        & 1))

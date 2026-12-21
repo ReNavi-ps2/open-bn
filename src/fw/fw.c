@@ -1397,7 +1397,7 @@ void sceGsSetDefDispEnv(void *out, short psm, short w, short h, short dx, short 
 			    dy + FW_NTSC_DY / 2, (w + FW_SD_DW - 1) / w - 1, 0, (w + FW_SD_DW - 1) / w * w - 1, h - 1);
 	} else if (gs_env.videoMode == SCE_GS_PAL) {
 		if (gs_env.interlace == 1)
-			p[3] = ((long long)((w + 2559) / w - 1) << 23)
+			env->display = ((long long)((w + 2559) / w - 1) << 23)
 			    | ((long long)((gs_env.ffMode ? h * 2 : h) - 1) << 44)
 			    | (((long long)(dx * ((w + 2559) / w)) + 656) & 0xfff)
 			    | ((long long)((dy + PAL_DISPLAY_DY) & 0xfff) << 12)
@@ -1433,49 +1433,49 @@ void sceGsSetDefDispEnvV(void *out, short psm, short w, short h, short dx, short
 	env->dispfb = FW_GS_DISPFB(0, FW_GS_FBW(w), psm & 0xf);
 
 	if (gs_env.videoMode == 26)
-		p[3] = ((long long)1 << 23) | ((long long)479 << 44) | (((long long)(dx * 2) + 276) & 0xfff)
+		env->display = ((long long)1 << 23) | ((long long)479 << 44) | (((long long)(dx * 2) + 276) & 0xfff)
 		    | ((long long)((dy + 34) & 0xfff) << 12) | ((long long)1279 << 32);
 	else if (gs_env.videoMode == 27)
-		p[3] = ((long long)1 << 23) | ((long long)479 << 44) | (((long long)(dx * 2) + 324) & 0xfff)
+		env->display = ((long long)1 << 23) | ((long long)479 << 44) | (((long long)(dx * 2) + 324) & 0xfff)
 		    | ((long long)((dy + 30) & 0xfff) << 12) | ((long long)1279 << 32);
 	else if (gs_env.videoMode == 28)
-		p[3] = ((long long)1 << 23) | ((long long)479 << 44) | (((long long)(dx * 2) + 356) & 0xfff)
+		env->display = ((long long)1 << 23) | ((long long)479 << 44) | (((long long)(dx * 2) + 356) & 0xfff)
 		    | ((long long)((dy + 18) & 0xfff) << 12) | ((long long)1279 << 32);
 	else if (gs_env.videoMode == 29)
-		p[3] = ((long long)1 << 23) | ((long long)479 << 44) | (((long long)(dx * 2) + 260) & 0xfff)
+		env->display = ((long long)1 << 23) | ((long long)479 << 44) | (((long long)(dx * 2) + 260) & 0xfff)
 		    | ((long long)((dy + 27) & 0xfff) << 12) | ((long long)1279 << 32);
 	else if (gs_env.videoMode == 42)
-		p[3] = ((long long)1 << 23) | ((long long)599 << 44) | (((long long)(dx * 2) + 388) & 0xfff)
+		env->display = ((long long)1 << 23) | ((long long)599 << 44) | (((long long)(dx * 2) + 388) & 0xfff)
 		    | ((long long)((dy + 23) & 0xfff) << 12) | ((long long)1599 << 32);
 	else if (gs_env.videoMode == 43)
-		p[3] = ((long long)1 << 23) | ((long long)599 << 44) | (((long long)(dx * 2) + 420) & 0xfff)
+		env->display = ((long long)1 << 23) | ((long long)599 << 44) | (((long long)(dx * 2) + 420) & 0xfff)
 		    | ((long long)((dy + 26) & 0xfff) << 12) | ((long long)1599 << 32);
 	else if (gs_env.videoMode == 44)
-		p[3] = ((long long)1 << 23) | ((long long)599 << 44) | (((long long)(dx * 2) + 356) & 0xfff)
+		env->display = ((long long)1 << 23) | ((long long)599 << 44) | (((long long)(dx * 2) + 356) & 0xfff)
 		    | ((long long)((dy + 28) & 0xfff) << 12) | ((long long)1599 << 32);
 	else if (gs_env.videoMode == 45)
-		p[3] = ((long long)1 << 23) | ((long long)599 << 44) | (((long long)(dx * 2) + 468) & 0xfff)
+		env->display = ((long long)1 << 23) | ((long long)599 << 44) | (((long long)(dx * 2) + 468) & 0xfff)
 		    | ((long long)((dy + 23) & 0xfff) << 12) | ((long long)1599 << 32);
 	else if (gs_env.videoMode == 46)
-		p[3] = ((long long)1 << 23) | ((long long)599 << 44) | (((long long)(dx * 2) + 420) & 0xfff)
+		env->display = ((long long)1 << 23) | ((long long)599 << 44) | (((long long)(dx * 2) + 420) & 0xfff)
 		    | ((long long)((dy + 29) & 0xfff) << 12) | ((long long)1599 << 32);
 	else if (gs_env.videoMode == 59)
-		p[3] = ((long long)1 << 23) | ((long long)767 << 44) | (((long long)(dx * 2) + 580) & 0xfff)
+		env->display = ((long long)1 << 23) | ((long long)767 << 44) | (((long long)(dx * 2) + 580) & 0xfff)
 		    | ((long long)((dy + 34) & 0xfff) << 12) | ((long long)2047 << 32);
 	else if (gs_env.videoMode == 60)
-		p[3] = ((long long)0 << 23) | ((long long)767 << 44) | (((long long)(dx) + 268) & 0xfff)
+		env->display = ((long long)0 << 23) | ((long long)767 << 44) | (((long long)(dx) + 268) & 0xfff)
 		    | ((long long)((dy + 34) & 0xfff) << 12) | ((long long)1023 << 32);
 	else if (gs_env.videoMode == 61)
-		p[3] = ((long long)0 << 23) | ((long long)767 << 44) | (((long long)(dx) + 260) & 0xfff)
+		env->display = ((long long)0 << 23) | ((long long)767 << 44) | (((long long)(dx) + 260) & 0xfff)
 		    | ((long long)((dy + 30) & 0xfff) << 12) | ((long long)1023 << 32);
 	else if (gs_env.videoMode == 62)
-		p[3] = ((long long)0 << 23) | ((long long)767 << 44) | (((long long)(dx) + 292) & 0xfff)
+		env->display = ((long long)0 << 23) | ((long long)767 << 44) | (((long long)(dx) + 292) & 0xfff)
 		    | ((long long)((dy + 38) & 0xfff) << 12) | ((long long)1023 << 32);
 	else if (gs_env.videoMode == 74)
-		p[3] = ((long long)0 << 23) | ((long long)1023 << 44) | (((long long)(dx) + 348) & 0xfff)
+		env->display = ((long long)0 << 23) | ((long long)1023 << 44) | (((long long)(dx) + 348) & 0xfff)
 		    | ((long long)((dy + 40) & 0xfff) << 12) | ((long long)1279 << 32);
 	else if (gs_env.videoMode == 75)
-		p[3] = ((long long)0 << 23) | ((long long)1023 << 44) | (((long long)(dx) + 380) & 0xfff)
+		env->display = ((long long)0 << 23) | ((long long)1023 << 44) | (((long long)(dx) + 380) & 0xfff)
 		    | ((long long)((dy + 40) & 0xfff) << 12) | ((long long)1279 << 32);
 	else if (gs_env.videoMode == 80) {
 		/* Not in Sony's bn: a buffer smaller than 720x480, the 640x448 of the menu, is
@@ -1483,7 +1483,7 @@ void sceGsSetDefDispEnvV(void *out, short psm, short w, short h, short dx, short
 		int cw = w < 720 ? w : 720;
 		int ch = h < 480 ? h : 480;
 
-		p[3] = ((long long)1 << 23) | ((long long)(ch - 1) << 44)
+		env->display = ((long long)1 << 23) | ((long long)(ch - 1) << 44)
 		    | (((long long)(dx * 2) + 232 + (720 - cw)) & 0xfff)
 		    | ((long long)((dy + 35 + (480 - ch) / 2) & 0xfff) << 12) | ((long long)(cw * 2 - 1) << 32);
 	} else if (gs_env.videoMode == 81 && w < 1920) {
@@ -1498,14 +1498,14 @@ void sceGsSetDefDispEnvV(void *out, short psm, short w, short h, short dx, short
 		mv = mv < 1 ? 1 : mv;
 		dw = w * mh;
 		dh = h * mv;
-		p[3] = ((long long)(mh - 1) << 23) | ((long long)(mv - 1) << 27) | ((long long)(dh - 1) << 44)
+		env->display = ((long long)(mh - 1) << 23) | ((long long)(mv - 1) << 27) | ((long long)(dh - 1) << 44)
 		    | (((long long)(dx * mh) + 238 + (1920 - dw) / 2) & 0xfff)
 		    | ((long long)((dy + 40 + (1080 - dh) / 2) & 0xfff) << 12) | ((long long)(dw - 1) << 32);
 	} else if (gs_env.videoMode == 81)
-		p[3] = ((long long)0 << 23) | ((long long)1079 << 44) | (((long long)(dx) + 238) & 0xfff)
+		env->display = ((long long)0 << 23) | ((long long)1079 << 44) | (((long long)(dx) + 238) & 0xfff)
 		    | ((long long)((dy + 40) & 0xfff) << 12) | ((long long)1919 << 32);
 	else if (gs_env.videoMode == 82)
-		p[3] = ((long long)0 << 23) | ((long long)719 << 44) | (((long long)(dx) + 302) & 0xfff)
+		env->display = ((long long)0 << 23) | ((long long)719 << 44) | (((long long)(dx) + 302) & 0xfff)
 		    | ((long long)((dy + 24) & 0xfff) << 12) | ((long long)1279 << 32);
 
 	env->bgcolor = 0;
